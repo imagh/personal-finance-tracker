@@ -636,6 +636,14 @@ Lands after C4b so the quick actions open a real form; before C4c (independent o
 - **Green:** `ui/home/{HomeScreen, HomeViewModel}` composing CR's `GreetingHeader`, `BalanceCard`, `QuickActionRow` and `DayGroup`/`TransactionRow`; `EntityRow.trailing: RowAmount?`; `HomeUiState` with totals and recent entries.
 - **Refactor:** `app/README.md` (`ui/home`, `EntityRow.trailing`); `docs/features/transactions.md` "Home"; `docs/features/accounts.md` (balances).
 - **Tier:** T2. Money on the tinted card and a derived balance shown to the user.
+- **As built (C4d, 2026-11-28).** Deviations from the text above:
+  - The greeting is in `HomeUiState` (read with the clock on every read), so `HomeScreen` has no `clock` parameter.
+  - "See all" drops the Transactions tab's saved stack before selecting it (`showThisMonthOnTransactions`), so it shows this month even if the tab was left on another.
+  - Home shows the fixed "That transaction no longer exists" snackbar (an itemised recent entry cannot be opened until C4c).
+  - `HomeViewModel` reads in one `TransactionRunner.inTransaction` and takes `names: suspend () -> NameLookups`.
+  - `EntityRow.trailing` ends the title's line and moves under the supporting line from font scale 1.5.
+  - No existing golden changed; four new ones (`home-dashboard-*`, `accounts-balances-*`).
+  - The flow-test classes close the database with `closeWhenIdle()` (see the learnings entry).
 
 ### Step C4c — Items editor. Uses D9; IT C4b
 - **Red:** IT C4b's `TransactionItemsFlowTest`, `ItemsEditorStateTest` and golden, unchanged, on the C4b form. Accessibility:
