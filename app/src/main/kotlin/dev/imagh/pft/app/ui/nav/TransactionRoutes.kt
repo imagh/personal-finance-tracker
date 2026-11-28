@@ -85,11 +85,14 @@ internal fun NavGraphBuilder.transactionEditRoute(
 }
 
 /** The id the edit form is opened with for [entry]: the transaction's, or a transfer's outgoing leg's. */
-private fun idOf(entry: LedgerEntry): String =
+internal fun idOf(entry: LedgerEntry): String =
     when (entry) {
         is LedgerEntry.Single -> entry.transaction.meta.id.value
         is LedgerEntry.Transfer -> entry.outgoing.meta.id.value
     }
 
-/** The saved-state flag the transaction form leaves on the entry underneath when its transaction does not exist. */
-private const val TRANSACTION_NOT_FOUND = "transaction_not_found"
+/**
+ * The saved-state flag the transaction form leaves on the entry underneath (the Transactions tab or Home) when its
+ * transaction does not exist.
+ */
+internal const val TRANSACTION_NOT_FOUND = "transaction_not_found"

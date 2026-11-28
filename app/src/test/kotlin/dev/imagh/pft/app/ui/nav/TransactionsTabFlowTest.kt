@@ -24,6 +24,7 @@ import dev.imagh.pft.app.di.AppServices
 import dev.imagh.pft.app.testing.RoomTestKit
 import dev.imagh.pft.app.testing.TestDatabase
 import dev.imagh.pft.app.testing.awaitMain
+import dev.imagh.pft.app.testing.closeWhenIdle
 import dev.imagh.pft.app.ui.HostedComposeRule
 import dev.imagh.pft.app.ui.common.HeaderTags
 import dev.imagh.pft.app.ui.theme.PftTheme
@@ -68,7 +69,7 @@ class TransactionsTabFlowTest {
     private var activity: ComponentActivity? = null
 
     @After
-    fun closeDatabase() = database.close()
+    fun closeDatabase() = database.closeWhenIdle()
 
     private fun showHost() {
         compose.setContent {

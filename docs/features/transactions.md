@@ -1,14 +1,14 @@
 # Transactions
 
-Status: **You can add and edit a transaction** (plan slice C, steps C4a and C4b). The Transactions tab shows a
-month of them, the "+" button adds one, and tapping a row opens it for editing. The items editor (C4c), the
-detail screen with history and delete (C5a), search (C5b), filters (C5c) and sort (C5d) come in the next
-changes, and Home becomes a dashboard in C4d. PRD: L-1 (every transaction has items), L-5 (transfers are not
+Status: **You can add and edit a transaction, and Home is a dashboard** (plan slice C, steps C4a, C4b and C4d). The
+Transactions tab shows a month of them, the "+" button adds one, and tapping a row opens it for editing; Home
+shows this month's spend, three shortcuts and your latest five. The items editor (C4c), the detail screen with
+history and delete (C5a), search (C5b), filters (C5c) and sort (C5d) come in the next changes. PRD: L-1 (every transaction has items), L-5 (transfers are not
 income or expense), L-9 (every transaction belongs to one account). Plan:
 [2026-11-18-m1a-slice-c-transactions.md](../plans/2026-11-18-m1a-slice-c-transactions.md), amended
 2026-11-25.
 
-This page grows with each change. Today it describes the Transactions tab and the add and edit form.
+This page grows with each change. Today it describes the Transactions tab, the add and edit form and Home.
 
 ## The Transactions tab
 
@@ -103,5 +103,30 @@ and **Save** (at the bottom) writes it and returns to the tab, which shows the c
 A transaction with more than one item cannot be opened in this form yet (the items editor arrives in C4c), so
 tapping one shows "That transaction no longer exists" instead of showing half of it. There is no way to remove
 a category from a transaction once picked (switch the type, or pick another). Deleting, the history, marking
-verified and the detail screen arrive in C5a, search, filters and sort in C5b to C5d, and the Home shortcuts in
-C4d. The settings sheet for the banner (roadmap R-7) is deferred.
+verified and the detail screen arrive in C5a, search, filters and sort in C5b to C5d. The settings sheet for the banner (roadmap R-7) is deferred.
+
+## Home
+
+Home is the first tab. Nothing is drawn until your name, this month's figures and your latest transactions have all
+been read, so you never see a greeting with no card, or "No transactions yet" for a moment before your rows arrive.
+
+- **The greeting.** "Good morning", "Good afternoon" or "Good evening" by the time on your phone, over your name.
+- **The balance card.** Titled "Household · November" (the month you are in). The big figure is **this month's
+  spend**, with "Spent this month" above it, and underneath it **In** (income) and **Out** (spend) as words with
+  their amounts, so nothing depends on colour. A transfer between your own accounts is in neither figure, and
+  there is no budget bar until budgets arrive. Spend is not red: only a negative account balance or a budget you
+  have gone over is.
+- **Three shortcuts.** **Expense**, **Income** and **Transfer**. Each opens the add form already set to that
+  type; saving returns to Home with the card and the list updated, and Back returns without saving. There is no
+  Budgets shortcut yet.
+- **Recent transactions.** Your latest five entries from any month, newest first, under day headings ("Today",
+  "Yesterday" or a date). The headings have **no day totals** (the Transactions tab has them). A transfer is one
+  entry. Tap a row to edit it, exactly as on the Transactions tab. **See all** opens the Transactions tab on
+  **this month**, even if you had left it on an earlier one.
+- **Nothing recorded yet.** The card shows ₹0.00 and the list says "No transactions yet" with an **Add
+  transaction** button, which opens the form as an expense.
+- **An itemised entry** (more than one item) cannot be opened until the items editor arrives; tapping it shows
+  "That transaction no longer exists" at the bottom of Home and changes nothing.
+- **Fresh figures.** Home reads again each time you come back to it (from a form, or from another tab), and
+  rolls over to the new month and the right greeting by itself.
+- **Privacy.** Your name, amounts and transaction titles are shown on screen only; none is written to a log.

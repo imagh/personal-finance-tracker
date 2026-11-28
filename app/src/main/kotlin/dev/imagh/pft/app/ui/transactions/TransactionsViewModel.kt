@@ -10,10 +10,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.imagh.pft.app.di.AppServices
 import dev.imagh.pft.ledger.account.AccountService
 import dev.imagh.pft.ledger.category.CategoryService
-import dev.imagh.pft.ledger.query.LedgerEntry
 import dev.imagh.pft.ledger.query.MonthSpan
 import dev.imagh.pft.ledger.query.Totals
-import dev.imagh.pft.ledger.query.TransactionFilter
 import dev.imagh.pft.ledger.query.TransactionQueries
 import dev.imagh.pft.ledger.tag.TagService
 import dev.imagh.pft.money.Paise
@@ -25,30 +23,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Clock
-import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneId
 import java.time.format.DateTimeParseException
 
 /** The years the app reads months in: core's filter bound, so a month's epoch milliseconds cannot overflow. */
 private const val MIN_YEAR = 1
 private const val MAX_YEAR = 9999
 private val YEARS = MIN_YEAR..MAX_YEAR
-
-/**
- * One day's entries on the Transactions tab.
- *
- * @property day the calendar day in the clock's zone.
- * @property entries the day's entries in core's order (newest first).
- * @property net the day's income minus expense (a transfer counts in neither); negative when more went out
- *   than came in, shown with [dev.imagh.pft.app.ui.common.MoneySemantic.Net].
- */
-internal data class DayEntries(
-    val day: LocalDate,
-    val entries: List<LedgerEntry>,
-    val net: Paise,
-)
 
 /**
  * Everything the Transactions tab shows.
@@ -187,7 +169,7 @@ internal class TransactionsViewModel(
                 month = month,
                 span = span,
                 today = today,
-                days = daysOf(page.entries, zone),
+                days = page.entries.groupedByDay(zone),
                 totals = page.totals,
                 names = names,
                 loaded = true,
@@ -196,27 +178,6 @@ internal class TransactionsViewModel(
 
     /** The names of every account, category and tag a row can point at: archived ones too, deleted ones never. */
     private suspend fun lookups(): NameLookups = NameLookups.read(accounts, categories, tags)
-
-    /**
-     * [entries] (already in core's display order, newest first) grouped by the day they happened on in [zone]; days
-     * come in the order their first entry does, so they are newest first too. A day's net is core's own
-     * [Totals.of] over that day's entries, with no filter (a month is read whole, so every day is complete).
-     */
-    private fun daysOf(
-        entries: List<LedgerEntry>,
-        zone: ZoneId,
-    ): List<DayEntries> =
-        entries
-            .groupBy { it.occurredAt().atZone(zone).toLocalDate() }
-            .map { (day, ofDay) ->
-                DayEntries(day, ofDay, Totals.of(ofDay, TransactionFilter(), emptySet()).net)
-            }
-
-    private fun LedgerEntry.occurredAt(): Instant =
-        when (this) {
-            is LedgerEntry.Single -> transaction.occurredAt
-            is LedgerEntry.Transfer -> outgoing.occurredAt
-        }
 
     companion object {
         /** The saved-state key of the chosen month, as ISO text (`2026-11`). */

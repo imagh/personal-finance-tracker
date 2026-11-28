@@ -14,7 +14,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -34,7 +33,6 @@ import dev.imagh.pft.app.ui.common.periodSwipe
 import dev.imagh.pft.app.ui.theme.PftSymbol
 import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.ledger.query.LedgerEntry
-import dev.imagh.pft.ledger.transaction.TransactionType
 import java.time.Clock
 import java.time.YearMonth
 
@@ -116,28 +114,6 @@ private const val STRIP_KEY = "transactions-strip"
 private const val BANNER_KEY = "transactions-banner"
 private const val EMPTY_KEY = "transactions-empty"
 private const val CLEARANCE_KEY = "transactions-clearance"
-
-/** The row words in the current locale, rebuilt when it changes. */
-@Composable
-private fun rowTexts(): RowTexts {
-    val resources = LocalContext.current.resources
-    val labels =
-        mapOf(
-            TransactionType.EXPENSE to stringResource(R.string.money_expense),
-            TransactionType.INCOME to stringResource(R.string.money_income),
-            TransactionType.TRANSFER to stringResource(R.string.money_transfer),
-        )
-    val uncategorised = stringResource(R.string.transaction_uncategorised)
-    val unknown = stringResource(R.string.transaction_unknown_account)
-    return remember(resources, labels, uncategorised, unknown) {
-        RowTexts(
-            items = { resources.getString(R.string.transaction_items, it) },
-            typeLabel = { labels.getValue(it) },
-            uncategorised = uncategorised,
-            unknown = unknown,
-        )
-    }
-}
 
 /**
  * Where the Transactions tab can go.

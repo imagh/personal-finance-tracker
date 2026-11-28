@@ -86,11 +86,14 @@
     <string name="setup_continue">Continue</string>
     <!-- Shown under the fields after an unexpected failure to save; fixed text, never exception text. -->
     <string name="setup_save_failed">Couldn\'t save. Try again.</string>
-    <!-- Home placeholder (HomeScreen), until C4 brings the real Home. -->
+    <!-- Home (HomeScreen): the greeting words and the dashboard's own text. The quick actions reuse money_expense, money_income and money_transfer. -->
     <string name="home_greeting_morning">Good morning</string>
     <string name="home_greeting_afternoon">Good afternoon</string>
     <string name="home_greeting_evening">Good evening</string>
-    <string name="home_placeholder">Manage your accounts from the Accounts tab. Transactions arrive in the next update</string>
+    <string name="home_card_title">Household · %1$s</string>
+    <string name="home_recent_title">Recent transactions</string>
+    <string name="home_see_all">See all</string>
+    <string name="home_recent_empty">No transactions yet</string>
     <!-- Tab bar (PftTabBar): the spoken name of every tab, and the active tab's label. -->
     <string name="tab_home">Home</string>
     <string name="tab_transactions">Transactions</string>
