@@ -67,7 +67,7 @@ class TabNavigationFlowTest {
                 PftRoot(AppContainer({ DatabaseStartup.Ready(database) }))
             }
         }
-        if (ready == HOME_PLACEHOLDER) compose.awaitHomeLoaded() else awaitText(ready)
+        if (ready == HOME_MARKER) compose.awaitHomeLoaded() else awaitText(ready)
     }
 
     /** The navigation host alone, with a controller the test can see, on an already initialised database. */
@@ -122,7 +122,7 @@ class TabNavigationFlowTest {
     @Test
     fun `the bar shows on Home, Transactions, Accounts and More, each time with that tab selected`() {
         initialised()
-        showApp(HOME_PLACEHOLDER)
+        showApp(HOME_MARKER)
 
         compose.tabCount() shouldBe 4
         compose.selectedTabs() shouldBe listOf("Home")
@@ -150,7 +150,7 @@ class TabNavigationFlowTest {
     @Test
     fun `the bar is hidden on the account form and comes back when the form closes`() {
         initialised()
-        showApp(HOME_PLACEHOLDER)
+        showApp(HOME_MARKER)
         compose.tab("Accounts").performClick()
         awaitText("No accounts yet")
 
@@ -166,7 +166,7 @@ class TabNavigationFlowTest {
     @Test
     fun `the bar is hidden on the lists under More, which keep their Back button`() {
         initialised()
-        showApp(HOME_PLACEHOLDER)
+        showApp(HOME_MARKER)
         compose.openMore()
         awaitText("Tags")
 
@@ -196,7 +196,7 @@ class TabNavigationFlowTest {
     @Test
     fun `Back on More goes to Home, and Back on Home finishes the activity`() {
         initialised()
-        showApp(HOME_PLACEHOLDER)
+        showApp(HOME_MARKER)
         compose.openMore()
         awaitText("Categories")
 
@@ -212,7 +212,7 @@ class TabNavigationFlowTest {
     @Test
     fun `going Home by its tab leaves nothing under Home, so Back then finishes the activity`() {
         initialised()
-        showApp(HOME_PLACEHOLDER)
+        showApp(HOME_MARKER)
         compose.tab("Accounts").performClick()
         awaitText("No accounts yet")
         compose.openMore()
@@ -228,7 +228,7 @@ class TabNavigationFlowTest {
     @Test
     fun `from Accounts the More tab and then Back goes to Home, not back to Accounts`() {
         initialised()
-        showApp(HOME_PLACEHOLDER)
+        showApp(HOME_MARKER)
         compose.tab("Accounts").performClick()
         awaitText("No accounts yet")
         compose.openMore()

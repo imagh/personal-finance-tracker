@@ -22,18 +22,20 @@ internal fun PftDatabase.rowCount(table: String): Long =
         cursor.getLong(0)
     }
 
-/** The one line Home's placeholder says: it is on screen exactly when Home is. */
-internal const val HOME_PLACEHOLDER =
-    "Manage your accounts from the Accounts tab. Transactions arrive in the next update"
+/** Home's "Recent transactions" heading: on screen exactly when Home has been drawn after its first read. */
+internal const val HOME_MARKER = "Recent transactions"
 
 /**
- * True once Home is on screen **and** its profile has loaded (the greeting, "Good morning" and its
- * siblings, only draws after `HomeViewModel` has read the identity). The placeholder alone is drawn
- * before that read finishes, so a test that tore the database down on seeing it could close the
+ * True once Home is on screen **and** its first read has finished: `HomeViewModel` draws nothing, greeting
+ * ("Good morning" and its siblings) included, until the identity, the month's totals and the recent entries have
+ * all been read, in one update. A test that tore the database down on seeing the heading alone could close the
  * connection pool under an in-flight read, and the error would surface in the next test.
+ *
+ * It says nothing about a **later** read: Home reads again on every resume after the first, and its old state stays
+ * on screen meanwhile. A test that comes back to Home must wait for something its own write changed.
  */
 internal fun SemanticsNodeInteractionsProvider.homeLoaded(): Boolean =
-    onAllNodesWithText(HOME_PLACEHOLDER).fetchSemanticsNodes().isNotEmpty() &&
+    onAllNodesWithText(HOME_MARKER).fetchSemanticsNodes().isNotEmpty() &&
         onAllNodesWithText("Good ", substring = true).fetchSemanticsNodes().isNotEmpty()
 
 /** Waits (driving the main looper, no sleeps beyond [awaitMain]'s) until [homeLoaded]. */

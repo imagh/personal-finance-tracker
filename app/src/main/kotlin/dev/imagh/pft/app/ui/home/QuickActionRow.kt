@@ -75,7 +75,8 @@ internal fun quickActionColors(
  * label, that renders **exactly** the [actions] it is given, in order. It never decides which
  * actions exist: Budgets is simply not passed until slice D builds its destination, so the row shows
  * three buttons and no dead one. It is inset by the screen gutter like `GroupedSection`. Plain data
- * in, no ViewModel: the samples and the debug catalogue render it until Home is wired (slice C, C4d).
+ * in, no ViewModel: Home passes it Expense, Income and Transfer (slice C, C4d); the samples and the debug
+ * catalogue render it with fake data.
  *
  * **Accessibility.** Each action is one button, named by its label (the icon is decorative), whose
  * whole cell is the target: at least 52dp tall and as wide as its share of the row, so well over

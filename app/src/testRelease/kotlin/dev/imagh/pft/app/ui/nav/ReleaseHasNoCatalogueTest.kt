@@ -55,7 +55,7 @@ class ReleaseHasNoCatalogueTest {
             compose.homeLoaded()
         }
 
-        compose.onNodeWithText(HOME_PLACEHOLDER).assertIsDisplayed()
+        compose.onNodeWithText(HOME_MARKER).assertIsDisplayed()
         compose.onAllNodesWithContentDescription("Design catalogue").fetchSemanticsNodes().size shouldBe 0
     }
 
