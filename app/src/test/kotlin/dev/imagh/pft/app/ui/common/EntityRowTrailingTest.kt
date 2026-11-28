@@ -1,0 +1,197 @@
+package dev.imagh.pft.app.ui.common
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.isPopup
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
+import dev.imagh.pft.app.ui.HostedComposeRule
+import dev.imagh.pft.app.ui.theme.PftTheme
+import dev.imagh.pft.app.ui.theme.ThemePrefs
+import dev.imagh.pft.money.Paise
+import io.kotest.matchers.shouldBe
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * The trailing figure of an `EntityRow` (slice C C4d): a [RowAmount] drawn by `MoneyText` at the end of the row.
+ * It is spoken once, a negative balance is red with a minus and its own spoken word, it sits beside the overflow
+ * menu without breaking it, a row without one is unchanged, and at 200% text the title is not squeezed away.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w393dp-h851dp-xxhdpi")
+class EntityRowTrailingTest {
+    @get:Rule
+    val compose = HostedComposeRule()
+
+    private var negativeColour = Color.Unspecified
+    private var positiveColour = Color.Unspecified
+    private val invoked = mutableListOf<String>()
+
+    private fun row(
+        title: String,
+        trailing: RowAmount? = null,
+        actions: List<String> = emptyList(),
+    ) = EntityRow(
+        key = title,
+        title = title,
+        supporting = "Bank · ••1234",
+        onClick = { invoked += "open $title" },
+        actions = actions.map { label -> RowAction(label) { invoked += "$label $title" } },
+        trailing = trailing,
+    )
+
+    private fun show(
+        vararg rows: EntityRow,
+        fontScale: Float = 1f,
+    ) {
+        compose.setContent {
+            val snackbars = remember { SnackbarHostState() }
+            PftTheme(ThemePrefs(dynamicColor = false)) {
+                negativeColour = PftTheme.money.negative
+                positiveColour = MaterialTheme.colorScheme.onSurface
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                    EntityListScreen(
+                        title = "Accounts",
+                        active = rows.toList(),
+                        archived = emptyList(),
+                        emptyMessage = "No accounts yet",
+                        snackbarHost = { SnackbarHost(snackbars) },
+                        onBack = null,
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    private fun SemanticsNodeInteraction.bounds() = fetchSemanticsNode().boundsInRoot
+
+    private fun balance(rupees: Long) = RowAmount(Paise(rupees * 100), MoneySemantic.Balance)
+
+    /** How many nodes of the merged tree say [figure], in their text or their description. */
+    private fun nodesSaying(figure: String): Int =
+        compose
+            .onAllNodes(SemanticsMatcher("says $figure") { it.says(figure) })
+            .fetchSemanticsNodes()
+            .size
+
+    private fun SemanticsNode.says(figure: String): Boolean =
+        config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text.contains(figure) } ||
+            config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.contains(figure) }
+
+    @Test
+    fun `a trailing balance is drawn at the end of the row and spoken as a balance`() {
+        show(row("HDFC Savings", balance(10_500)))
+
+        compose.onNodeWithContentDescription("Balance, ₹10,500.00").assertIsDisplayed()
+        compose.onNodeWithText("HDFC Savings").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the figure is spoken by one node only, not again by the row`() {
+        show(row("HDFC Savings", balance(10_500)))
+
+        nodesSaying("₹10,500.00") shouldBe 1
+    }
+
+    @Test
+    fun `a negative balance has its minus, its own spoken word and the negative colour`() {
+        show(row("Axis Card", balance(-2_500)), row("HDFC Savings", balance(10_500)))
+
+        compose.onNodeWithContentDescription("Negative balance, ₹2,500.00").assertIsDisplayed()
+        val negative =
+            compose
+                .onNodeWithText("−₹2,500.00", useUnmergedTree = true)
+                .layout()
+                .layoutInput.style.color
+        val positive =
+            compose
+                .onNodeWithText("₹10,500.00", useUnmergedTree = true)
+                .layout()
+                .layoutInput.style.color
+        assertEquals(negativeColour, negative)
+        assertEquals(positiveColour, positive)
+        assertNotEquals(negative, positive)
+    }
+
+    @Test
+    fun `a row without a trailing figure draws no money at all`() {
+        show(row("HDFC Savings"))
+
+        compose.onAllNodesWithContentDescription("Balance", substring = true).fetchSemanticsNodes().size shouldBe 0
+        compose.onAllNodesWithText("₹", substring = true).fetchSemanticsNodes().size shouldBe 0
+    }
+
+    @Test
+    fun `tapping the row still opens it, and the overflow menu beside the figure still lists its actions`() {
+        show(row("HDFC Savings", balance(10_500), actions = listOf("Archive", "Delete")))
+
+        compose.onNodeWithText("HDFC Savings").performClick()
+        compose.onNodeWithContentDescription("Actions for HDFC Savings").performClick()
+        val menu =
+            compose
+                .onAllNodes(hasAnyAncestor(isPopup()) and hasClickAction())
+                .fetchSemanticsNodes()
+                .map { node ->
+                    node.config
+                        .getOrNull(SemanticsProperties.Text)
+                        .orEmpty()
+                        .joinToString("") { it.text }
+                }
+        compose.onNodeWithText("Delete").performClick()
+
+        invoked shouldBe listOf("open HDFC Savings", "Delete HDFC Savings")
+        menu shouldBe listOf("Archive", "Delete")
+    }
+
+    @Test
+    fun `at normal size the figure sits beside the title, at its end`() {
+        show(row("HDFC Savings", balance(10_500)))
+
+        val title = compose.onNodeWithText("HDFC Savings", useUnmergedTree = true).bounds()
+        val figure = compose.onNodeWithContentDescription("Balance, ₹10,500.00").bounds()
+        assertTrue("the figure starts at ${figure.left}, before the title's ${title.right}", figure.left >= title.right)
+    }
+
+    @Test
+    fun `at 200 percent text the title keeps whole words and the figure moves under it in full`() {
+        show(row("HDFC Savings", balance(12_500_000)), fontScale = 2f)
+
+        val titleNode = compose.onNodeWithText("HDFC Savings", useUnmergedTree = true)
+        val title = titleNode.layout()
+        val titleBottom = titleNode.bounds().bottom
+        val figureTop = compose.onNodeWithContentDescription("Balance, ₹1,25,00,000.00").bounds().top
+        val figure = compose.onNodeWithText("₹1,25,00,000.00", useUnmergedTree = true).layout()
+        // Two words may take two lines; a title squeezed to a letter or two per line takes many.
+        assertTrue("the title is squeezed to ${title.lineCount} lines", title.lineCount <= 2)
+        assertTrue("the figure (top $figureTop) is not under the title (bottom $titleBottom)", figureTop >= titleBottom)
+        figure.assertShownInFull()
+        nodesSaying("₹1,25,00,000.00") shouldBe 1
+    }
+}

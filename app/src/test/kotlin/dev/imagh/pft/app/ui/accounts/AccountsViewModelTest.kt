@@ -62,7 +62,7 @@ class AccountsViewModelTest {
     }
 
     private fun viewModel(): AccountsViewModel {
-        val vm = AccountsViewModel(kit.accounts)
+        val vm = AccountsViewModel(kit.accounts, kit.transactionQueries)
         awaitMain { vm.state.value.loaded }
         return vm
     }
@@ -434,5 +434,49 @@ class AccountsViewModelTest {
 
         vm.names { it.active } shouldBe listOf("HDFC Savings")
         vm.names { it.archived } shouldBe listOf("Axis Card", "Wallet")
+    }
+
+    @Test
+    fun `every account's balance is read with the lists, a card in use is negative and archived accounts have one`() {
+        val ids = seed()
+        spendOn(ids.getValue("Axis Card"))
+        blocking { kit.accounts.archive(ids.getValue("Wallet")) }
+
+        val balances = viewModel().state.value.balances
+
+        balances shouldBe
+            mapOf(
+                ids.getValue("Axis Card") to Paise(-1_000),
+                ids.getValue("HDFC Savings") to Paise(0),
+                ids.getValue("Wallet") to Paise(0),
+            )
+    }
+
+    @Test
+    fun `a reload shows a balance changed by a transaction written meanwhile`() {
+        val ids = seed()
+        val vm = viewModel()
+        vm.state.value.balances
+            .getValue(ids.getValue("HDFC Savings")) shouldBe Paise(0)
+
+        spendOn(ids.getValue("HDFC Savings"))
+        vm.reload()
+        awaitMain { vm.state.value.balances[ids.getValue("HDFC Savings")] == Paise(-1_000) }
+
+        vm.state.value.balances
+            .getValue(ids.getValue("Axis Card")) shouldBe Paise(0)
+    }
+
+    @Test
+    fun `an action reads the balances again, so they stay with the lists`() {
+        val ids = seed()
+        val vm = viewModel()
+        spendOn(ids.getValue("Axis Card"))
+
+        vm.archive(ids.getValue("Wallet"))
+        awaitMain { vm.state.value.archived.size == 1 }
+
+        vm.state.value.balances
+            .getValue(ids.getValue("Axis Card")) shouldBe Paise(-1_000)
     }
 }

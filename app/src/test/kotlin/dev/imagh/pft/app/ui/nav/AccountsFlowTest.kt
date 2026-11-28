@@ -27,6 +27,9 @@ import dev.imagh.pft.ledger.account.AccountDraft
 import dev.imagh.pft.ledger.account.AccountType
 import dev.imagh.pft.ledger.audit.AuditAction
 import dev.imagh.pft.ledger.ids.AccountId
+import dev.imagh.pft.ledger.transaction.LineDraft
+import dev.imagh.pft.ledger.transaction.TransactionDraft
+import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.money.Paise
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.runBlocking
@@ -37,6 +40,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Instant
 
 /**
  * The accounts list end to end (PRD L-4, INT-3): the real [AppContainer] over a real Room database,
@@ -132,6 +136,30 @@ class AccountsFlowTest {
         // The badge is silent: the supporting line above already speaks the type once.
         compose.onAllNodesWithContentDescription("Bank").fetchSemanticsNodes().size shouldBe 0
         compose.onAllNodesWithText("No accounts yet").fetchSemanticsNodes().size shouldBe 0
+    }
+
+    @Test
+    fun `the Accounts tab shows each account's balance, negative for a card in use, from the stored transactions`() {
+        val card = AccountDraft("Axis Card", AccountType.CREDIT_CARD, Paise(0))
+        val (_, cardId) = show(hdfc, card)
+        runBlocking {
+            kit.transactions.create(
+                TransactionDraft(
+                    TransactionType.EXPENSE,
+                    Paise(250_000),
+                    Instant.parse("2026-11-20T10:00:00Z"),
+                    cardId,
+                    lines = listOf(LineDraft(null, Paise(250_000), null)),
+                ),
+            )
+        }
+
+        openAccounts()
+        awaitText("Axis Card")
+
+        compose.onAllNodesWithContentDescription("Balance, ₹10,000.00").fetchSemanticsNodes().size shouldBe 1
+        compose.onAllNodesWithContentDescription("Negative balance, ₹2,500.00").fetchSemanticsNodes().size shouldBe 1
+        compose.onNodeWithText("−₹2,500.00", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test

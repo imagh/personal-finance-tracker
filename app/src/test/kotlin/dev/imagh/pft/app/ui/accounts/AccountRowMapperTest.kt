@@ -1,7 +1,11 @@
 package dev.imagh.pft.app.ui.accounts
 
 import dev.imagh.pft.app.ui.common.GlyphSource
+import dev.imagh.pft.app.ui.common.MoneySemantic
+import dev.imagh.pft.app.ui.common.MoneyTone
 import dev.imagh.pft.app.ui.common.RowAction
+import dev.imagh.pft.app.ui.common.RowAmount
+import dev.imagh.pft.app.ui.common.moneyTone
 import dev.imagh.pft.app.ui.theme.CategoryPalette
 import dev.imagh.pft.app.ui.theme.PftSymbol
 import dev.imagh.pft.ledger.account.Account
@@ -86,5 +90,36 @@ class AccountRowMapperTest {
         // Tapping the row opens the account: the row's click is the one given.
         row.onClick?.invoke()
         opened shouldBe 1
+    }
+
+    @Test
+    fun `a row given a balance carries it as a trailing balance figure`() {
+        val row = account().toRow("Bank", onClick = {}, actions = emptyList(), balance = Paise(1_050_000))
+
+        row.trailing shouldBe RowAmount(Paise(1_050_000), MoneySemantic.Balance)
+    }
+
+    @Test
+    fun `a card in use has a negative balance, which draws in the negative tone`() {
+        val card = account(AccountType.CREDIT_CARD)
+        val row = card.toRow("Credit card", onClick = {}, actions = emptyList(), balance = Paise(-250_000))
+
+        val trailing = row.trailing!!
+        trailing shouldBe RowAmount(Paise(-250_000), MoneySemantic.Balance)
+        moneyTone(trailing.semantic, trailing.amount) shouldBe MoneyTone.Negative
+    }
+
+    @Test
+    fun `a positive or zero balance is not drawn in the negative tone`() {
+        listOf(Paise(1), Paise(0)).forEach { balance ->
+            val trailing = account().toRow("Bank", onClick = {}, actions = emptyList(), balance = balance).trailing!!
+
+            moneyTone(trailing.semantic, trailing.amount) shouldBe MoneyTone.Neutral
+        }
+    }
+
+    @Test
+    fun `a row with no balance read has no trailing figure`() {
+        account().toRow("Bank", onClick = {}, actions = emptyList()).trailing shouldBe null
     }
 }

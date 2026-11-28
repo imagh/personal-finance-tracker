@@ -1,6 +1,6 @@
 # Accounts
 
-Status: **The list, adding, editing and the account picker are built** (plan slices B2a, B2b and B2c). The
+Status: **The list (with each account's balance, C4d), adding, editing and the account picker are built** (plan slices B2a, B2b, B2c and C4d). The
 picker is not on any screen yet: the transaction form (slice C) is its first user. PRD: L-4
 (accounts), L-9 (every transaction belongs to one account), INT-3 (delete is undoable). Plan:
 [2026-11-10-m1a-slice-b-ledger-setup.md](../plans/2026-11-10-m1a-slice-b-ledger-setup.md).
@@ -32,6 +32,12 @@ Home.
 - **Active accounts** are listed by name (ignoring capital letters), then in the order they were created.
 - **Archived accounts** are under a line that says **"Archived (2)"** (the number is how many). It starts
   collapsed; tap it to expand or collapse it. TalkBack says whether it is expanded.
+- **Balances.** Each account shows its **balance** at the end of its name: the balance you set when you created
+  it plus every transaction on it (money in adds, money out subtracts, and a transfer counts on both of its
+  accounts). A **credit card in use** is negative and shown in red with a minus, spoken as "Negative balance";
+  the others are spoken as "Balance". Archived accounts show theirs too. At large text sizes the figure moves
+  under the account's details so the name is never squeezed. Balances are read again each time you open the
+  tab.
 - **No accounts yet?** The screen says "No accounts yet", with an **Add account** button.
 - **Add** with the round **+** button at the bottom (labelled "Add account" for TalkBack), or the Add
   account button when the list is empty. **Tap an account** to edit it, active or archived.
