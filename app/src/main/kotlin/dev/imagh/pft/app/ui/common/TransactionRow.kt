@@ -29,8 +29,11 @@ import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.money.Paise
 import dev.imagh.pft.money.PaiseFormat
 
-/** From this font scale up the amount sits under the tile and text, not beside them: it needs the width. */
-private const val STACK_FONT_SCALE = 1.5f
+/**
+ * From this font scale up an amount sits under the text, not beside it: it needs the width. Shared with
+ * [EntityListScreen]'s trailing figure.
+ */
+internal const val STACK_FONT_SCALE = 1.5f
 
 /** What a screen reader pauses on between the parts of a row. */
 private const val SPOKEN_SEPARATOR = ", "
