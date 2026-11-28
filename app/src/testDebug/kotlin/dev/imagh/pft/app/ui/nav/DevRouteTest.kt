@@ -13,6 +13,7 @@ import dev.imagh.pft.app.di.AppContainer
 import dev.imagh.pft.app.testing.RoomTestKit
 import dev.imagh.pft.app.testing.TestDatabase
 import dev.imagh.pft.app.testing.awaitMain
+import dev.imagh.pft.app.testing.closeWhenIdle
 import dev.imagh.pft.app.ui.HostedComposeRule
 import dev.imagh.pft.app.ui.PftRoot
 import dev.imagh.pft.app.ui.theme.PftTheme
@@ -42,7 +43,7 @@ class DevRouteTest {
     private var activity: ComponentActivity? = null
 
     @After
-    fun closeDatabase() = database.close()
+    fun closeDatabase() = database.closeWhenIdle()
 
     private fun awaitText(text: String) =
         awaitMain {

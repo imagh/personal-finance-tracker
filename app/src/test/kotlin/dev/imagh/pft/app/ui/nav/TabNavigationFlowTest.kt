@@ -21,6 +21,7 @@ import dev.imagh.pft.app.di.AppServices
 import dev.imagh.pft.app.testing.RoomTestKit
 import dev.imagh.pft.app.testing.TestDatabase
 import dev.imagh.pft.app.testing.awaitMain
+import dev.imagh.pft.app.testing.closeWhenIdle
 import dev.imagh.pft.app.ui.HostedComposeRule
 import dev.imagh.pft.app.ui.PftRoot
 import dev.imagh.pft.app.ui.theme.PftTheme
@@ -56,7 +57,7 @@ class TabNavigationFlowTest {
     private var controller: NavHostController? = null
 
     @After
-    fun closeDatabase() = database.close()
+    fun closeDatabase() = database.closeWhenIdle()
 
     /** The whole app over the database, through [PftRoot], waiting for [ready] to be on screen. */
     private fun showApp(ready: String) {

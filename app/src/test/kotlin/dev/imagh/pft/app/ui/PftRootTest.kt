@@ -13,6 +13,7 @@ import dev.imagh.pft.app.security.DbKeyUnavailable.Reason
 import dev.imagh.pft.app.testing.RoomTestKit
 import dev.imagh.pft.app.testing.TestDatabase
 import dev.imagh.pft.app.testing.awaitMain
+import dev.imagh.pft.app.testing.closeWhenIdle
 import dev.imagh.pft.app.ui.nav.HOME_PLACEHOLDER
 import dev.imagh.pft.app.ui.nav.awaitHomeLoaded
 import dev.imagh.pft.app.ui.nav.tabCount
@@ -47,7 +48,7 @@ class PftRootTest {
     private val database: PftDatabase = TestDatabase.create()
 
     @After
-    fun closeDatabase() = database.close()
+    fun closeDatabase() = database.closeWhenIdle()
 
     private fun show(container: AppContainer) =
         compose.setContent {
