@@ -44,6 +44,8 @@ import dev.imagh.pft.app.ui.common.EmptyState
 import dev.imagh.pft.app.ui.common.LocalTabBarClearance
 import dev.imagh.pft.app.ui.theme.PftSymbol
 import dev.imagh.pft.app.ui.theme.PftTheme
+import dev.imagh.pft.app.ui.transactions.DeletedTransactionUndo
+import dev.imagh.pft.app.ui.transactions.Returned
 import dev.imagh.pft.app.ui.transactions.RowTexts
 import dev.imagh.pft.app.ui.transactions.TransactionRowMapper
 import dev.imagh.pft.app.ui.transactions.rowTexts
@@ -192,15 +194,17 @@ private fun RecentHeader(
  * on return; the first resume after the ViewModel is created is covered by its creation read
  * ([HomeViewModel.onResume]).
  *
- * - **Not found.** When the edit form was opened for a transaction that no longer exists (or that it cannot open yet,
- *   an itemised one), the caller sets [notFound] and this shows "That transaction no longer exists", then calls
- *   [onNotFoundShown]. The message sits above the floating tab bar.
+ * - **Not found.** When the detail was opened for a transaction that no longer exists, the caller sets
+ *   [Returned.notFound] and this shows "That transaction no longer exists", then calls [Returned.onNotFoundShown].
+ *   The message sits above the floating tab bar.
+ * - **Undo (C5a).** When the detail deleted a transaction the caller sets [Returned.deleted] to its id and this
+ *   offers Undo ([DeletedTransactionUndo]) above the tab bar; Undo restores it through the ViewModel and Home
+ *   reads again.
  *
  * @param services the open object graph the ViewModel is built over.
  * @param clock gives the clock for each read ("now", the zone and the greeting's hour).
  * @param navigation where the quick actions, a row and "See all" go.
- * @param notFound true while a "no longer exists" message is waiting to be shown.
- * @param onNotFoundShown the message was shown; the caller clears [notFound].
+ * @param returned what the detail left for Home: a not-found message and a delete to offer Undo for.
  * @param actions the caller's extra header actions, passed on to [HomeScreen].
  */
 @Composable
@@ -208,8 +212,7 @@ internal fun HomeRoute(
     services: AppServices,
     clock: () -> Clock,
     navigation: HomeNavigation,
-    notFound: Boolean,
-    onNotFoundShown: () -> Unit,
+    returned: Returned,
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
@@ -224,12 +227,19 @@ internal fun HomeRoute(
     val stable = remember { HomeNavigation({ latest.onAdd(it) }, { latest.onOpen(it) }, { latest.onSeeAll() }) }
     val snackbars = remember { SnackbarHostState() }
     val notFoundText = stringResource(R.string.transactions_not_found)
-    LaunchedEffect(notFound) {
-        if (notFound) {
+    LaunchedEffect(returned.notFound) {
+        if (returned.notFound) {
             snackbars.showSnackbar(notFoundText)
-            onNotFoundShown()
+            returned.onNotFoundShown()
         }
     }
+    DeletedTransactionUndo(
+        returned = returned,
+        notice = state.notice,
+        host = snackbars,
+        onUndo = viewModel::restore,
+        onNoticeShown = viewModel::noticeShown,
+    )
     Box(modifier) {
         HomeScreen(state, stable, Modifier.fillMaxSize(), actions)
         val above = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()

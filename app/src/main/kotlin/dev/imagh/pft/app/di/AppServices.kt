@@ -19,6 +19,7 @@ import dev.imagh.pft.ledger.audit.AuditedWriter
 import dev.imagh.pft.ledger.category.CategoryService
 import dev.imagh.pft.ledger.identity.IdentityService
 import dev.imagh.pft.ledger.ids.Uuid7
+import dev.imagh.pft.ledger.query.RecordNames
 import dev.imagh.pft.ledger.settings.SettingsService
 import dev.imagh.pft.ledger.setup.FirstRunService
 import dev.imagh.pft.ledger.tag.TagService
@@ -146,4 +147,7 @@ class AppServices(
 
     /** The audit history of one transaction and its lines, removed lines included. */
     val auditQueries = RoomAuditQueries(database.auditDao())
+
+    /** The name of an account, category or tag by id, deleted ones included: what the audit history names. */
+    val recordNames = RecordNames(accountRepository, categoryRepository, tagRepository)
 }

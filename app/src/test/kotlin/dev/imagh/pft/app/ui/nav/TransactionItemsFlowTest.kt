@@ -174,7 +174,7 @@ class TransactionItemsFlowTest {
     private fun openFromTab(row: String) {
         awaitDescription(row)
         compose.onAllNodesWithContentDescription(row).onFirst().performClick()
-        awaitText("Edit entry")
+        compose.editFromDetail()
     }
 
     @Test
@@ -204,6 +204,7 @@ class TransactionItemsFlowTest {
         choose("Item 3 category", "Utilities")
         remaining("Remaining ₹0.00")
         compose.onNodeWithText("Save").assertIsEnabled().performClick()
+        compose.leaveDetail()
         awaitDescription("3 items", substring = true)
 
         val after = stored(saved)
@@ -237,6 +238,7 @@ class TransactionItemsFlowTest {
         compose.onAllNodesWithText("Fill remaining")[1].performClick()
         remaining("Remaining ₹0.00")
         compose.onNodeWithText("Save").assertIsEnabled().performClick()
+        compose.leaveDetail()
         awaitDescription("2 items", substring = true)
 
         val after = stored(saved)
@@ -275,6 +277,7 @@ class TransactionItemsFlowTest {
         compose.onAllNodesWithText("Add item").fetchSemanticsNodes().size shouldBe 0
         compose.onAllNodesWithContentDescription("Category (optional), Groceries").fetchSemanticsNodes().size shouldBe 1
         compose.onNodeWithText("Save").assertIsEnabled().performClick()
+        compose.leaveDetail()
         awaitDescription("Shopping, Groceries, HDFC, Expense, ₹2,000.00")
 
         val line = stored(saved).lines.single()

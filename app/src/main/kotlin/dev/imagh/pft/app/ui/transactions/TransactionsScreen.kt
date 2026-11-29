@@ -45,9 +45,9 @@ import java.time.YearMonth
  *   rows and totals nor the empty message appear under the new month.
  * - **Swipe.** A sideways swipe anywhere on the list steps the month (toward the end of the line: the
  *   previous one), the same gesture as the dashboard header; the strip scrolls on its own drag.
- * - **Rows and add (C4b).** With [onOpen] a row is a button that opens that entry's edit form (the detail screen
- *   replaces it in C5a); with [add] the "+" floating button opens a new transaction. Either left null draws
- *   nothing for it, because a control with nowhere to go is never drawn.
+ * - **Rows and add.** With [onOpen] a row is a button that opens that entry's detail (C5a); with [add] the "+"
+ *   floating button opens a new transaction. Either left null draws nothing for it, because a control with
+ *   nowhere to go is never drawn.
  * - **Tab bar.** `LocalTabBarClearance` lifts the add button and adds the bar's height below the last row (and
  *   room for the button), so neither the bar nor the button covers a row.
  *
@@ -119,7 +119,7 @@ private const val CLEARANCE_KEY = "transactions-clearance"
  * Where the Transactions tab can go.
  *
  * @property onAdd opens a new transaction.
- * @property onOpen opens the form for a tapped entry.
+ * @property onOpen opens the detail of a tapped entry.
  */
 internal class TransactionsNavigation(
     val onAdd: () -> Unit,
@@ -132,24 +132,24 @@ internal class TransactionsNavigation(
  * lists in slice B), which is how an entry written on another screen shows on return; the first resume after the
  * ViewModel is created is covered by its creation read ([TransactionsViewModel.onResume]).
  *
- * - **Add and open (C4b).** The "+" calls [TransactionsNavigation.onAdd]; a row tap calls
+ * - **Add and open.** The "+" calls [TransactionsNavigation.onAdd]; a row tap calls
  *   [TransactionsNavigation.onOpen] with its entry.
- * - **Not found.** When the edit form was opened for a transaction that no longer exists, the caller sets
- *   [notFound] and this shows "That transaction no longer exists", then calls [onNotFoundShown].
+ * - **Not found.** When the detail was opened for a transaction that no longer exists, the caller sets
+ *   [Returned.notFound] and this shows "That transaction no longer exists", then calls [Returned.onNotFoundShown].
+ * - **Undo (C5a).** When the detail deleted a transaction the caller sets [Returned.deleted] to its id and this
+ *   offers Undo ([DeletedTransactionUndo]); Undo restores it through the ViewModel and the list reads again.
  *
  * @param services the open object graph the ViewModel is built over.
  * @param clock gives the clock for each read ("now" and the user's zone).
  * @param navigation where the "+" and a row tap go.
- * @param notFound true while a "no longer exists" message is waiting to be shown.
- * @param onNotFoundShown the message was shown; the caller clears [notFound].
+ * @param returned what the detail left for this screen: a not-found message and a delete to offer Undo for.
  */
 @Composable
 internal fun TransactionsRoute(
     services: AppServices,
     clock: () -> Clock,
     navigation: TransactionsNavigation,
-    notFound: Boolean,
-    onNotFoundShown: () -> Unit,
+    returned: Returned,
     modifier: Modifier = Modifier,
 ) {
     val factory = remember(services) { TransactionsViewModel.factory(services, clock) }
@@ -161,12 +161,19 @@ internal fun TransactionsRoute(
         onPauseOrDispose {}
     }
     val notFoundText = stringResource(R.string.transactions_not_found)
-    LaunchedEffect(notFound) {
-        if (notFound) {
+    LaunchedEffect(returned.notFound) {
+        if (returned.notFound) {
             snackbars.showSnackbar(notFoundText)
-            onNotFoundShown()
+            returned.onNotFoundShown()
         }
     }
+    DeletedTransactionUndo(
+        returned = returned,
+        notice = state.notice,
+        host = snackbars,
+        onUndo = viewModel::restore,
+        onNoticeShown = viewModel::noticeShown,
+    )
     val latest by rememberUpdatedState(navigation)
     val add = RowAction(stringResource(R.string.transactions_add)) { latest.onAdd() }
     val open = remember { { entry: LedgerEntry -> latest.onOpen(entry) } }

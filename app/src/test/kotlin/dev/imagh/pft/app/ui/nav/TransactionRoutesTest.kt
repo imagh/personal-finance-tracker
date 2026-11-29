@@ -43,4 +43,15 @@ class TransactionRoutesTest {
     fun `the route pattern names the three arguments`() {
         Routes.TRANSACTION_EDIT shouldBe "transactions/edit?id={id}&type={type}&split={split}"
     }
+
+    @Test
+    fun `the detail route carries only the id, encoded, so nothing in it can add or end an argument`() {
+        Routes.transactionDetail("t-1") shouldBe "transactions/detail?id=t-1"
+        Routes.transactionDetail("a b&id=x#y") shouldBe "transactions/detail?id=a%20b%26id%3Dx%23y"
+    }
+
+    @Test
+    fun `the detail route pattern names its one argument`() {
+        Routes.TRANSACTION_DETAIL shouldBe "transactions/detail?id={id}"
+    }
 }

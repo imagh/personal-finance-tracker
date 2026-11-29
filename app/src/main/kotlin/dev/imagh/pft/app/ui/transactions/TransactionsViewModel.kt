@@ -8,12 +8,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.imagh.pft.app.di.AppServices
-import dev.imagh.pft.ledger.account.AccountService
-import dev.imagh.pft.ledger.category.CategoryService
 import dev.imagh.pft.ledger.query.MonthSpan
 import dev.imagh.pft.ledger.query.Totals
 import dev.imagh.pft.ledger.query.TransactionQueries
-import dev.imagh.pft.ledger.tag.TagService
 import dev.imagh.pft.money.Paise
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -44,6 +41,7 @@ private val YEARS = MIN_YEAR..MAX_YEAR
  * @property names the account, category and tag names the rows use.
  * @property loaded false until [month]'s entries have been read, so neither the rows nor "No transactions"
  *   show for the wrong month.
+ * @property notice why the last Undo did not bring a deleted transaction back, until the screen has shown it.
  */
 internal data class TransactionsUiState(
     val month: YearMonth,
@@ -53,6 +51,7 @@ internal data class TransactionsUiState(
     val totals: Totals = Totals(Paise.ZERO, Paise.ZERO),
     val names: NameLookups = NameLookups(emptyMap(), emptyMap(), emptyMap()),
     val loaded: Boolean = false,
+    val notice: UndoNotice? = null,
 )
 
 /**
@@ -74,21 +73,22 @@ internal data class TransactionsUiState(
  *   back stack entry, and so this ViewModel, is kept). Until the user chooses one the tab shows this
  *   month, which rolls over with the calendar. A stored value that does not read as a month in years 1 to
  *   9999 is ignored (fail closed to this month).
+ * - **Undo (C5a).** The detail deletes; the Undo is offered here, and [restore] brings the transaction back through
+ *   [TransactionUndo] (a refusal or failure becomes [TransactionsUiState.notice]) and reads again.
  * - **Not logged.** Nothing about the entries (names, amounts, counts) is logged or shown in an error.
  *
  * @param savedState where the chosen month is kept.
  * @param queries the month list, totals and month span.
- * @param accounts the accounts (names, archived included).
- * @param categories the categories (names, icons, colours, archived included).
- * @param tags the tags (names, archived included).
+ * @param names reads the names a row draws: every account, category and tag, archived ones included
+ *   (`NameLookups.read` over the three services; a function so the constructor stays small).
+ * @param undo restores a deleted transaction.
  * @param clock gives the clock for each read: its instant is "now" and its zone is the user's.
  */
 internal class TransactionsViewModel(
     private val savedState: SavedStateHandle,
     private val queries: TransactionQueries,
-    private val accounts: AccountService,
-    private val categories: CategoryService,
-    private val tags: TagService,
+    private val names: suspend () -> NameLookups,
+    private val undo: TransactionUndo,
     private val clock: () -> Clock,
 ) : ViewModel() {
     private val serial = Mutex()
@@ -122,6 +122,23 @@ internal class TransactionsViewModel(
     fun onResume() {
         if (creationReadCoversResume) creationReadCoversResume = false else reload()
     }
+
+    /**
+     * Brings the deleted transaction [id] back (the Undo the detail's delete offered) and reads again. [id] is
+     * untrusted text. If core refuses or the write fails, [TransactionsUiState.notice] says so; nothing else changes.
+     */
+    fun restore(id: String) {
+        viewModelScope.launch {
+            serial.withLock {
+                val notice = undo.restore(id)
+                mutableState.update { it.copy(notice = notice) }
+                refresh()
+            }
+        }
+    }
+
+    /** The screen showed the notice. */
+    fun noticeShown() = mutableState.update { it.copy(notice = null) }
 
     /**
      * Shows [month] and keeps it as the chosen one. A month outside years 1 to 9999 is ignored. The old rows are
@@ -163,21 +180,20 @@ internal class TransactionsViewModel(
         val month = chosenMonth() ?: thisMonth
         val page = queries.month(month, zone)
         val span = MonthSpan.strip(queries.entryMonthSpan(zone), thisMonth).including(month)
-        val names = lookups()
-        mutableState.value =
+        val rowNames = names()
+        mutableState.update {
             TransactionsUiState(
                 month = month,
                 span = span,
                 today = today,
                 days = page.entries.groupedByDay(zone),
                 totals = page.totals,
-                names = names,
+                names = rowNames,
                 loaded = true,
+                notice = it.notice,
             )
+        }
     }
-
-    /** The names of every account, category and tag a row can point at: archived ones too, deleted ones never. */
-    private suspend fun lookups(): NameLookups = NameLookups.read(accounts, categories, tags)
 
     companion object {
         /** The saved-state key of the chosen month, as ISO text (`2026-11`). */
@@ -193,9 +209,8 @@ internal class TransactionsViewModel(
                     TransactionsViewModel(
                         createSavedStateHandle(),
                         services.transactionQueries,
-                        services.accounts,
-                        services.categories,
-                        services.tags,
+                        { NameLookups.read(services.accounts, services.categories, services.tags) },
+                        TransactionUndo(services.transactions),
                         clock,
                     )
                 }

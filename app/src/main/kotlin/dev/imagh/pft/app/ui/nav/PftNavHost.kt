@@ -40,7 +40,8 @@ import java.time.Clock
  * (the accounts list and its form) and `more_tab` (More, the categories and tags lists and their forms).
  * Each tab graph starts on its root screen. The tabs and their order are [TAB_ORDER]; slice D inserts
  * Budgets there. The screens several tabs reach are direct children of `MAIN`: the transaction form
- * (C4b, see [transactionEditRoute]) now, search later.
+ * (C4b, see [transactionEditRoute]) and the transaction detail (C5a, see [transactionDetailRoute]) now, search
+ * later.
  *
  * **Tabs.** Tapping a tab switches to its graph with its own back stack saved and restored
  * ([selectTab]), so each tab keeps where the user was (the Transactions tab its selected month). Tapping
@@ -73,9 +74,14 @@ import java.time.Clock
  *   saying "That tag no longer exists".
  *
  * - **Transactions to the transaction form** is a push (see [transactionsTabRoot], [transactionEditRoute]): the
- *   "+" opens a new one, a row tap opens that entry for editing, with optional `id` and `type` arguments. The
- *   form hides the bar (it is not a tab root) and pops on save; an unknown, deleted, itemised or malformed id
- *   pops it too, with the tab saying "That transaction no longer exists".
+ *   "+" opens a new one, with optional `id` and `type` arguments; the detail's Edit and "Split into items" open
+ *   an existing one. The form hides the bar (it is not a tab root) and pops on save; an unknown, deleted or
+ *   malformed id pops it too, with the screen underneath saying "That transaction no longer exists".
+ *
+ * - **Rows to the detail** is a push (see [transactionDetailRoute]) from the Transactions tab and from Home's
+ *   recent list: a row tap opens that transaction's detail, which hides the bar and pops on Back. Delete pops it
+ *   with the deleted id, and the screen it returns to offers Undo; an unknown, deleted or malformed id pops it
+ *   with "That transaction no longer exists".
  *
  * Debug builds add the design catalogue as a route in the Home tab, reached from a Home header action
  * (`devRoutes()`, `DevHeaderActions`); release adds nothing. There are no deep links: nothing
@@ -171,6 +177,7 @@ private fun PftNavGraph(
                 tagRoutes(navController, services)
             }
             transactionEditRoute(navController, services, clock)
+            transactionDetailRoute(navController, services, clock)
         }
     }
 }

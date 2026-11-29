@@ -87,6 +87,15 @@ object Routes {
         "$TRANSACTION_EDIT_BASE?$ARG_ID={$ARG_ID}&$ARG_TYPE={$ARG_TYPE}&$ARG_SPLIT={$ARG_SPLIT}"
 
     /**
+     * The transaction detail: `id` is a transaction's id (a transfer: either leg's). A direct child of [MAIN], so any
+     * tab can push it and the tab bar is hidden on it (slice C D7). Build it with [transactionDetail].
+     */
+    const val TRANSACTION_DETAIL = "$TRANSACTION_DETAIL_BASE?$ARG_ID={$ARG_ID}"
+
+    /** The route that opens the detail of transaction [id], encoded (the id is untrusted text at the other end). */
+    fun transactionDetail(id: String): String = "$TRANSACTION_DETAIL_BASE?$ARG_ID=${Uri.encode(id)}"
+
+    /**
      * The route that opens the transaction form, with only the arguments given, each encoded: for transaction
      * [id] (for a transfer, either leg's id), or for a new one preset to [type] (Expense when omitted). The
      * preset is ignored when [id] is given. With [split] the form opens with its items section.
@@ -138,6 +147,9 @@ private const val CATEGORY_EDIT_BASE = "categories/edit"
 
 /** The transaction form's path without its arguments; the one place it is written. */
 private const val TRANSACTION_EDIT_BASE = "transactions/edit"
+
+/** The transaction detail's path without its argument; the one place it is written. */
+private const val TRANSACTION_DETAIL_BASE = "transactions/detail"
 
 /** The tag form's path without its argument; the one place it is written. */
 private const val TAG_EDIT_BASE = "tags/edit"

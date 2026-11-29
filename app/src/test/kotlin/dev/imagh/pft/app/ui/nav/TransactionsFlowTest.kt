@@ -222,15 +222,16 @@ class TransactionsFlowTest {
     }
 
     @Test
-    fun `tapping a row opens it for editing, and a new amount updates the row`() {
+    fun `a row opens its detail, Edit opens the form, and a new amount updates the row`() {
         seedExpenseWithTags()
         showHost()
         awaitDescription("Lunch, Groceries, HDFC, Gift, Trip, Expense, ₹250.00")
 
         described("Lunch, Groceries, HDFC, Gift, Trip, Expense, ₹250.00").onFirst().performClick()
-        awaitText("Edit entry")
+        compose.editFromDetail()
         compose.onNode(hasSetTextAction() and hasText("250.00")).performTextReplacement("300")
         save()
+        compose.leaveDetail()
         awaitDescription("Lunch, Groceries, HDFC, Gift, Trip, Expense, ₹300.00")
 
         described("Lunch, Groceries, HDFC, Gift, Trip, Expense, ₹250.00").fetchSemanticsNodes().size shouldBe 0
@@ -267,9 +268,10 @@ class TransactionsFlowTest {
         awaitDescription("Lunch, Groceries, HDFC, Gift, Trip, Expense, ₹250.00")
 
         described("Lunch, Groceries, HDFC, Gift, Trip, Expense, ₹250.00").onFirst().performClick()
-        awaitText("Edit entry")
+        compose.editFromDetail()
         compose.onNode(hasSetTextAction() and hasText("Lunch")).performTextReplacement("Dinner")
         save()
+        compose.leaveDetail()
         awaitDescription("Dinner, Groceries, HDFC, Gift, Trip, Expense, ₹250.00")
 
         val stored = runBlocking { kit.transactions.get(saved.transaction.meta.id) }!!.lines.single()

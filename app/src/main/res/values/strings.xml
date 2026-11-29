@@ -204,14 +204,32 @@
     <string name="tag_picker_done">Done</string>
     <string name="tag_picker_empty">No tags yet. Add one from More.</string>
     <string name="tag_picker_archived">Archived</string>
+    <!-- Transaction detail (slice C C5a). -->
+    <string name="transaction_detail_title">Transaction</string>
+    <string name="transaction_detail_edit">Edit</string>
+    <string name="transaction_detail_delete">Delete</string>
+    <string name="transaction_detail_verify">Mark verified</string>
     <string name="transaction_detail_category">Category</string>
     <string name="transaction_detail_tags">Tags</string>
     <string name="transaction_detail_note">Note</string>
     <string name="transaction_detail_item_note">Item note</string>
     <string name="transaction_detail_bank_ref">Bank reference</string>
     <string name="transaction_detail_status">Status</string>
+    <string name="transaction_detail_history">History</string>
+    <!-- "Item 2 · Stationery": an item of a split transaction; %1$d is its place, %2$s its category. -->
+    <string name="transaction_detail_item">Item %1$d · %2$s</string>
+    <!-- "Added by Akash on Pixel": %1$s is the household member, %2$s the device. -->
+    <string name="transaction_detail_added_by">Added by %1$s on %2$s</string>
     <string name="transaction_verified">Verified</string>
     <string name="transaction_unverified">Unverified</string>
+    <string name="transaction_source_manual">Entered by hand</string>
+    <string name="transaction_source_sms">From a bank SMS</string>
+    <string name="transaction_source_email">From a bank email</string>
+    <string name="transaction_source_import">Imported</string>
+    <string name="transaction_source_recurring">From a recurring rule</string>
+    <!-- The Undo snackbar after a delete, and why an Undo can be refused. -->
+    <string name="transaction_deleted">Transaction deleted</string>
+    <string name="transaction_undo_refused">Can\'t undo: an account, category or tag it uses was deleted.</string>
     <!-- History of a transaction: titles, field labels and phrases (TransactionHistoryMapper). -->
     <string name="history_created">Created</string>
     <string name="history_edited">Edited</string>

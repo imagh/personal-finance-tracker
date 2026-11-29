@@ -97,6 +97,9 @@ class RoomTestKit(
     /** One transaction's audit history. */
     val auditQueries = services.auditQueries
 
+    /** Names by id, deleted records included. */
+    val recordNames = services.recordNames
+
     /** The zone the tests read months in: [ZONE]. */
     val zone: ZoneId = services.zone
 

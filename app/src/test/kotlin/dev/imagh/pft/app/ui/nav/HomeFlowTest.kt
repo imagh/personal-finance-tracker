@@ -377,15 +377,16 @@ class HomeFlowTest {
     // --- Rows
 
     @Test
-    fun `tapping a recent row opens it for editing, and the new amount shows on Home after Save`() {
+    fun `a recent row opens its detail, Edit opens the form, and the new amount shows on Home after Save`() {
         runBlocking { world.start() }
         spend(ist(2026, 11, 15, 9), 250, "Lunch")
         showHost()
 
         described("Lunch, Groceries, HDFC, Expense, ₹250.00").onFirst().performClick()
-        awaitText("Edit entry")
+        compose.editFromDetail()
         compose.onNode(hasSetTextAction() and hasText("250.00")).performTextReplacement("300")
         save()
+        compose.leaveDetail()
         awaitDescription("Lunch, Groceries, HDFC, Expense, ₹300.00")
 
         described("Lunch, Groceries, HDFC, Expense, ₹250.00").fetchSemanticsNodes().size shouldBe 0
@@ -395,7 +396,7 @@ class HomeFlowTest {
 
     @Test
     @Config(qualifiers = "w393dp-h3000dp-xxhdpi")
-    fun `an itemised recent entry opens in the form with its items and Back leaves it untouched`() {
+    fun `an itemised recent entry opens in the form from its detail, and Back leaves both untouched`() {
         runBlocking { world.start() }
         runBlocking {
             kit.transactions.create(
@@ -417,11 +418,14 @@ class HomeFlowTest {
         writeProbe()
 
         compose.onAllNodesWithContentDescription("Split bill", substring = true).onFirst().performClick()
+        compose.editFromDetail()
         awaitText("Item 2 amount")
 
         compose.onAllNodesWithText("Edit entry").fetchSemanticsNodes().size shouldBe 1
         compose.onAllNodesWithText("Remaining ₹0.00").fetchSemanticsNodes().size shouldBe 1
+        // Back leaves the form for the detail it was opened from, and Back again leaves that for Home.
         compose.onNodeWithContentDescription("Back").performClick()
+        compose.leaveDetail()
         awaitProbe()
 
         compose.onAllNodesWithText("That transaction no longer exists").fetchSemanticsNodes().size shouldBe 0

@@ -11,6 +11,8 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.imagh.pft.app.data.PftDatabase
 import dev.imagh.pft.app.testing.awaitMain
@@ -67,6 +69,31 @@ internal fun ComposeTestRule.awaitMoreLoaded() =
 internal fun ComposeTestRule.openMore() {
     tab("More").performClick()
     awaitMoreLoaded()
+}
+
+/** The text a transaction detail shows once its read has finished (who added it and where from); manual entries. */
+internal const val DETAIL_MARKER = "Added by Akash on Pixel · Entered by hand"
+
+/** From an open transaction detail: taps Edit and waits for the form's title ("Edit entry" unless [formTitle]). */
+internal fun ComposeTestRule.editFromDetail(formTitle: String = "Edit entry") {
+    awaitMain {
+        waitForIdle()
+        onAllNodesWithText(DETAIL_MARKER).fetchSemanticsNodes().isNotEmpty()
+    }
+    onNodeWithText("Edit").performClick()
+    awaitMain {
+        waitForIdle()
+        onAllNodesWithText(formTitle).fetchSemanticsNodes().isNotEmpty()
+    }
+}
+
+/** From a transaction detail (shown again after a form saved): waits for it to have read, then taps Back. */
+internal fun ComposeTestRule.leaveDetail() {
+    awaitMain {
+        waitForIdle()
+        onAllNodesWithText(DETAIL_MARKER).fetchSemanticsNodes().isNotEmpty()
+    }
+    onNodeWithContentDescription("Back").performClick()
 }
 
 /** Matches the tab bar's tabs (`Role.Tab`). */

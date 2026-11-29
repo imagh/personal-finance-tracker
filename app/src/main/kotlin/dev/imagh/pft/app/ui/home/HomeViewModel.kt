@@ -8,6 +8,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.imagh.pft.app.di.AppServices
 import dev.imagh.pft.app.ui.transactions.DayEntries
 import dev.imagh.pft.app.ui.transactions.NameLookups
+import dev.imagh.pft.app.ui.transactions.TransactionUndo
+import dev.imagh.pft.app.ui.transactions.UndoNotice
 import dev.imagh.pft.app.ui.transactions.groupedByDay
 import dev.imagh.pft.ledger.identity.IdentityService
 import dev.imagh.pft.ledger.query.LedgerEntry
@@ -18,6 +20,7 @@ import dev.imagh.pft.money.Paise
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -40,6 +43,7 @@ import java.time.YearMonth
  * @property recent the newest entries in any month grouped by day, newest first. A day's `net` is not shown
  *   (Home's day headers have no totals; CR D6) and may cover only part of the day.
  * @property names the account, category and tag names the rows use.
+ * @property notice why the last Undo did not bring a deleted transaction back, until the screen has shown it.
  */
 internal data class HomeUiState(
     val loaded: Boolean = false,
@@ -50,6 +54,7 @@ internal data class HomeUiState(
     val totals: Totals = Totals(Paise.ZERO, Paise.ZERO),
     val recent: List<DayEntries> = emptyList(),
     val names: NameLookups = NameLookups(emptyMap(), emptyMap(), emptyMap()),
+    val notice: UndoNotice? = null,
 )
 
 /** The day an unloaded state stands on; nothing draws it. */
@@ -76,6 +81,8 @@ private const val RECENT_COUNT = 5
  *   start queued behind it and, in tests, outlived the database). Reads run one after another (a [Mutex]).
  * - **Zone and "now".** [clock] is asked for **once per read, before anything else**, so a device zone change or
  *   a rollover past midnight shows on the next read. Its zone chooses this month, the day and the greeting.
+ * - **Undo (C5a).** The detail deletes; the Undo is offered on Home, and [restore] brings the transaction back
+ *   through [TransactionUndo] (a refusal or failure becomes [HomeUiState.notice]) and reads again.
  * - **Not logged.** The name, the amounts and the names of the entries are shown, never logged.
  *
  * @param identity the stored identity (the user's name).
@@ -83,6 +90,7 @@ private const val RECENT_COUNT = 5
  * @param names reads the names a row draws: every account, category and tag, archived ones included
  *   (`NameLookups.read` over the three services; a function so the constructor stays small).
  * @param runner runs the whole read as one transaction (see above).
+ * @param undo restores a deleted transaction.
  * @param clock gives the clock for each read: its instant is "now" and its zone is the user's.
  */
 internal class HomeViewModel(
@@ -90,6 +98,7 @@ internal class HomeViewModel(
     private val queries: TransactionQueries,
     private val names: suspend () -> NameLookups,
     private val runner: TransactionRunner,
+    private val undo: TransactionUndo,
     private val clock: () -> Clock,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(HomeUiState())
@@ -119,6 +128,23 @@ internal class HomeViewModel(
         if (creationReadCoversResume) creationReadCoversResume = false else reload()
     }
 
+    /**
+     * Brings the deleted transaction [id] back (the Undo the detail's delete offered) and reads again. [id] is
+     * untrusted text. If core refuses or the write fails, [HomeUiState.notice] says so; nothing else changes.
+     */
+    fun restore(id: String) {
+        viewModelScope.launch {
+            serial.withLock {
+                val notice = undo.restore(id)
+                mutableState.update { it.copy(notice = notice) }
+                refresh()
+            }
+        }
+    }
+
+    /** The screen showed the notice. */
+    fun noticeShown() = mutableState.update { it.copy(notice = null) }
+
     private suspend fun refresh() {
         val now = clock()
         val zone = now.zone
@@ -133,7 +159,7 @@ internal class HomeViewModel(
                     names = names(),
                 )
             }
-        mutableState.value =
+        mutableState.update {
             HomeUiState(
                 loaded = true,
                 userName = read.userName,
@@ -143,7 +169,9 @@ internal class HomeViewModel(
                 totals = read.totals,
                 recent = read.recent.groupedByDay(zone),
                 names = read.names,
+                notice = it.notice,
             )
+        }
     }
 
     /** What one read brings back, before it is grouped by day in the clock's zone. */
@@ -167,6 +195,7 @@ internal class HomeViewModel(
                         services.transactionQueries,
                         { NameLookups.read(services.accounts, services.categories, services.tags) },
                         services.runner,
+                        TransactionUndo(services.transactions),
                         clock,
                     )
                 }
