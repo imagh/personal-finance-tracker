@@ -204,4 +204,34 @@
     <string name="tag_picker_done">Done</string>
     <string name="tag_picker_empty">No tags yet. Add one from More.</string>
     <string name="tag_picker_archived">Archived</string>
+    <string name="transaction_detail_category">Category</string>
+    <string name="transaction_detail_tags">Tags</string>
+    <string name="transaction_detail_note">Note</string>
+    <string name="transaction_detail_item_note">Item note</string>
+    <string name="transaction_detail_bank_ref">Bank reference</string>
+    <string name="transaction_detail_status">Status</string>
+    <string name="transaction_verified">Verified</string>
+    <string name="transaction_unverified">Unverified</string>
+    <!-- History of a transaction: titles, field labels and phrases (TransactionHistoryMapper). -->
+    <string name="history_created">Created</string>
+    <string name="history_edited">Edited</string>
+    <string name="history_deleted">Deleted</string>
+    <string name="history_restored">Restored</string>
+    <!-- %1$s is "Item 2". -->
+    <string name="history_item_added">%1$s added</string>
+    <string name="history_item_removed">%1$s removed</string>
+    <string name="history_item_restored">%1$s restored</string>
+    <string name="history_item_unknown">An item</string>
+    <!-- "Item 2 · Category Groceries → Stationery": %1$s is "Item 2", %2$s the change. -->
+    <string name="history_item_change">%1$s · %2$s</string>
+    <string name="history_field_amount">Amount</string>
+    <string name="history_field_title">Title</string>
+    <!-- "Amount ₹200.00 → ₹250.00": label, old value, new value. -->
+    <string name="history_change">%1$s %2$s → %3$s</string>
+    <!-- "Category Groceries": label and value, for what an added item was added with. -->
+    <string name="history_fact">%1$s %2$s</string>
+    <string name="history_none">none</string>
+    <string name="history_unknown">unknown</string>
+    <!-- "by Akash on Pixel": %1$s is the household member, %2$s the device. -->
+    <string name="history_byline">by %1$s on %2$s</string>
 </resources>
