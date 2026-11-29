@@ -35,7 +35,12 @@ class TransactionsScreenTest {
     private val november = YearMonth.of(2026, 11)
     private val picked = mutableListOf<YearMonth>()
 
-    private fun show(loaded: Boolean) {
+    private var searches = 0
+
+    private fun show(
+        loaded: Boolean,
+        searchable: Boolean = false,
+    ) {
         val state =
             TransactionsUiState(
                 month = november,
@@ -45,7 +50,13 @@ class TransactionsScreenTest {
             )
         compose.setContent {
             PftTheme(ThemePrefs(dynamicColor = false)) {
-                TransactionsScreen(state, onSelectMonth = { picked += it }, onPreviousMonth = {}, onNextMonth = {})
+                TransactionsScreen(
+                    state,
+                    onSelectMonth = { picked += it },
+                    onPreviousMonth = {},
+                    onNextMonth = {},
+                    onSearch = if (searchable) ({ searches++ }) else null,
+                )
             }
         }
     }
@@ -74,5 +85,23 @@ class TransactionsScreenTest {
         compose.onNodeWithContentDescription("September 2026").performClick()
 
         picked shouldBe listOf(YearMonth.of(2026, 9))
+    }
+
+    // --- The Search action (C5b)
+
+    @Test
+    fun `a screen that can search has a Search button in its header, and a tap calls it`() {
+        show(loaded = true, searchable = true)
+
+        compose.onNodeWithContentDescription("Search").performClick()
+
+        searches shouldBe 1
+    }
+
+    @Test
+    fun `a screen with nowhere to search draws no Search button`() {
+        show(loaded = true, searchable = false)
+
+        compose.onAllNodesWithContentDescription("Search").assertCountEquals(0)
     }
 }

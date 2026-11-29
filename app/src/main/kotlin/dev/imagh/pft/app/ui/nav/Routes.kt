@@ -51,6 +51,12 @@ object Routes {
     /** The tags list, opened from More. */
     const val TAGS = "tags"
 
+    /**
+     * The transaction search, opened from the Transactions tab's header. A direct child of [MAIN], so the tab bar is
+     * hidden on it (slice C D7); it takes no argument (the typed text is never in a route).
+     */
+    const val SEARCH = "search"
+
     /** The argument name of an entity's id in the edit routes. */
     const val ARG_ID = "id"
 

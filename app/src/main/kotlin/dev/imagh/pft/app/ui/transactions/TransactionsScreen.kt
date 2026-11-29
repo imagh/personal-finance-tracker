@@ -25,6 +25,7 @@ import dev.imagh.pft.app.di.AppServices
 import dev.imagh.pft.app.ui.common.CollapsingHeaderScaffold
 import dev.imagh.pft.app.ui.common.DayGroup
 import dev.imagh.pft.app.ui.common.EmptyState
+import dev.imagh.pft.app.ui.common.HeaderIconButton
 import dev.imagh.pft.app.ui.common.HeaderPeriod
 import dev.imagh.pft.app.ui.common.HeaderStyle
 import dev.imagh.pft.app.ui.common.LocalTabBarClearance
@@ -48,6 +49,8 @@ import java.time.YearMonth
  * - **Rows and add.** With [onOpen] a row is a button that opens that entry's detail (C5a); with [add] the "+"
  *   floating button opens a new transaction. Either left null draws nothing for it, because a control with
  *   nowhere to go is never drawn.
+ * - **Search (C5b).** With [onSearch] a Search icon button sits at the header's end (a header action: icon only,
+ *   labelled for TalkBack); left null the header has no actions, because a control with nowhere to go is never drawn.
  * - **Tab bar.** `LocalTabBarClearance` lifts the add button and adds the bar's height below the last row (and
  *   room for the button), so neither the bar nor the button covers a row.
  *
@@ -57,6 +60,7 @@ import java.time.YearMonth
  * @param onNextMonth called for a swipe toward the start of the line.
  * @param add the add action (its label is the spoken label of the "+"), or null for no button.
  * @param onOpen called with the entry whose row was tapped, or null for rows that are not tappable.
+ * @param onSearch called for the header's Search button (C5b), or null for no button.
  * @param snackbarHost the host the route shows its messages on.
  */
 @Composable
@@ -68,6 +72,7 @@ internal fun TransactionsScreen(
     modifier: Modifier = Modifier,
     add: RowAction? = null,
     onOpen: ((LedgerEntry) -> Unit)? = null,
+    onSearch: (() -> Unit)? = null,
     snackbarHost: @Composable () -> Unit = {},
 ) {
     val spacing = PftTheme.spacing
@@ -79,6 +84,12 @@ internal fun TransactionsScreen(
         title = stringResource(R.string.transactions_title),
         modifier = modifier.periodSwipe(swipe),
         style = HeaderStyle.Standard,
+        actions = {
+            if (onSearch != null) {
+                Spacer(Modifier.weight(1f))
+                HeaderIconButton(PftSymbol.SEARCH, stringResource(R.string.transactions_search), onSearch)
+            }
+        },
         floatingActionButton = {
             if (add != null) {
                 FloatingActionButton(onClick = add.onClick, modifier = Modifier.padding(bottom = barClearance)) {
@@ -120,10 +131,12 @@ private const val CLEARANCE_KEY = "transactions-clearance"
  *
  * @property onAdd opens a new transaction.
  * @property onOpen opens the detail of a tapped entry.
+ * @property onSearch opens the search.
  */
 internal class TransactionsNavigation(
     val onAdd: () -> Unit,
     val onOpen: (LedgerEntry) -> Unit,
+    val onSearch: () -> Unit,
 )
 
 /**
@@ -132,8 +145,8 @@ internal class TransactionsNavigation(
  * lists in slice B), which is how an entry written on another screen shows on return; the first resume after the
  * ViewModel is created is covered by its creation read ([TransactionsViewModel.onResume]).
  *
- * - **Add and open.** The "+" calls [TransactionsNavigation.onAdd]; a row tap calls
- *   [TransactionsNavigation.onOpen] with its entry.
+ * - **Add, open and search.** The "+" calls [TransactionsNavigation.onAdd]; a row tap calls
+ *   [TransactionsNavigation.onOpen] with its entry; the header's Search calls [TransactionsNavigation.onSearch].
  * - **Not found.** When the detail was opened for a transaction that no longer exists, the caller sets
  *   [Returned.notFound] and this shows "That transaction no longer exists", then calls [Returned.onNotFoundShown].
  * - **Undo (C5a).** When the detail deleted a transaction the caller sets [Returned.deleted] to its id and this
@@ -185,6 +198,7 @@ internal fun TransactionsRoute(
         modifier,
         add = add,
         onOpen = open,
+        onSearch = { latest.onSearch() },
         snackbarHost = { SnackbarHost(snackbars) },
     )
 }
