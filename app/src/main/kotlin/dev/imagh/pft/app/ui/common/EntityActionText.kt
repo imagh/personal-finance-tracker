@@ -17,4 +17,5 @@ internal fun EntityAction.failureRes(): Int =
         EntityAction.DELETE -> R.string.entity_failed_delete
         EntityAction.RESTORE -> R.string.entity_failed_restore
         EntityAction.REORDER -> R.string.entity_failed_reorder
+        EntityAction.VERIFY -> R.string.entity_failed_verify
     }

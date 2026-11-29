@@ -122,6 +122,9 @@ enum class EntityAction {
 
     /** Move a category up or down among its siblings. */
     REORDER,
+
+    /** Mark a transaction as confirmed by the user (slice C C5a). */
+    VERIFY,
 }
 
 /**

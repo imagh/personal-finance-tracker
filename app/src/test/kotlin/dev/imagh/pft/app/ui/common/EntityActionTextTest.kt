@@ -28,6 +28,7 @@ class EntityActionTextTest {
                 EntityAction.DELETE to "Couldn't delete. Try again.",
                 EntityAction.RESTORE to "Couldn't undo. Try again.",
                 EntityAction.REORDER to "Couldn't move. Try again.",
+                EntityAction.VERIFY to "Couldn't mark it verified. Try again.",
             )
     }
 }
