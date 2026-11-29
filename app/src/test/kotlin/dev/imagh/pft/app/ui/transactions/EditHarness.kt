@@ -54,10 +54,11 @@ internal class EditHarness {
 
     fun close() = database.close()
 
-    /** Opens the form with [id] and [type] as a route would pass them; waits for the load unless [wait] is false. */
+    /** Opens the form with [id], [type] and [split] as a route would pass them; waits for the load unless [wait]. */
     fun open(
         id: String? = null,
         type: String? = null,
+        split: String? = null,
         wait: Boolean = true,
         clock: Clock = now,
     ): TransactionEditViewModel {
@@ -66,7 +67,7 @@ internal class EditHarness {
                 EditStore(kit.transactions, kit.transfers),
                 EditLookups(kit.accounts, kit.categories, kit.tags),
                 { clock },
-                TransactionEditRequest(id, type),
+                TransactionEditRequest(id, type, split),
             )
         if (wait) awaitMain { vm.state.value.loaded || vm.state.value.notFound }
         return vm

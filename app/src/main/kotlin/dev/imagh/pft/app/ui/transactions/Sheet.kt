@@ -16,4 +16,10 @@ internal enum class Sheet {
 
     /** The tags. */
     TAGS,
+
+    /** The category of one item of a split form (which item is kept beside it). */
+    ITEM_CATEGORY,
+
+    /** The tags of one item of a split form. */
+    ITEM_TAGS,
 }

@@ -53,6 +53,21 @@
     <string name="transaction_note_label">Note (optional)</string>
     <string name="transaction_bank_ref_label">Bank reference (optional)</string>
     <string name="transaction_category_cleared">Category cleared: it does not fit the new type</string>
+    <!-- Items editor (ItemsSection): splitting one payment into items. %1$d is the item's number, %1$s a formatted amount. -->
+    <string name="transaction_split_action">Split into items</string>
+    <string name="transaction_items_title">Items</string>
+    <string name="transaction_item_title">Item %1$d</string>
+    <string name="transaction_item_amount_label">Item %1$d amount</string>
+    <string name="transaction_item_category_label">Item %1$d category (optional)</string>
+    <string name="transaction_item_tags_label">Item %1$d tags (optional)</string>
+    <string name="transaction_item_note_label">Item %1$d note (optional)</string>
+    <string name="transaction_item_remove">Remove item %1$d</string>
+    <string name="transaction_item_fill">Fill remaining</string>
+    <string name="transaction_item_add">Add item</string>
+    <string name="transaction_items_limit">Up to %1$d items</string>
+    <string name="transaction_items_remaining">Remaining %1$s</string>
+    <string name="transaction_items_over">Over by %1$s</string>
+    <string name="transaction_items_need_amount">Enter the amount first, then split it into items</string>
     <!-- Home balance card (BalanceCard): the caption over the hero and the words naming the two figures. -->
     <string name="balance_card_caption">Spent this month</string>
     <string name="balance_card_in">In</string>

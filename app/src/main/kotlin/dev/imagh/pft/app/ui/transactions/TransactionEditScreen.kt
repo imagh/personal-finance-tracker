@@ -5,6 +5,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -37,6 +38,9 @@ import java.time.Clock
  *   visible). Each field is one button for a screen reader that says its label and its value together.
  * - **Each field shows its own error** from [state]. When switching expense and income took the category away,
  *   a polite live-region line says so; after an unexpected failure a fixed "Couldn't save. Try again." line shows.
+ * - **Items (slice C D9).** With [TransactionEditActions.onItems] wired, the plain form offers "Split into items";
+ *   a split form ([TransactionEditUiState.itemised]) draws the items section ([itemsSection]) in place of the
+ *   category and tags fields, and Save is disabled until its items add up to the amount.
  * - **Nothing is drawn before the form has loaded** and nothing once the transaction was not found; Save is
  *   disabled in both and while saving.
  *
@@ -55,15 +59,18 @@ internal fun TransactionEditScreen(
     modifier: Modifier = Modifier,
 ) {
     var sheet by rememberSaveable { mutableStateOf(Sheet.NONE) }
+    var sheetItem by rememberSaveable { mutableIntStateOf(0) }
     EditFormScaffold(
         title = stringResource(titleRes(state)),
         onPrimary = actions.save,
         modifier = modifier,
-        saving = state.saving || !state.loaded || state.notFound,
+        // Save is also disabled while a split form's items do not add up to its amount (the Remaining line says why).
+        saving = state.saving || !state.loaded || state.notFound || state.itemsUnbalanced,
         onBack = onBack,
     ) {
         if (!state.loaded || state.notFound) return@EditFormScaffold
-        if (state.typeOptions.size > 1) item { TypeSelector(state.type, state.typeOptions, actions.onTypeChange) }
+        val types = state.selectableTypes
+        if (types.size > 1) item { TypeSelector(state.type, types, actions.onTypeChange) }
         item {
             AmountField(
                 stringResource(R.string.transaction_amount_label),
@@ -80,10 +87,14 @@ internal fun TransactionEditScreen(
                 onTextChange = { actions.onTextChange(EditField.TITLE, it) },
             )
         }
-        itemFields(state, actions) { sheet = it }
+        itemFields(state, actions) { opened, key ->
+            sheet = opened
+            sheetItem = key
+        }
         if (state.saveFailed) item { Notice(stringResource(R.string.form_save_failed), error = true) }
     }
     Sheets(state, actions, sheet) { sheet = Sheet.NONE }
+    actions.onItems?.let { ItemSheets(state, sheet, sheetItem, it) { sheet = Sheet.NONE } }
 }
 
 @StringRes
@@ -112,23 +123,37 @@ private fun LazyListScope.accountItems(
     }
 }
 
-/** The category (not for a transfer), tags, note and bank reference (not for a transfer) fields. */
+/**
+ * The category and tags (of the one item, or one island per item when the form is split), the note and the bank
+ * reference (not for a transfer). A transfer has neither category nor items. [open] opens a picker sheet; the
+ * number is the item it is for (0 for the form's own fields).
+ */
 private fun LazyListScope.itemFields(
     state: TransactionEditUiState,
     actions: TransactionEditActions,
-    open: (Sheet) -> Unit,
+    open: (Sheet, Int) -> Unit,
 ) {
     val transfer = state.type == TransactionType.TRANSFER
-    if (!transfer) {
+    val onItems = actions.onItems
+    if (!transfer && state.itemised) {
+        onItems?.let { itemsSection(state, it, open) }
+    } else if (!transfer) {
         item {
             val name = state.categoryId?.let { state.names.categories[it]?.name }.orEmpty()
-            ValueField(stringResource(R.string.transaction_category_label), name) { open(Sheet.CATEGORY) }
+            ValueField(stringResource(R.string.transaction_category_label), name) { open(Sheet.CATEGORY, 0) }
         }
-        if (state.categoryCleared) item { Notice(stringResource(R.string.transaction_category_cleared)) }
     }
-    item {
-        val names = state.tagIds.mapNotNull(state.names.tags::get).sortedWith(TAG_ORDER)
-        ValueField(stringResource(R.string.transaction_tags_label), names.joinToString(", ")) { open(Sheet.TAGS) }
+    if (!transfer && state.categoryCleared) item { Notice(stringResource(R.string.transaction_category_cleared)) }
+    if (!state.itemised) {
+        item {
+            val names = state.tagIds.mapNotNull(state.names.tags::get).sortedWith(TAG_ORDER)
+            ValueField(stringResource(R.string.transaction_tags_label), names.joinToString(", ")) {
+                open(Sheet.TAGS, 0)
+            }
+        }
+    }
+    if (!transfer && onItems != null && !state.itemised) {
+        item { SplitAction { onItems(ItemsChange.Split) } }
     }
     item {
         PlainField(stringResource(R.string.transaction_note_label), state.description, singleLine = false) {
@@ -148,7 +173,7 @@ private fun LazyListScope.itemFields(
 }
 
 /** Tag names in the order the chips and the field show them: ignoring case, then exactly (a total order). */
-private val TAG_ORDER: Comparator<String> = String.CASE_INSENSITIVE_ORDER.thenBy { it }
+internal val TAG_ORDER: Comparator<String> = String.CASE_INSENSITIVE_ORDER.thenBy { it }
 
 /**
  * The transaction form wired to its [TransactionEditViewModel]: the only place that touches the ViewModel. When
@@ -189,6 +214,7 @@ internal fun TransactionEditRoute(
                         viewModel::onTagsDone,
                     ),
                 save = viewModel::submit,
+                onItems = viewModel::onItemsChange,
             )
         }
     TransactionEditScreen(state, actions, onBack = { latest.onBack() }, modifier = modifier)

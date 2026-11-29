@@ -152,7 +152,7 @@ class TransactionEditViewModelEditTest {
     }
 
     @Test
-    fun `an itemised transaction is not opened by this form and nothing is lost`() {
+    fun `an itemised transaction opens in the items editor with both items and nothing is lost`() {
         val total = Paise(30_000)
         val saved =
             h.blocking {
@@ -171,10 +171,11 @@ class TransactionEditViewModelEditTest {
                 )
             }
 
-        h
-            .open(saved.transaction.meta.id.value)
-            .state.value.notFound shouldBe true
+        val state = h.open(saved.transaction.meta.id.value).state.value
 
+        state.notFound shouldBe false
+        state.items.size shouldBe 2
+        state.balance shouldBe ItemsBalance.Left(Paise.ZERO)
         h.get(saved.transaction.meta.id.value)?.lines?.size shouldBe 2
     }
 
