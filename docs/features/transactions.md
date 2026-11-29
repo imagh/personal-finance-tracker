@@ -1,8 +1,8 @@
 # Transactions
 
-Status: **You can add and edit a transaction, and Home is a dashboard** (plan slice C, steps C4a, C4b and C4d). The
-Transactions tab shows a month of them, the "+" button adds one, and tapping a row opens it for editing; Home
-shows this month's spend, three shortcuts and your latest five. The items editor (C4c), the detail screen with
+Status: **You can add, edit and split a transaction into items, and Home is a dashboard** (plan slice C, steps C4a to
+C4d). The Transactions tab shows a month of them, the "+" button adds one, and tapping a row opens it for editing;
+Home shows this month's spend, three shortcuts and your latest five. The detail screen with
 history and delete (C5a), search (C5b), filters (C5c) and sort (C5d) come in the next changes. PRD: L-1 (every transaction has items), L-5 (transfers are not
 income or expense), L-9 (every transaction belongs to one account). Plan:
 [2026-11-18-m1a-slice-c-transactions.md](../plans/2026-11-18-m1a-slice-c-transactions.md), amended
@@ -91,8 +91,38 @@ and **Save** (at the bottom) writes it and returns to the tab, which shows the c
 - **Every change is recorded** in the audit history with who made it and on which device; an edit that changes
   nothing records nothing.
 
+### Items: splitting one payment
+
+A single payment can be split into items, each with its own amount, category, tags and note (a shop bill that
+was groceries, stationery and utilities). On the form, tap **Split into items** under Tags (not offered for a
+transfer, which cannot be split).
+
+- **Splitting.** The form becomes an **Items** section with two items. The first keeps the category, tags and note
+  the transaction had, and has no amount yet; the second is empty. The amount at the top stays the whole payment.
+- **Remaining.** Under "Add item" a line reads **Remaining ₹500.00** (what is still to place) or **Over by
+  ₹100.00** (the items add up to too much). It is never a negative number. If the amount at the top is not
+  filled in yet it asks for it first.
+- **Save waits.** Save is disabled until the items add up to the amount exactly (Remaining ₹0.00), so a split
+  can never lose or invent money. Every item needs an amount above zero.
+- **Fill remaining** on an item sets it to what the other items leave; it is greyed out when nothing is left.
+- **Add item** adds an empty item, up to **50**; at 50 it is disabled and says "Up to 50 items". **Remove**
+  (the bin on each item) takes one away. Removing down to **one** item returns the plain form, keeping that item's
+  category, tags and note; the amount is the whole payment again.
+- **A mistyped item amount** shows "Enter a valid amount" under that item as you type.
+- **Switching Expense and Income** clears an item's category of the other kind, with the same notice as the plain
+  form; a split form cannot be switched to a transfer.
+- **Opening a split entry** (tap its "3 items" row) shows all its items. An item you leave alone is not rewritten,
+  so the history records only the items you changed, and a removed item stays in the history. Items are saved
+  together with the transaction in one step: either everything is saved or nothing is.
+- **From the detail screen later** the form can open already split (the route's `split` flag); a transaction
+  imported from a message can be itemised that way.
+
 ### For TalkBack
 
+- Each item is a "Item 2" heading with its own fields named for it ("Item 2 amount", "Item 2 category (optional),
+  Dining"), and its remove button is "Remove item 2". "Fill remaining" is read in the order of the item it ends.
+- The Remaining / Over by line is announced politely when it changes, without moving focus. Every button is at
+  least 48dp.
 - Account, category, tags and date are each one button that says its name and its value together ("Account,
   HDFC", "Date, Nov 15, 2026"); an error on one is announced with it. Type is one group of choices.
 - The "category cleared" notice and the failure message are announced when they appear, without moving focus.
@@ -100,8 +130,7 @@ and **Save** (at the bottom) writes it and returns to the tab, which shows the c
 
 ### What is not here yet
 
-A transaction with more than one item cannot be opened in this form yet (the items editor arrives in C4c), so
-tapping one shows "That transaction no longer exists" instead of showing half of it. There is no way to remove
+There is no way to remove
 a category from a transaction once picked (switch the type, or pick another). Deleting, the history, marking
 verified and the detail screen arrive in C5a, search, filters and sort in C5b to C5d. The settings sheet for the banner (roadmap R-7) is deferred.
 
@@ -125,8 +154,7 @@ been read, so you never see a greeting with no card, or "No transactions yet" fo
   **this month**, even if you had left it on an earlier one.
 - **Nothing recorded yet.** The card shows ₹0.00 and the list says "No transactions yet" with an **Add
   transaction** button, which opens the form as an expense.
-- **An itemised entry** (more than one item) cannot be opened until the items editor arrives; tapping it shows
-  "That transaction no longer exists" at the bottom of Home and changes nothing.
+- **An itemised entry** (more than one item) opens in the form with all its items, like any other row.
 - **Fresh figures.** Home reads again each time you come back to it (from a form, or from another tab), and
   rolls over to the new month and the right greeting by itself.
 - **Privacy.** Your name, amounts and transaction titles are shown on screen only; none is written to a log.
