@@ -7,6 +7,7 @@ import dev.imagh.pft.ledger.category.Category
 import dev.imagh.pft.ledger.ids.AccountId
 import dev.imagh.pft.ledger.ids.CategoryId
 import dev.imagh.pft.ledger.ids.TagId
+import dev.imagh.pft.ledger.ids.TransactionLineId
 import dev.imagh.pft.ledger.tag.TagLists
 import dev.imagh.pft.ledger.transaction.TransactionType
 import java.time.LocalDate
@@ -18,10 +19,13 @@ import java.time.LocalDate
  * @property id the transaction to edit (for a transfer, either leg's id), or null to create.
  * @property type the preset type of a new transaction (`EXPENSE`, `INCOME` or `TRANSFER`); anything else, or
  *   none, reads as an expense, and it is ignored when [id] is given.
+ * @property split `true` (exactly) opens the form with its items section (the detail's "Split into items");
+ *   anything else, or none, opens it as stored. Ignored for a transfer, which cannot be itemised.
  */
 internal data class TransactionEditRequest(
     val id: String? = null,
     val type: String? = null,
+    val split: String? = null,
 )
 
 /** The form's text fields, so one ViewModel function edits any of them. */
@@ -62,9 +66,8 @@ internal data class EditChoices(
  * @property editing true when a stored transaction is being edited, false when one is being created.
  * @property loaded false until the pickers' lists (and, when editing, the transaction) have been read, so the
  *   screen draws no fields and no "not found" before the answer is known.
- * @property notFound true when the transaction asked for does not exist, was deleted, is itemised (this form
- *   edits one item; the items editor arrives in C4c), or the id was not an id at all. The route then leaves
- *   the screen.
+ * @property notFound true when the transaction asked for does not exist, was deleted, or the id was not an id
+ *   at all. The route then leaves the screen.
  * @property type expense, income or transfer: decides the fields shown and what is saved.
  * @property typeOptions the types the user may switch between, in the order shown: all three when creating,
  *   expense and income when editing one of those, and none when editing a transfer (a transfer never becomes
@@ -80,6 +83,13 @@ internal data class EditChoices(
  * @property bankRef the optional bank reference as typed, with its error; not used by a transfer.
  * @property categoryId the item's category, or null for none; not used by a transfer.
  * @property tagIds the item's tags, an archived one already on it included.
+ * @property lineId the stored item's id while the form is plain, so an edit keeps it; null for a new transaction.
+ * @property lineNote the stored item's note while the form is plain (this form does not edit it, but keeps it).
+ * @property items the items of an itemised transaction (the items editor, C4c): empty while the form is plain,
+ *   two or more once it is split. Their category, tags, note and amount replace the single item's [categoryId]
+ *   and [tagIds]. See `ItemsEditorState.kt` for how they change.
+ * @property nextItemKey the key the next added item takes; keys are never reused, so an item keeps its identity
+ *   on screen whatever is added or removed around it.
  * @property categoryCleared true after switching expense and income took the category away because it is
  *   of the other kind; the screen says so politely.
  * @property choices what the pickers offer.
@@ -106,6 +116,10 @@ internal data class TransactionEditUiState(
     val bankRef: FieldState = FieldState(),
     val categoryId: CategoryId? = null,
     val tagIds: Set<TagId> = emptySet(),
+    val lineId: TransactionLineId? = null,
+    val lineNote: String? = null,
+    val items: List<ItemState> = emptyList(),
+    val nextItemKey: Int = 0,
     val categoryCleared: Boolean = false,
     val choices: EditChoices = EditChoices(),
     val names: NameLookups = NameLookups(emptyMap(), emptyMap(), emptyMap()),

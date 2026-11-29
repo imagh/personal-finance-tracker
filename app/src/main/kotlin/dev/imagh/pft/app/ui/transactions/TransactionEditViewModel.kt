@@ -7,7 +7,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.imagh.pft.app.di.AppServices
 import dev.imagh.pft.app.log.EntityKind
-import dev.imagh.pft.app.ui.common.SaveOutcome
 import dev.imagh.pft.app.ui.common.launchSave
 import dev.imagh.pft.ledger.category.CategoryKind
 import dev.imagh.pft.ledger.ids.AccountId
@@ -26,8 +25,9 @@ import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 /**
- * Creates or edits one expense, income or transfer with one item (slice C D8). Its save shape is `launchSave`,
- * shared with the other forms. Add and edit are one ViewModel; the items editor arrives in C4c.
+ * Creates or edits one expense, income or transfer (slice C D8) with one item, or with several once split (the items
+ * editor, slice C D9). Its save shape is `launchSave`, shared with the other forms. Add, edit and itemise are one
+ * ViewModel, so one Save writes the whole transaction and its items atomically.
  *
  * - **Validation is core's.** Each text goes through `FieldState.check` with core's own rule
  *   (`Validation.requireOptionalName` with the title, note and bank-reference limits) and the amount through the
@@ -36,17 +36,22 @@ import java.time.temporal.ChronoUnit
  *   services validate again on save.
  * - **Type.** A new form opens as an expense, or as the route's `type` preset (`EXPENSE`, `INCOME`, `TRANSFER`;
  *   anything else, or none, is an expense; ignored when editing). Switching expense and income clears a category
- *   of the other kind and sets [TransactionEditUiState.categoryCleared]; a transfer keeps the category hidden, so
- *   switching to it and back loses nothing. A stored transfer never changes type, and a stored expense or income
- *   never becomes a transfer.
+ *   (an item's too) of the other kind and sets [TransactionEditUiState.categoryCleared]; a transfer keeps the
+ *   category hidden, so switching to it and back loses nothing. A stored transfer never changes type, a stored
+ *   expense or income never becomes a transfer, and a split form cannot become one.
+ * - **Items.** [onItemsChange] is the one entry for the items editor; what each change does is the pure
+ *   `afterItems` (`ItemsEditorState.kt`). The route's `split` flag (exactly `true`) opens the form already split.
+ *   A split form saves only when its items add up to the amount exactly (core's `Breakdown` checks again), and
+ *   each item keeps its stored id, so an edit audits only the items that changed; removing down to one item
+ *   returns the plain form.
  * - **Date and time (Q6).** A new entry takes the time of day the form was opened at; changing the date keeps the
  *   time of day. An edit whose date is unchanged keeps the stored instant to the millisecond; one whose date
  *   changed keeps the stored time of day. The zone is the clock's, read when the form opens.
  * - **Edit mode** reads the transaction (or, for a transfer, both legs from either leg's id) and prefills every
- *   field. The id is untrusted text: a blank, unknown, deleted or malformed one ends in
- *   [TransactionEditUiState.notFound], and so does an itemised transaction (more than one item), which this form
- *   cannot show and must not flatten. The single item keeps its id and note, so an edit audits only what
- *   changed. An archived category, tag or account already on the transaction stays as stored unless changed.
+ *   field; an itemised transaction opens split, with all its items. The id is untrusted text: a blank, unknown,
+ *   deleted or malformed one ends in [TransactionEditUiState.notFound]. Each item keeps its id and note, so an
+ *   edit audits only what changed. An archived category, tag or account already on the transaction (or an item)
+ *   stays as stored unless changed.
  * - **One save.** [submit] sets `saving` before it launches the write and ignores calls while saving, once saved,
  *   before the form has loaded and after not-found. It must be called on the main thread (the UI does), which
  *   makes the check-then-set atomic.
@@ -88,13 +93,15 @@ internal class TransactionEditViewModel(
     /** The type was chosen (see the class comment for what it clears); a type not on offer is ignored. */
     fun onTypeChange(type: TransactionType) =
         mutableState.update { form ->
-            if (type == form.type || type !in form.typeOptions) return@update form
+            if (type == form.type || type !in form.selectableTypes) return@update form
             val kind = categoryKindOf(type)
-            val current = form.categoryId
-            val mismatch = kind != null && current != null && form.names.categories[current]?.kind != kind
+
+            fun CategoryId?.mismatched() = kind != null && this != null && form.names.categories[this]?.kind != kind
+            val mismatch = form.categoryId.mismatched() || form.items.any { it.categoryId.mismatched() }
             form.copy(
                 type = type,
-                categoryId = if (mismatch) null else current,
+                categoryId = form.categoryId.takeUnless { it.mismatched() },
+                items = form.items.map { if (it.categoryId.mismatched()) it.copy(categoryId = null) else it },
                 categoryCleared = mismatch,
                 saveFailed = false,
             )
@@ -131,6 +138,9 @@ internal class TransactionEditViewModel(
     /** The tag picker's Done: [ids] is the whole new set (an archived tag the user did not drop is in it). */
     fun onTagsDone(ids: Set<TagId>) = mutableState.update { it.copy(tagIds = ids, saveFailed = false) }
 
+    /** Something was done in the items editor (`ItemsEditorState.kt` says what each change does). */
+    fun onItemsChange(change: ItemsChange) = mutableState.update { it.afterItems(change) }
+
     /**
      * Save was tapped: validates every field and, if all are valid, saves. Errors appear on the field(s) at
      * fault and nothing is saved then. Ignored while saving, once saved, before the form has loaded, and when the
@@ -147,22 +157,12 @@ internal class TransactionEditViewModel(
         }
         mutableState.value = verdict.form.copy(saving = true, saveFailed = false)
         // Built now, so a later edit of the form cannot change what is saved.
-        val draft = current.draftFor(values, occurredAt(current.date, stored, zone, timeOfDay), stored)
+        val draft = current.draftFor(values, occurredAt(current.date, stored, zone, timeOfDay))
         val target = stored
-        viewModelScope.launchSave(EntityKind.TRANSACTION, ::finished) { store.save(draft, target) }
-    }
-
-    /** The save ended as [outcome] (see [launchSave]); the failure has been logged by now. */
-    private fun finished(outcome: SaveOutcome) =
-        mutableState.update {
-            when (outcome) {
-                SaveOutcome.SAVED -> it.copy(saving = false, saved = true)
-                // An edited transaction that vanished is a stale screen; a reference that vanished while creating
-                // is something the user can redo, so it reads as a failed save (nothing logged either way).
-                SaveOutcome.VANISHED -> if (it.editing) it.copy(saving = false, notFound = true) else it.failedSave()
-                SaveOutcome.FAILED -> it.failedSave()
-            }
+        viewModelScope.launchSave(EntityKind.TRANSACTION, { outcome -> mutableState.update { it.after(outcome) } }) {
+            store.save(draft, target)
         }
+    }
 
     /** Reads the lists the pickers offer and, when editing, the transaction; ends in not found if it is unusable. */
     private suspend fun load() {
@@ -183,12 +183,14 @@ internal class TransactionEditViewModel(
                     .atZone(zone)
                     .toLocalTime()
         }
-        mutableState.value =
+        val opened =
             when {
                 raw == null -> form.copy(type = presetType(request.type), typeOptions = NEW_TYPES)
                 found == null -> form.copy(notFound = true)
                 else -> form.filledFrom(found, zone)
             }
+        // Only exactly "true" asks for the items section; Split itself refuses a transfer and a form already split.
+        mutableState.value = if (request.split == "true") opened.afterItems(ItemsChange.Split) else opened
     }
 
     companion object {

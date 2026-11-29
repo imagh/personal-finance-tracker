@@ -394,7 +394,8 @@ class HomeFlowTest {
     }
 
     @Test
-    fun `an itemised entry cannot be opened yet, so Home says it no longer exists and the entry is untouched`() {
+    @Config(qualifiers = "w393dp-h3000dp-xxhdpi")
+    fun `an itemised recent entry opens in the form with its items and Back leaves it untouched`() {
         runBlocking { world.start() }
         runBlocking {
             kit.transactions.create(
@@ -416,11 +417,16 @@ class HomeFlowTest {
         writeProbe()
 
         compose.onAllNodesWithContentDescription("Split bill", substring = true).onFirst().performClick()
-        awaitText("That transaction no longer exists")
+        awaitText("Item 2 amount")
+
+        compose.onAllNodesWithText("Edit entry").fetchSemanticsNodes().size shouldBe 1
+        compose.onAllNodesWithText("Remaining ₹0.00").fetchSemanticsNodes().size shouldBe 1
+        compose.onNodeWithContentDescription("Back").performClick()
         awaitProbe()
 
-        compose.onAllNodesWithText("Edit entry").fetchSemanticsNodes().size shouldBe 0
+        compose.onAllNodesWithText("That transaction no longer exists").fetchSemanticsNodes().size shouldBe 0
         compose.tabCount() shouldBe 4
         database.rowCount("ledger_transaction") shouldBe 2
+        database.rowCount("transaction_line") shouldBe 3
     }
 }

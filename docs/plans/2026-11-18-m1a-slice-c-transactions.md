@@ -653,6 +653,12 @@ Lands after C4b so the quick actions open a real form; before C4c (independent o
 - **Green:** `ui/transactions/ItemsSection.kt` and the items state in `TransactionEditViewModel`.
 - **Refactor:** the "Items" section of `docs/features/transactions.md`.
 - **Tier:** T2. Tricky state and accessibility.
+- **As built (C4c, 2026-11-28).** Deviations from the text above:
+  - The items state is a pure reducer (`afterItems`, `ItemsEditorState.kt`) behind one `onItemsChange` in the ViewModel, because the ViewModel already had ten functions (detekt's limit).
+  - "Split into items" shows only when `TransactionEditActions.onItems` is wired, so the C4b goldens are unchanged.
+  - The route gained `split` (exactly `true`); `EditStore.read` now returns all items and fails closed only on a transaction with no live item.
+  - Split starts with two items (the first keeps the plain item's category, tags, note and line id, with no amount); an item amount shows its error as it is typed.
+  - A split form cannot be switched to Transfer.
 
 ### Step C5a — Detail, history, delete with Undo, mark verified. Uses D7, D10, D11
 - **Red:**

@@ -14,13 +14,19 @@ internal class TransactionPickActions(
     val onTagsDone: (Set<TagId>) -> Unit,
 )
 
-/** What the transaction form can edit and save; the route wires these to the ViewModel. Back is separate. */
+/**
+ * What the transaction form can edit and save; the route wires these to the ViewModel. Back is separate.
+ *
+ * @property onItems what the items editor does ([ItemsChange]); null where the editor is not wired, and the plain
+ *   form then offers no "Split into items". A screen shown a split state is always given it.
+ */
 internal class TransactionEditActions(
     val onTypeChange: (TransactionType) -> Unit,
     val onTextChange: (EditField, String) -> Unit,
     val onDateChange: (LocalDate) -> Unit,
     val picks: TransactionPickActions,
     val save: () -> Unit,
+    val onItems: ((ItemsChange) -> Unit)? = null,
 )
 
 /**

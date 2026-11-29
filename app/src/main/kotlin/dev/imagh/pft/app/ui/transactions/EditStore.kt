@@ -11,16 +11,17 @@ import dev.imagh.pft.ledger.transaction.TransferDraft
 import dev.imagh.pft.ledger.transaction.TransferService
 
 /**
- * A stored transaction as the form edits it: one item, or a transfer's two legs shown as one.
+ * A stored transaction as the form edits it: its items, or a transfer's two legs shown as one.
  *
  * @property transaction the transaction (a transfer's outgoing leg).
- * @property line its one item; it keeps its id and note when the form saves.
+ * @property lines its live items, in their stored order (one for a plain transaction and for a transfer); each
+ *   keeps its id when the form saves.
  * @property groupId a transfer's group id, or null for an expense or income.
  * @property toAccountId a transfer's destination (the incoming leg's account), or null.
  */
 internal class StoredTransaction(
     val transaction: LedgerTransaction,
-    val line: TransactionLine,
+    val lines: List<TransactionLine>,
     val groupId: String?,
     val toAccountId: AccountId?,
 )
@@ -52,9 +53,9 @@ internal class EditStore(
 ) {
     /**
      * The transaction [raw] (**untrusted text**) as the form can edit it, or null when there is nothing to edit:
-     * a blank, unknown or deleted id, a transfer whose other leg cannot be found, or an itemised transaction (more
-     * than one item cannot be shown here and must not be flattened; the items editor, C4c, edits those). A
-     * transfer opens from either leg's id. Reads are not caught: a corrupt row fails loudly.
+     * a blank, unknown or deleted id, a transfer whose other leg cannot be found, or a transaction with no live
+     * item (core never stores one, so that is a corrupt row and fails closed). An itemised transaction opens with
+     * all its items. A transfer opens from either leg's id. Reads are not caught: a corrupt row fails loudly.
      */
     suspend fun read(raw: String): StoredTransaction? {
         // A blank id cannot be an id (and `TransactionId` refuses it); anything else is only looked up.
@@ -62,14 +63,16 @@ internal class EditStore(
         return when {
             found == null -> null
             found.transaction.type == TransactionType.TRANSFER -> readTransfer(found.transaction)
-            else -> found.lines.singleOrNull()?.let { StoredTransaction(found.transaction, it, null, null) }
+            found.lines.isEmpty() -> null
+            else -> StoredTransaction(found.transaction, found.lines, null, null)
         }
     }
 
     private suspend fun readTransfer(leg: LedgerTransaction): StoredTransaction? =
         leg.transferGroupId?.let { group ->
             transfers.get(group)?.let {
-                StoredTransaction(it.out.transaction, it.out.lines.single(), group, it.into.transaction.accountId)
+                val accountId = it.into.transaction.accountId
+                StoredTransaction(it.out.transaction, listOf(it.out.lines.single()), group, accountId)
             }
         }
 

@@ -46,7 +46,8 @@ internal fun NavGraphBuilder.transactionsTabRoot(
 
 /**
  * The transaction form, a direct child of `MAIN` so any tab can push it (slice C D7). `id` (none: create) and
- * `type` (a preset for a create) are untrusted text, judged by the ViewModel. The form pops on save; if the
+ * `type` (a preset for a create) and `split` (open with the items section) are untrusted text, judged by the
+ * ViewModel. The form pops on save; if the
  * transaction does not exist it pops too, after leaving a flag on the entry underneath.
  */
 internal fun NavGraphBuilder.transactionEditRoute(
@@ -57,7 +58,7 @@ internal fun NavGraphBuilder.transactionEditRoute(
     composable(
         Routes.TRANSACTION_EDIT,
         arguments =
-            listOf(Routes.ARG_ID, Routes.ARG_TYPE).map { name ->
+            listOf(Routes.ARG_ID, Routes.ARG_TYPE, Routes.ARG_SPLIT).map { name ->
                 navArgument(name) {
                     type = NavType.StringType
                     nullable = true
@@ -71,6 +72,7 @@ internal fun NavGraphBuilder.transactionEditRoute(
             TransactionEditRequest(
                 id = entry.arguments?.getString(Routes.ARG_ID),
                 type = entry.arguments?.getString(Routes.ARG_TYPE),
+                split = entry.arguments?.getString(Routes.ARG_SPLIT),
             ),
             TransactionEditNavigation(
                 onDone = { navController.popBackStack() },
