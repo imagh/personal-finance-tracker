@@ -1,21 +1,22 @@
 # Transactions
 
-Status: **You can add, edit, split, view, verify and delete a transaction, and Home is a dashboard** (plan slice C,
-steps C4a to C5a). The Transactions tab shows a month of them, the "+" button adds one, and tapping a row opens its
+Status: **You can add, edit, split, view, verify, delete and search for a transaction, and Home is a dashboard**
+(plan slice C, steps C4a to C5b). The Transactions tab shows a month of them, the "+" button adds one, and tapping a row opens its
 detail, from which you can edit it, split it into items, mark it verified, read its history or delete it (with
-Undo); Home shows this month's spend, three shortcuts and your latest five. Search (C5b), filters (C5c) and sort
-(C5d) come in the next changes. PRD: L-1 (every transaction has items), L-5 (transfers are not
+Undo); the search icon in the Transactions tab's header finds a transaction by words in its title, description or an
+item's note, in any month; Home shows this month's spend, three shortcuts and your latest five. Filters (C5c) and
+sort (C5d) come in the next changes. PRD: L-1 (every transaction has items), L-5 (transfers are not
 income or expense), L-9 (every transaction belongs to one account). Plan:
 [2026-11-18-m1a-slice-c-transactions.md](../plans/2026-11-18-m1a-slice-c-transactions.md), amended
 2026-11-25.
 
 This page grows with each change. Today it describes the Transactions tab, the add and edit form, the detail and
-history, and Home.
+history, search, and Home.
 
 ## The Transactions tab
 
 It is the second tab in the bar at the bottom: **Home, Transactions, Accounts, More**. It lists one month of
-your transactions at a time.
+your transactions at a time. The **Search** icon at the end of its header opens [Search](#search).
 
 - **The month strip.** A row of months under the title, scrolling sideways. The month you are looking at is
   **underlined and bold**; the year is written under the first month and under every January. It lists every
@@ -45,6 +46,7 @@ your transactions at a time.
 
 ### For TalkBack
 
+- The header's Search icon is a button named "Search".
 - Each month in the strip is read as its full name and year ("November 2026"), as one choice among the
   months, with the chosen one marked selected.
 - Each banner line is read once, with its word first: "Expense, ₹2,050.00", "Income, ₹30,000.00", "Net,
@@ -134,8 +136,8 @@ transfer, which cannot be split).
 ### What is not here yet
 
 There is no way to remove
-a category from a transaction once picked (switch the type, or pick another). Search, filters and sort arrive in
-C5b to C5d. The settings sheet for the banner (roadmap R-7) is deferred.
+a category from a transaction once picked (switch the type, or pick another). Filters and sort arrive in
+C5c and C5d. The settings sheet for the banner (roadmap R-7) is deferred.
 
 ## Detail and history
 
@@ -180,6 +182,46 @@ Tap a row, on the Transactions tab or on Home, to open that transaction. The tab
 
 Titles, notes, bank references, amounts and ids are never written to the log; a failure logs only the kind of record
 and the action ("transaction, delete").
+
+## Search
+
+The **Search** icon at the end of the Transactions tab's header opens the search screen. The tab bar is hidden there;
+**Back** (the header button or the system Back) returns to the Transactions tab.
+
+- **Typing.** Type in the field; the search runs about a third of a second after you stop typing, so it does not
+  run on every key. With nothing typed (or only spaces) the screen shows the field and nothing else: no rows, and no
+  message. Clearing the field clears the results at once.
+- **What it finds.** Every word you type must appear, each at the start of a word, in the title, the description or
+  the note of any item of the transaction (not necessarily next to each other), in any month. "note" finds
+  "Notebook" and "notebook for school"; capital letters and Latin accents do not matter. Words are letters and
+  digits only: punctuation and search symbols (`"`, `*`, `OR`, `-`) have no special meaning, and a search made only of
+  punctuation finds nothing rather than everything. Only the first 8 words (32 characters each) count, and the
+  field takes at most 256 characters.
+- **Results.** The matching transactions, newest first, under day headings ("Today", "Yesterday" or a date), as the
+  same rows the Transactions tab shows. There are **no day totals** (the rows are only the matches, so a day's total
+  would mislead). A transfer is one result. Deleted transactions never match.
+- **No matches.** "No matches" appears once a search for what you typed has finished and found nothing.
+- **A long list.** At most 500 transactions are shown; above them it says "Showing the first 500". Type more words to
+  narrow it.
+- **Opening a result.** Tap a row to open its detail, exactly as on the Transactions tab. **Back** from the detail
+  returns to the search with your words and results as you left them; Back again returns to the Transactions tab.
+  Deleting from the detail returns to the search with "Transaction deleted" and **Undo**, which puts it back in the
+  results. An edit made from the detail shows in the results when you return.
+- **The keyboard.** It opens when the search opens, not again on coming back from a detail. The search key on it
+  closes it.
+
+### For TalkBack
+
+- The Search and Back icons are buttons named "Search" and "Back", at least 48dp. The field is named "Search
+  transactions". Each result row is one item, read like the Transactions tab's rows ("Notebook, Groceries, HDFC,
+  Expense, ₹250.00"). The day headings are headings.
+- "No matches" and "Showing the first 500" are plain text under the field.
+
+### Privacy
+
+What you type is never written to the log or shown in an error, and no search text is ever part of a navigation
+route. The text is turned into plain words by the ledger module before it reaches the database, and is passed as a
+parameter, never joined into a query, so no typed text can change what the query does.
 
 ## Home
 
