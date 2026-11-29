@@ -6,6 +6,7 @@ import dev.imagh.pft.ledger.audit.AuditLog
 import dev.imagh.pft.ledger.audit.AuditSource
 import dev.imagh.pft.ledger.audit.FieldChange
 import dev.imagh.pft.ledger.fakes.LedgerTestKit
+import dev.imagh.pft.ledger.ids.DeviceId
 import dev.imagh.pft.ledger.ids.UserId
 import dev.imagh.pft.ledger.matchers.shouldHaveAudited
 import dev.imagh.pft.ledger.settings.AppSetting
@@ -195,6 +196,27 @@ class IdentityServiceTest :
                 val kit = LedgerTestKit()
                 kit.identityRepository.insertUser(UserProfile(UserId("u-1"), "Priya"))
                 kit.identity.users().map { it.displayName } shouldBe listOf("Priya")
+            }
+        }
+
+        context("device") {
+            test("reads a stored device by id, a device of another household member included") {
+                val kit = LedgerTestKit()
+                kit.initialise()
+                val other = Device(DeviceId("d-other"), UserId("u-other"), "Galaxy")
+                kit.identityRepository.insertDevice(other)
+
+                kit.identity.device(other.id) shouldBe other
+                kit.identity
+                    .device(
+                        kit.identity
+                            .requireIdentity()
+                            .device.id,
+                    )?.label shouldBe "Pixel"
+            }
+
+            test("an unknown device is null, not an error") {
+                LedgerTestKit().identity.device(DeviceId("nope")).shouldBeNull()
             }
         }
 
