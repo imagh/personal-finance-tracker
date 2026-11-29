@@ -75,23 +75,33 @@ object Routes {
     /** The argument name of a new transaction's preset type (an enum name) in the transaction form's route. */
     const val ARG_TYPE = "type"
 
+    /** The argument name of the transaction form's "open split into items" flag (`true`) in its route. */
+    const val ARG_SPLIT = "split"
+
     /**
      * The transaction form: create when no `id` is given (with an optional preset `type`: `EXPENSE`, `INCOME`
-     * or `TRANSFER`), edit when `id` is a transaction's id. Build it with [transactionEdit]. A direct child of
-     * [MAIN], so any tab can push it (slice C D7).
+     * or `TRANSFER`), edit when `id` is a transaction's id; `split=true` opens it with its items section. Build it
+     * with [transactionEdit]. A direct child of [MAIN], so any tab can push it (slice C D7).
      */
-    const val TRANSACTION_EDIT = "$TRANSACTION_EDIT_BASE?$ARG_ID={$ARG_ID}&$ARG_TYPE={$ARG_TYPE}"
+    const val TRANSACTION_EDIT =
+        "$TRANSACTION_EDIT_BASE?$ARG_ID={$ARG_ID}&$ARG_TYPE={$ARG_TYPE}&$ARG_SPLIT={$ARG_SPLIT}"
 
     /**
      * The route that opens the transaction form, with only the arguments given, each encoded: for transaction
      * [id] (for a transfer, either leg's id), or for a new one preset to [type] (Expense when omitted). The
-     * preset is ignored when [id] is given.
+     * preset is ignored when [id] is given. With [split] the form opens with its items section.
      */
     fun transactionEdit(
         id: String? = null,
         type: TransactionType? = null,
+        split: Boolean = false,
     ): String {
-        val arguments = listOfNotNull(id?.let { ARG_ID to it }, type?.let { ARG_TYPE to it.name })
+        val arguments =
+            listOfNotNull(
+                id?.let { ARG_ID to it },
+                type?.let { ARG_TYPE to it.name },
+                if (split) ARG_SPLIT to "true" else null,
+            )
         if (arguments.isEmpty()) return TRANSACTION_EDIT_BASE
         return arguments.joinToString("&", "$TRANSACTION_EDIT_BASE?") { (name, value) -> "$name=${Uri.encode(value)}" }
     }
