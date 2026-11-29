@@ -20,7 +20,8 @@ import dev.imagh.pft.ledger.query.LedgerEntry
 import java.time.Clock
 
 /**
- * The Transactions tab's root (slice C D7). The "+" opens a new transaction and a row tap opens that entry's detail
+ * The Transactions tab's root (slice C D7). The header's Search action opens the search, the "+" opens a new
+ * transaction and a row tap opens that entry's detail
  * (a transfer by its outgoing leg's id; the detail finds both legs). If the detail finds its id unknown, deleted or
  * malformed it pops after leaving a flag on this entry's saved state, and the tab says "That transaction no longer
  * exists". After a delete the detail pops with the deleted id in this entry's saved state ([TRANSACTION_DELETED]),
@@ -44,6 +45,7 @@ internal fun NavGraphBuilder.transactionsTabRoot(
             TransactionsNavigation(
                 onAdd = { navController.navigate(Routes.transactionEdit()) },
                 onOpen = { navController.navigate(Routes.transactionDetail(idOf(it))) },
+                onSearch = { navController.navigate(Routes.SEARCH) },
             ),
             Returned(
                 notFound = notFound,

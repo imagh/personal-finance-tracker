@@ -40,8 +40,8 @@ import java.time.Clock
  * (the accounts list and its form) and `more_tab` (More, the categories and tags lists and their forms).
  * Each tab graph starts on its root screen. The tabs and their order are [TAB_ORDER]; slice D inserts
  * Budgets there. The screens several tabs reach are direct children of `MAIN`: the transaction form
- * (C4b, see [transactionEditRoute]) and the transaction detail (C5a, see [transactionDetailRoute]) now, search
- * later.
+ * (C4b, see [transactionEditRoute]), the transaction detail (C5a, see [transactionDetailRoute]) and search
+ * (C5b, see [searchRoute]).
  *
  * **Tabs.** Tapping a tab switches to its graph with its own back stack saved and restored
  * ([selectTab]), so each tab keeps where the user was (the Transactions tab its selected month). Tapping
@@ -82,6 +82,10 @@ import java.time.Clock
  *   recent list: a row tap opens that transaction's detail, which hides the bar and pops on Back. Delete pops it
  *   with the deleted id, and the screen it returns to offers Undo; an unknown, deleted or malformed id pops it
  *   with "That transaction no longer exists".
+ *
+ * - **Transactions to search** is a push (see [transactionsTabRoot], [searchRoute]) from the tab's Search action; the
+ *   bar is hidden on it. A result's row tap pushes the detail, Back from the detail returns to the search with its
+ *   text and results, and Back again to the Transactions tab. A delete from the detail pops back here with Undo.
  *
  * Debug builds add the design catalogue as a route in the Home tab, reached from a Home header action
  * (`devRoutes()`, `DevHeaderActions`); release adds nothing. There are no deep links: nothing
@@ -178,6 +182,7 @@ private fun PftNavGraph(
             }
             transactionEditRoute(navController, services, clock)
             transactionDetailRoute(navController, services, clock)
+            searchRoute(navController, services, clock)
         }
     }
 }

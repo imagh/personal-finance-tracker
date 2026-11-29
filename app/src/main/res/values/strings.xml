@@ -37,6 +37,12 @@
     <string name="transactions_empty">No transactions this month</string>
     <string name="transactions_add">Add transaction</string>
     <string name="transactions_not_found">That transaction no longer exists</string>
+    <string name="transactions_search">Search</string>
+    <!-- Search (SearchScreen): %1$d is the most results a search shows. -->
+    <string name="search_title">Search</string>
+    <string name="search_field_label">Search transactions</string>
+    <string name="search_no_matches">No matches</string>
+    <string name="search_truncated">Showing the first %1$d</string>
     <!-- Transaction form (TransactionEditScreen). -->
     <string name="transaction_new_title">New entry</string>
     <string name="transaction_edit_title">Edit entry</string>
