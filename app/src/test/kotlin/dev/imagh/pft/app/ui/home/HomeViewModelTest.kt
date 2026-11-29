@@ -12,6 +12,7 @@ import dev.imagh.pft.app.testing.RoomTestKit
 import dev.imagh.pft.app.testing.TestDatabase
 import dev.imagh.pft.app.testing.awaitMain
 import dev.imagh.pft.app.ui.transactions.DayEntries
+import dev.imagh.pft.app.ui.transactions.UndoNotice
 import dev.imagh.pft.ledger.query.LedgerEntry
 import dev.imagh.pft.ledger.query.Totals
 import dev.imagh.pft.ledger.transaction.LineDraft
@@ -252,5 +253,51 @@ class HomeViewModelTest {
         }
 
         vm.state.value.totals.expense shouldBe Paise(rs(10))
+    }
+
+    // --- Undo of a delete (C5a)
+
+    @Test
+    fun `restoring a deleted entry brings it back into the recent list`() {
+        runBlocking { world.start() }
+        val saved = spend(ist(2026, 11, 15, 9), 40, "Lunch")
+        runBlocking { kit.transactions.delete(saved.transaction.meta.id) }
+        val vm = loadedViewModel()
+        vm.state.value.recent shouldBe emptyList()
+
+        vm.restore(saved.transaction.meta.id.value)
+        awaitMain {
+            vm.state.value.recent
+                .isNotEmpty()
+        }
+
+        vm.state.value.recent
+            .single()
+            .titles() shouldBe listOf("Lunch")
+        vm.state.value.totals.expense shouldBe Paise(rs(40))
+        vm.state.value.notice shouldBe null
+    }
+
+    @Test
+    fun `an Undo that core refuses shows its notice, keeps it across the next read, and clears when shown`() {
+        runBlocking { world.start() }
+        val saved = spend(ist(2026, 11, 15, 9), 40, "Lunch")
+        runBlocking {
+            kit.transactions.delete(saved.transaction.meta.id)
+            kit.accounts.delete(world.bank.meta.id)
+        }
+        val vm = loadedViewModel()
+
+        vm.restore(saved.transaction.meta.id.value)
+        awaitMain { vm.state.value.notice != null }
+        vm.state.value.notice shouldBe UndoNotice.REFUSED
+        vm.state.value.recent shouldBe emptyList()
+
+        vm.reload()
+        awaitMain { clockAsked == 3 && vm.state.value.loaded }
+        vm.state.value.notice shouldBe UndoNotice.REFUSED
+
+        vm.noticeShown()
+        vm.state.value.notice shouldBe null
     }
 }

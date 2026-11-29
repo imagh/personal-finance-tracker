@@ -52,11 +52,19 @@ class TransactionsViewModelTest {
 
     private fun <T> blocking(block: suspend () -> T): T = runBlocking { block() }
 
+    private suspend fun names() = NameLookups.read(kit.accounts, kit.categories, kit.tags)
+
     private fun viewModel(
         saved: SavedStateHandle = handle,
         clock: Clock = now,
     ): TransactionsViewModel {
-        val vm = TransactionsViewModel(saved, kit.transactionQueries, kit.accounts, kit.categories, kit.tags) { clock }
+        val vm =
+            TransactionsViewModel(
+                saved,
+                kit.transactionQueries,
+                { names() },
+                TransactionUndo(kit.transactions),
+            ) { clock }
         awaitMain { vm.state.value.loaded }
         return vm
     }
@@ -422,7 +430,7 @@ class TransactionsViewModelTest {
     fun `the first resume after creation does not read again, and each later resume does`() {
         blocking { world.start() }
         val queries = CountingQueries(kit.transactionQueries)
-        val vm = TransactionsViewModel(handle, queries, kit.accounts, kit.categories, kit.tags) { now }
+        val vm = TransactionsViewModel(handle, queries, { names() }, TransactionUndo(kit.transactions)) { now }
 
         vm.onResume()
         awaitMain { vm.state.value.loaded }
@@ -435,5 +443,64 @@ class TransactionsViewModelTest {
         awaitMain { queries.monthReads == 2 && vm.state.value.loaded }
 
         queries.monthReads shouldBe 2
+    }
+
+    // --- Undo of a delete (C5a)
+
+    @Test
+    fun `restoring a deleted entry brings its row back, and a second Undo of it changes nothing`() {
+        blocking { world.start() }
+        val saved = blocking { world.spend(ist(2026, 11, 5), world.item(rs(100)), world.item(rs(50))) }
+        blocking { kit.transactions.delete(saved.transaction.meta.id) }
+        val vm = viewModel()
+        vm.state.value.days shouldBe emptyList()
+
+        vm.restore(saved.transaction.meta.id.value)
+        vm.await { it.days.isNotEmpty() }
+
+        vm.state.value.days
+            .flatMap { it.entries }
+            .size shouldBe 1
+        vm.state.value.totals.expense shouldBe Paise(rs(150))
+        vm.state.value.notice shouldBe null
+    }
+
+    @Test
+    fun `an Undo that core refuses leaves the entry deleted and shows its notice until it is cleared`() {
+        blocking { world.start() }
+        val saved = blocking { world.spend(ist(2026, 11, 5), world.item(rs(100), world.groceries)) }
+        blocking {
+            kit.transactions.delete(saved.transaction.meta.id)
+            kit.categories.delete(world.groceries.meta.id)
+        }
+        val vm = viewModel()
+
+        vm.restore(saved.transaction.meta.id.value)
+        vm.await { it.notice != null }
+
+        vm.state.value.notice shouldBe UndoNotice.REFUSED
+        vm.state.value.days shouldBe emptyList()
+
+        vm.noticeShown()
+        vm.state.value.notice shouldBe null
+    }
+
+    @Test
+    fun `a notice survives the read that follows the Undo, so the screen can show it`() {
+        blocking { world.start() }
+        val saved = blocking { world.spend(ist(2026, 11, 5), world.item(rs(100), world.groceries)) }
+        blocking {
+            kit.transactions.delete(saved.transaction.meta.id)
+            kit.categories.delete(world.groceries.meta.id)
+        }
+        val vm = viewModel()
+        vm.restore(saved.transaction.meta.id.value)
+        vm.await { it.notice != null }
+
+        vm.reload()
+        vm.selectMonth(month(2026, 10))
+        vm.await { it.loaded && it.month == month(2026, 10) }
+
+        vm.state.value.notice shouldBe UndoNotice.REFUSED
     }
 }

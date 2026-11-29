@@ -1,14 +1,16 @@
 # Transactions
 
-Status: **You can add, edit and split a transaction into items, and Home is a dashboard** (plan slice C, steps C4a to
-C4d). The Transactions tab shows a month of them, the "+" button adds one, and tapping a row opens it for editing;
-Home shows this month's spend, three shortcuts and your latest five. The detail screen with
-history and delete (C5a), search (C5b), filters (C5c) and sort (C5d) come in the next changes. PRD: L-1 (every transaction has items), L-5 (transfers are not
+Status: **You can add, edit, split, view, verify and delete a transaction, and Home is a dashboard** (plan slice C,
+steps C4a to C5a). The Transactions tab shows a month of them, the "+" button adds one, and tapping a row opens its
+detail, from which you can edit it, split it into items, mark it verified, read its history or delete it (with
+Undo); Home shows this month's spend, three shortcuts and your latest five. Search (C5b), filters (C5c) and sort
+(C5d) come in the next changes. PRD: L-1 (every transaction has items), L-5 (transfers are not
 income or expense), L-9 (every transaction belongs to one account). Plan:
 [2026-11-18-m1a-slice-c-transactions.md](../plans/2026-11-18-m1a-slice-c-transactions.md), amended
 2026-11-25.
 
-This page grows with each change. Today it describes the Transactions tab, the add and edit form and Home.
+This page grows with each change. Today it describes the Transactions tab, the add and edit form, the detail and
+history, and Home.
 
 ## The Transactions tab
 
@@ -59,9 +61,10 @@ your transactions at a time.
 
 ## Adding and editing
 
-Tap the **+** button on the Transactions tab to add a transaction; tap a row to change one. Both open the same
-form, titled "New entry" or "Edit entry". The tab bar is hidden while it is open, Back leaves without saving,
-and **Save** (at the bottom) writes it and returns to the tab, which shows the change and the new totals.
+Tap the **+** button on the Transactions tab to add a transaction; to change one, tap its row and then **Edit** on
+its detail (see "Detail and history" below). Both open the same form, titled "New entry" or "Edit entry". The tab
+bar is hidden while it is open, Back leaves without saving, and **Save** (at the bottom) writes it and returns to
+where you came from: the tab after an add, the detail after an edit, which then shows the change in its history.
 
 - **Type.** Expense, Income or Transfer. A new form starts as an expense. When you edit, an expense and an
   income can be switched into each other, but a transfer stays a transfer and an expense or income never turns
@@ -131,8 +134,52 @@ transfer, which cannot be split).
 ### What is not here yet
 
 There is no way to remove
-a category from a transaction once picked (switch the type, or pick another). Deleting, the history, marking
-verified and the detail screen arrive in C5a, search, filters and sort in C5b to C5d. The settings sheet for the banner (roadmap R-7) is deferred.
+a category from a transaction once picked (switch the type, or pick another). Search, filters and sort arrive in
+C5b to C5d. The settings sheet for the banner (roadmap R-7) is deferred.
+
+## Detail and history
+
+Tap a row, on the Transactions tab or on Home, to open that transaction. The tab bar is hidden while it is open;
+**Back** returns to where you came from.
+
+- **At the top.** The amount, said with its type ("Expense", "Income", "Transfer"; an expense is not coloured,
+  an income is green), and, for a transaction that has not been confirmed, the words **Needs review**.
+- **The facts.** Account (a transfer shows **From account** and **To account**), the date and time, and, for a
+  transaction with one item, its category and tags; then the note and the bank reference if there are any, and
+  the status (**Verified** or **Needs review**). A fact that is not set is not shown. A name you archived is
+  still shown; one that cannot be found reads "Unknown", never a code.
+- **Items.** Only a transaction with more than one item has an **Items** section: one row per item, "Item 2 ·
+  Stationery", with its tags and note under it and its amount at the end. A transaction with one item instead
+  offers **Split into items**, which opens the form with its items section (a transfer is never itemised).
+- **Mark verified.** Offered only when a transaction has not been confirmed yet (one logged automatically, from a
+  later release). Tapping it confirms it; the change is recorded in the history. A transfer cannot be marked here.
+- **Added by.** "Added by Akash on Pixel · Entered by hand": who created it, on which phone, and where it came from
+  (typed by hand, a bank SMS, a bank email, an import or a recurring rule).
+- **History.** Every change, newest first, each with what changed ("Amount ₹200.00 → ₹250.00", "Item 2 ·
+  Category Groceries → Stationery", "Item 3 removed"), when, and who did it ("by Akash on Pixel"). It names
+  categories, tags and accounts, including ones you have since deleted; it never shows a code. An edit shows one
+  entry for the payment's own fields and one for each item that changed, so a single save can appear as two lines.
+  A transfer shows the payment's changes once, and "To account" when its destination changed.
+- **Edit** (bottom right) opens the form; saving returns here and the history shows the change.
+- **Delete** (bottom left) removes the transaction (both sides of a transfer) at once and returns to the screen you
+  came from, which says **Transaction deleted** with **Undo** for about ten seconds. Undo brings it back with its
+  items. If you leave the screen, or the time runs out, the delete stands (it is still in the audit trail). If an
+  account, category or tag it uses was deleted meanwhile, Undo says so and does nothing.
+- **If it is gone.** A transaction that no longer exists (for example deleted from another path) returns you to
+  the list with "That transaction no longer exists".
+
+### For TalkBack
+
+- Each fact is one item, read as "Account, HDFC". The section titles (Items, History) are headings.
+- Each history entry is one item: the title, when, who, then each change; nothing is read twice.
+- Edit and Delete are buttons at least 48dp tall; while one is under way they are dimmed. "Needs review" is
+  words, not only a colour. The Undo is announced by its snackbar.
+- Delete failing (an unexpected error) says "Couldn't delete. Try again." and leaves the transaction as it was.
+
+### Privacy
+
+Titles, notes, bank references, amounts and ids are never written to the log; a failure logs only the kind of record
+and the action ("transaction, delete").
 
 ## Home
 
@@ -150,11 +197,11 @@ been read, so you never see a greeting with no card, or "No transactions yet" fo
   Budgets shortcut yet.
 - **Recent transactions.** Your latest five entries from any month, newest first, under day headings ("Today",
   "Yesterday" or a date). The headings have **no day totals** (the Transactions tab has them). A transfer is one
-  entry. Tap a row to edit it, exactly as on the Transactions tab. **See all** opens the Transactions tab on
+  entry. Tap a row to open its detail, exactly as on the Transactions tab. **See all** opens the Transactions tab on
   **this month**, even if you had left it on an earlier one.
 - **Nothing recorded yet.** The card shows ₹0.00 and the list says "No transactions yet" with an **Add
   transaction** button, which opens the form as an expense.
-- **An itemised entry** (more than one item) opens in the form with all its items, like any other row.
+- **An itemised entry** (more than one item) shows all its items on its detail, like any other row.
 - **Fresh figures.** Home reads again each time you come back to it (from a form, or from another tab), and
   rolls over to the new month and the right greeting by itself.
 - **Privacy.** Your name, amounts and transaction titles are shown on screen only; none is written to a log.

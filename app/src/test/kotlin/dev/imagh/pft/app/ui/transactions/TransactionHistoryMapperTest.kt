@@ -1,0 +1,381 @@
+package dev.imagh.pft.app.ui.transactions
+
+import dev.imagh.pft.app.ui.common.HistoryEntry
+import dev.imagh.pft.app.ui.transactions.HistoryFixtures.IN_LEG
+import dev.imagh.pft.app.ui.transactions.HistoryFixtures.TXN
+import dev.imagh.pft.app.ui.transactions.HistoryFixtures.akash
+import dev.imagh.pft.app.ui.transactions.HistoryFixtures.line
+import dev.imagh.pft.app.ui.transactions.HistoryFixtures.names
+import dev.imagh.pft.app.ui.transactions.HistoryFixtures.pixel
+import dev.imagh.pft.app.ui.transactions.HistoryFixtures.texts
+import dev.imagh.pft.app.ui.transactions.HistoryFixtures.txn
+import dev.imagh.pft.ledger.audit.AuditAction.CREATE
+import dev.imagh.pft.ledger.audit.AuditAction.DELETE
+import dev.imagh.pft.ledger.audit.AuditAction.RESTORE
+import dev.imagh.pft.ledger.audit.AuditAction.UPDATE
+import dev.imagh.pft.ledger.audit.AuditEntry
+import dev.imagh.pft.ledger.ids.DeviceId
+import dev.imagh.pft.ledger.ids.UserId
+import io.kotest.matchers.shouldBe
+import org.junit.Test
+
+/**
+ * [TransactionHistoryMapper] (slice C D10): audit rows of a transaction and its items become labelled history.
+ * Pure, so no resources and no database: the words come from [HistoryFixtures.texts], the names from
+ * [HistoryFixtures.names].
+ */
+class TransactionHistoryMapperTest {
+    private fun map(
+        vararg entries: AuditEntry,
+        names: HistoryNames = HistoryFixtures.names,
+        incoming: String? = null,
+    ): List<HistoryEntry> = TransactionHistoryMapper.toHistory(entries.toList(), names, texts, incoming)
+
+    private fun only(
+        vararg entries: AuditEntry,
+        names: HistoryNames = HistoryFixtures.names,
+    ): HistoryEntry = map(*entries, names = names).single()
+
+    private val t1 = "2026-11-10T06:00:00Z"
+    private val t2 = "2026-11-11T06:00:00Z"
+
+    // --- Transaction rows
+
+    @Test
+    fun `an amount change reads Amount from-arrow-to`() {
+        val shown = only(txn("e1", t1, UPDATE, "amount" to ("20000" to "25000")))
+
+        shown.title shouldBe "Edited"
+        shown.changes shouldBe listOf("Amount ₹200.00 → ₹250.00")
+    }
+
+    @Test
+    fun `the creation, the delete and the restore are named and carry no change lines`() {
+        val shown =
+            map(
+                txn("e1", t1, CREATE, "amount" to (null to "20000"), "title" to (null to "Lunch")),
+                txn("e2", t2, DELETE, "amount" to ("20000" to null)),
+                txn("e3", "2026-11-12T06:00:00Z", RESTORE, "amount" to (null to "20000")),
+            )
+
+        shown.map { it.title to it.changes } shouldBe
+            listOf("Restored" to emptyList(), "Deleted" to emptyList(), "Created" to emptyList())
+    }
+
+    @Test
+    fun `every shown field of a transaction reads in its own words, an unset side as none`() {
+        val shown =
+            only(
+                txn(
+                    "e1",
+                    t1,
+                    UPDATE,
+                    "type" to ("EXPENSE" to "INCOME"),
+                    "amount" to ("100" to "200"),
+                    "occurred_at" to ("2026-11-09T06:00:00Z" to "2026-11-10T06:00:00Z"),
+                    "account_id" to ("a-hdfc" to "a-sbi"),
+                    "title" to (null to "Lunch"),
+                    "description" to ("Old" to null),
+                    "bank_ref" to (null to "UTR1"),
+                    "state" to ("UNVERIFIED" to "VERIFIED"),
+                ),
+            )
+
+        shown.changes shouldBe
+            listOf(
+                "Type Expense → Income",
+                "Amount ₹1.00 → ₹2.00",
+                "Date 9 Nov 2026 → 10 Nov 2026",
+                "Account HDFC → SBI",
+                "Title none → Lunch",
+                "Description Old → none",
+                "Bank ref none → UTR1",
+                "Status Unverified → Verified",
+            )
+    }
+
+    @Test
+    fun `changes come out in one fixed order whatever order the audit row stored them in`() {
+        val shown =
+            only(
+                txn(
+                    "e1",
+                    t1,
+                    UPDATE,
+                    "state" to ("UNVERIFIED" to "VERIFIED"),
+                    "title" to ("A" to "B"),
+                    "amount" to ("1" to "2"),
+                ),
+            )
+
+        shown.changes shouldBe listOf("Amount ₹0.01 → ₹0.02", "Title A → B", "Status Unverified → Verified")
+    }
+
+    @Test
+    fun `fields that are not for the user stay out, and a row with nothing to show is not an entry`() {
+        val shown =
+            map(
+                txn("e1", t1, UPDATE, "direction" to ("OUT" to "IN"), "source_message_id" to (null to "m-1")),
+                txn("e2", t2, UPDATE, "account_fragment" to (null to "1234"), "transfer_group_id" to (null to "g")),
+            )
+
+        shown shouldBe emptyList()
+    }
+
+    @Test
+    fun `a value that is not what the rules write reads as unknown, never as the raw text`() {
+        val shown =
+            only(
+                txn(
+                    "e1",
+                    t1,
+                    UPDATE,
+                    "amount" to ("abc" to "12x"),
+                    "state" to ("MAYBE" to "VERIFIED"),
+                    "type" to ("WEIRD" to "EXPENSE"),
+                    "occurred_at" to ("yesterday" to "2026-11-10T06:00:00Z"),
+                ),
+            )
+
+        shown.changes shouldBe
+            listOf(
+                "Type unknown → Expense",
+                "Amount unknown → unknown",
+                "Date unknown → 10 Nov 2026",
+                "Status unknown → Verified",
+            )
+    }
+
+    // --- Items
+
+    @Test
+    fun `an item change reads Item n, the field, from-arrow-to, with the names of the categories`() {
+        val shown =
+            map(
+                line("e1", t1, "l-1", CREATE, "position" to (null to "2"), "category_id" to (null to "c-groc")),
+                line("e2", t2, "l-1", UPDATE, "category_id" to ("c-groc" to "c-stat")),
+            ).first()
+
+        shown.title shouldBe "Edited"
+        shown.changes shouldBe listOf("Item 2 · Category Groceries → Stationery")
+    }
+
+    @Test
+    fun `a removed item reads Item n removed, with the position it had when it went`() {
+        val shown =
+            map(
+                line("e1", t1, "l-3", CREATE, "position" to (null to "3"), "amount" to (null to "500")),
+                line(
+                    "e2",
+                    t2,
+                    "l-3",
+                    DELETE,
+                    "position" to ("3" to null),
+                    "amount" to ("500" to null),
+                    "transaction_id" to (TXN to null),
+                ),
+            ).first()
+
+        shown.title shouldBe "Item 3 removed"
+        shown.changes shouldBe emptyList()
+    }
+
+    @Test
+    fun `an item keeps the position it last had, so renumbering after a removal is followed`() {
+        val shown =
+            map(
+                line("e1", t1, "l-3", CREATE, "position" to (null to "3")),
+                line("e2", "2026-11-10T07:00:00Z", "l-3", UPDATE, "position" to ("3" to "2")),
+                line("e3", t2, "l-3", UPDATE, "note" to (null to "pen")),
+            )
+
+        shown.first().changes shouldBe listOf("Item 2 · Note none → pen")
+        // The position-only renumbering is not an entry of its own.
+        shown.map { it.title } shouldBe listOf("Edited", "Item 3 added")
+    }
+
+    @Test
+    fun `an item added later lists what it was added with`() {
+        val shown =
+            only(
+                line(
+                    "e1",
+                    t1,
+                    "l-2",
+                    CREATE,
+                    "position" to (null to "2"),
+                    "amount" to (null to "30000"),
+                    "category_id" to (null to "c-stat"),
+                    "tag_ids" to (null to "g-gift,g-trip"),
+                    "note" to (null to "pens"),
+                    "transaction_id" to (null to TXN),
+                ),
+            )
+
+        shown.title shouldBe "Item 2 added"
+        shown.changes shouldBe listOf("Amount ₹300.00", "Category Stationery", "Tags Gift, Trip", "Note pens")
+    }
+
+    @Test
+    fun `a tag ids change becomes tag names, sorted by name without regard to case`() {
+        val shown =
+            map(
+                line("e1", t1, "l-1", CREATE, "position" to (null to "1")),
+                line("e2", t2, "l-1", UPDATE, "tag_ids" to ("g-trip,g-cash" to "g-gift,g-cash")),
+            ).first()
+
+        shown.changes shouldBe listOf("Item 1 · Tags cash, Trip → cash, Gift")
+    }
+
+    @Test
+    fun `clearing every tag reads none`() {
+        val shown =
+            map(
+                line("e1", t1, "l-1", CREATE, "position" to (null to "1")),
+                line("e2", t2, "l-1", UPDATE, "tag_ids" to ("g-trip" to null)),
+            ).first()
+
+        shown.changes shouldBe listOf("Item 1 · Tags Trip → none")
+    }
+
+    @Test
+    fun `an item with no known position reads as an item, not as a number`() {
+        val shown = only(line("e1", t1, "l-9", UPDATE, "note" to ("a" to "b")))
+
+        shown.changes shouldBe listOf("An item · Note a → b")
+    }
+
+    // --- Names: nothing raw
+
+    @Test
+    fun `an id with no name reads as unknown, so no raw id is ever shown`() {
+        val shown =
+            map(
+                txn("e1", t1, UPDATE, "account_id" to ("a-gone-1" to "a-gone-2")),
+                line(
+                    "e2",
+                    t2,
+                    "l-1",
+                    UPDATE,
+                    "category_id" to ("c-gone" to "c-stat"),
+                    "tag_ids" to ("g-gone,g-trip" to null),
+                ),
+                names = names,
+            )
+
+        val everything = shown.flatMap { listOf(it.title, it.byline, it.time) + it.changes }.joinToString("\n")
+        shown.flatMap { it.changes } shouldBe
+            listOf(
+                "An item · Category unknown → Stationery",
+                "An item · Tags Trip, unknown → none",
+                "Account unknown → unknown",
+            )
+        listOf("a-gone", "c-gone", "g-gone", "l-1", TXN).forEach { everything.contains(it) shouldBe false }
+    }
+
+    @Test
+    fun `referencedIds names every account, category, tag, user and device the entries point at`() {
+        val refs =
+            TransactionHistoryMapper.referencedIds(
+                listOf(
+                    txn("e1", t1, UPDATE, "account_id" to ("a-1" to "a-2")),
+                    line(
+                        "e2",
+                        t1,
+                        "l-1",
+                        CREATE,
+                        "category_id" to (null to "c-1"),
+                        "tag_ids" to ("g-1,g-2" to "g-3"),
+                    ),
+                    txn("e3", t2, DELETE, "account_id" to ("a-3" to null)),
+                ),
+            )
+
+        refs.accounts shouldBe setOf("a-1", "a-2", "a-3")
+        refs.categories shouldBe setOf("c-1")
+        refs.tags shouldBe setOf("g-1", "g-2", "g-3")
+        refs.users shouldBe setOf(akash)
+        refs.devices shouldBe setOf(pixel)
+    }
+
+    // --- Byline, time, order
+
+    @Test
+    fun `the byline reads by user on device, and the time is the entry's own`() {
+        val shown = only(txn("e1", t1, UPDATE, "amount" to ("1" to "2")))
+
+        shown.byline shouldBe "by Akash on Pixel"
+        shown.time shouldBe "10 Nov 2026, 06:00"
+    }
+
+    @Test
+    fun `a user or device with no name reads as unknown, never as its id`() {
+        val shown =
+            only(
+                HistoryFixtures.entry(
+                    "e1",
+                    t1,
+                    "ledger_transaction" to TXN,
+                    UPDATE,
+                    "amount" to ("1" to "2"),
+                    user = UserId("u-gone"),
+                    device = DeviceId("d-gone"),
+                ),
+            )
+
+        shown.byline shouldBe "by unknown on unknown"
+    }
+
+    @Test
+    fun `newest first, whatever order the rows are handed in, with ties on time ordered by entry id`() {
+        val shown =
+            map(
+                txn("e-9", t2, UPDATE, "title" to ("c" to "d")),
+                txn("e-1", t1, UPDATE, "title" to ("a" to "b")),
+                txn("e-5", t2, UPDATE, "title" to ("b" to "c")),
+            )
+
+        // t2 holds e-5 and e-9: the later id is the newer row, so it comes first.
+        shown.map { it.changes.single() } shouldBe listOf("Title c → d", "Title b → c", "Title a → b")
+    }
+
+    // --- Transfers
+
+    @Test
+    fun `a transfer names its two accounts, the destination coming from the incoming leg's own rows`() {
+        val shown =
+            map(
+                txn("e1", t1, UPDATE, "account_id" to ("a-hdfc" to "a-sbi"), "amount" to ("100" to "200")),
+                txn(
+                    "e2",
+                    t1,
+                    UPDATE,
+                    "account_id" to ("a-sbi" to "a-hdfc"),
+                    "amount" to ("100" to "200"),
+                    entityId = IN_LEG,
+                ),
+                incoming = IN_LEG,
+            )
+
+        // The incoming leg adds only its account; its other fields repeat the outgoing leg's.
+        shown.map { it.changes } shouldBe
+            listOf(
+                listOf("To account SBI → HDFC"),
+                listOf("Amount ₹1.00 → ₹2.00", "From account HDFC → SBI"),
+            )
+    }
+
+    @Test
+    fun `the incoming leg's own creation, delete and restore are not entries of their own`() {
+        val shown =
+            map(
+                txn("e1", t1, CREATE, "amount" to (null to "100")),
+                txn("e2", t1, CREATE, "amount" to (null to "100"), entityId = IN_LEG),
+                txn("e3", t2, DELETE, "amount" to ("100" to null)),
+                txn("e4", t2, DELETE, "amount" to ("100" to null), entityId = IN_LEG),
+                incoming = IN_LEG,
+            )
+
+        shown.map { it.title } shouldBe listOf("Deleted", "Created")
+    }
+}

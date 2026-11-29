@@ -143,7 +143,8 @@ internal object TransactionRowMapper {
         )
     }
 
-    private fun semanticOf(type: TransactionType): MoneySemantic =
+    /** The money meaning of a transaction's type: an expense is neutral, an income green, a transfer unsigned. */
+    fun semanticOf(type: TransactionType): MoneySemantic =
         when (type) {
             TransactionType.EXPENSE -> MoneySemantic.Expense
             TransactionType.INCOME -> MoneySemantic.Income

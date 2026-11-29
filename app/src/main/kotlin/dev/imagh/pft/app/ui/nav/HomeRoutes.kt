@@ -10,13 +10,15 @@ import androidx.navigation.compose.composable
 import dev.imagh.pft.app.di.AppServices
 import dev.imagh.pft.app.ui.home.HomeNavigation
 import dev.imagh.pft.app.ui.home.HomeRoute
+import dev.imagh.pft.app.ui.transactions.Returned
 import java.time.Clock
 
 /**
  * Home, the Home tab's root (slice C D7, CR D9). A quick action opens the transaction form as a new entry of its
- * type, a recent row opens it for editing (the same form and id as on the Transactions tab), and "See all" selects
- * the Transactions tab. If the form finds its id unknown, deleted, itemised or malformed it pops after leaving a
- * flag on this entry's saved state, and Home says "That transaction no longer exists".
+ * type, a recent row opens that transaction's detail (the same screen and id as on the Transactions tab), and "See
+ * all" selects the Transactions tab. If the detail finds its id unknown, deleted or malformed it pops after leaving
+ * a flag on this entry's saved state, and Home says "That transaction no longer exists". After a delete the detail
+ * pops with the deleted id in this entry's saved state ([TRANSACTION_DELETED]), and Home offers Undo.
  *
  * @param actions the header actions the debug build adds (its design-catalogue button); release passes none.
  */
@@ -30,16 +32,23 @@ internal fun NavGraphBuilder.homeTabRoot(
         val notFound by entry.savedStateHandle
             .getStateFlow(TRANSACTION_NOT_FOUND, false)
             .collectAsStateWithLifecycle()
+        val deleted by entry.savedStateHandle
+            .getStateFlow<String?>(TRANSACTION_DELETED, null)
+            .collectAsStateWithLifecycle()
         HomeRoute(
             services,
             clock,
             HomeNavigation(
                 onAdd = { navController.navigate(Routes.transactionEdit(type = it)) },
-                onOpen = { navController.navigate(Routes.transactionEdit(id = idOf(it))) },
+                onOpen = { navController.navigate(Routes.transactionDetail(idOf(it))) },
                 onSeeAll = { navController.showThisMonthOnTransactions() },
             ),
-            notFound = notFound,
-            onNotFoundShown = { entry.savedStateHandle[TRANSACTION_NOT_FOUND] = false },
+            Returned(
+                notFound = notFound,
+                onNotFoundShown = { entry.savedStateHandle[TRANSACTION_NOT_FOUND] = false },
+                deleted = deleted,
+                onDeletedHandled = { entry.savedStateHandle[TRANSACTION_DELETED] = null },
+            ),
             actions = actions,
         )
     }

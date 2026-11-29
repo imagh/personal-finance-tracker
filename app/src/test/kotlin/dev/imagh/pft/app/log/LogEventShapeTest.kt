@@ -26,6 +26,7 @@ class LogEventShapeTest {
             LogEvent.EntitySaveFailed(EntityKind.ACCOUNT),
             LogEvent.EntityActionFailed(EntityKind.CATEGORY, EntityAction.REORDER),
             LogEvent.EntitySaveFailed(EntityKind.TAG),
+            LogEvent.EntityActionFailed(EntityKind.TRANSACTION, EntityAction.VERIFY),
             LogEvent.EntitySaveFailed(EntityKind.TRANSACTION),
         )
 

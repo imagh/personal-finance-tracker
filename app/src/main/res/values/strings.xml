@@ -132,6 +132,7 @@
     <string name="entity_failed_delete">Couldn\'t delete. Try again.</string>
     <string name="entity_failed_restore">Couldn\'t undo. Try again.</string>
     <string name="entity_failed_reorder">Couldn\'t move. Try again.</string>
+    <string name="entity_failed_verify">Couldn\'t mark it verified. Try again.</string>
     <string name="entity_delete_in_use">In use by transactions. Archive it instead.</string>
     <string name="accounts_add">Add account</string>
     <string name="accounts_not_found">That account no longer exists</string>
@@ -203,4 +204,52 @@
     <string name="tag_picker_done">Done</string>
     <string name="tag_picker_empty">No tags yet. Add one from More.</string>
     <string name="tag_picker_archived">Archived</string>
+    <!-- Transaction detail (slice C C5a). -->
+    <string name="transaction_detail_title">Transaction</string>
+    <string name="transaction_detail_edit">Edit</string>
+    <string name="transaction_detail_delete">Delete</string>
+    <string name="transaction_detail_verify">Mark verified</string>
+    <string name="transaction_detail_category">Category</string>
+    <string name="transaction_detail_tags">Tags</string>
+    <string name="transaction_detail_note">Note</string>
+    <string name="transaction_detail_item_note">Item note</string>
+    <string name="transaction_detail_bank_ref">Bank reference</string>
+    <string name="transaction_detail_status">Status</string>
+    <string name="transaction_detail_history">History</string>
+    <!-- "Item 2 · Stationery": an item of a split transaction; %1$d is its place, %2$s its category. -->
+    <string name="transaction_detail_item">Item %1$d · %2$s</string>
+    <!-- "Added by Akash on Pixel": %1$s is the household member, %2$s the device. -->
+    <string name="transaction_detail_added_by">Added by %1$s on %2$s</string>
+    <string name="transaction_verified">Verified</string>
+    <string name="transaction_unverified">Unverified</string>
+    <string name="transaction_source_manual">Entered by hand</string>
+    <string name="transaction_source_sms">From a bank SMS</string>
+    <string name="transaction_source_email">From a bank email</string>
+    <string name="transaction_source_import">Imported</string>
+    <string name="transaction_source_recurring">From a recurring rule</string>
+    <!-- The Undo snackbar after a delete, and why an Undo can be refused. -->
+    <string name="transaction_deleted">Transaction deleted</string>
+    <string name="transaction_undo_refused">Can\'t undo: an account, category or tag it uses was deleted.</string>
+    <!-- History of a transaction: titles, field labels and phrases (TransactionHistoryMapper). -->
+    <string name="history_created">Created</string>
+    <string name="history_edited">Edited</string>
+    <string name="history_deleted">Deleted</string>
+    <string name="history_restored">Restored</string>
+    <!-- %1$s is "Item 2". -->
+    <string name="history_item_added">%1$s added</string>
+    <string name="history_item_removed">%1$s removed</string>
+    <string name="history_item_restored">%1$s restored</string>
+    <string name="history_item_unknown">An item</string>
+    <!-- "Item 2 · Category Groceries → Stationery": %1$s is "Item 2", %2$s the change. -->
+    <string name="history_item_change">%1$s · %2$s</string>
+    <string name="history_field_amount">Amount</string>
+    <string name="history_field_title">Title</string>
+    <!-- "Amount ₹200.00 → ₹250.00": label, old value, new value. -->
+    <string name="history_change">%1$s %2$s → %3$s</string>
+    <!-- "Category Groceries": label and value, for what an added item was added with. -->
+    <string name="history_fact">%1$s %2$s</string>
+    <string name="history_none">none</string>
+    <string name="history_unknown">unknown</string>
+    <!-- "by Akash on Pixel": %1$s is the household member, %2$s the device. -->
+    <string name="history_byline">by %1$s on %2$s</string>
 </resources>
