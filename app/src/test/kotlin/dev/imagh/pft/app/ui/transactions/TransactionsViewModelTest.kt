@@ -63,6 +63,7 @@ class TransactionsViewModelTest {
                 saved,
                 kit.transactionQueries,
                 { names() },
+                { FilterOptions.read(kit.accounts, kit.categories, kit.identity) },
                 TransactionUndo(kit.transactions),
             ) { clock }
         awaitMain { vm.state.value.loaded }
@@ -430,7 +431,14 @@ class TransactionsViewModelTest {
     fun `the first resume after creation does not read again, and each later resume does`() {
         blocking { world.start() }
         val queries = CountingQueries(kit.transactionQueries)
-        val vm = TransactionsViewModel(handle, queries, { names() }, TransactionUndo(kit.transactions)) { now }
+        val vm =
+            TransactionsViewModel(
+                handle,
+                queries,
+                { names() },
+                { FilterOptions.read(kit.accounts, kit.categories, kit.identity) },
+                TransactionUndo(kit.transactions),
+            ) { now }
 
         vm.onResume()
         awaitMain { vm.state.value.loaded }

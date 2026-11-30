@@ -1,18 +1,26 @@
 package dev.imagh.pft.app.ui.transactions
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -51,6 +59,9 @@ import java.time.YearMonth
  *   nowhere to go is never drawn.
  * - **Search (C5b).** With [onSearch] a Search icon button sits at the header's end (a header action: icon only,
  *   labelled for TalkBack); left null the header has no actions, because a control with nowhere to go is never drawn.
+ * - **Filters (C5c).** With [filters] the overflow menu opens the filters sheet ([FilterSheet]); while a filter is
+ *   active one chip per filter shows under the strip ([ActiveFilterChips]), the banner and day totals are the filtered
+ *   ones (the ViewModel reads them so), and an empty month says "No transactions match these filters".
  * - **Tab bar.** `LocalTabBarClearance` lifts the add button and adds the bar's height below the last row (and
  *   room for the button), so neither the bar nor the button covers a row.
  *
@@ -61,6 +72,9 @@ import java.time.YearMonth
  * @param add the add action (its label is the spoken label of the "+"), or null for no button.
  * @param onOpen called with the entry whose row was tapped, or null for rows that are not tappable.
  * @param onSearch called for the header's Search button (C5b), or null for no button.
+ * @param filters what the filter controls call (C5c), or null for none: with it the header has a "More options" button
+ *   whose menu holds "Filters" (the sort item arrives with C5d), the sheet it opens, and the chips row under the strip;
+ *   left null none of them is drawn, because a control with nowhere to go is never drawn.
  * @param snackbarHost the host the route shows its messages on.
  */
 @Composable
@@ -73,6 +87,7 @@ internal fun TransactionsScreen(
     add: RowAction? = null,
     onOpen: ((LedgerEntry) -> Unit)? = null,
     onSearch: (() -> Unit)? = null,
+    filters: FilterActions? = null,
     snackbarHost: @Composable () -> Unit = {},
 ) {
     val spacing = PftTheme.spacing
@@ -80,49 +95,122 @@ internal fun TransactionsScreen(
     val texts = rowTexts()
     val months = remember(state.span) { monthsIn(state.span) }
     val swipe = remember(onPreviousMonth, onNextMonth) { HeaderPeriod(onPreviousMonth, onNextMonth) }
-    CollapsingHeaderScaffold(
-        title = stringResource(R.string.transactions_title),
-        modifier = modifier.periodSwipe(swipe),
-        style = HeaderStyle.Standard,
-        actions = {
-            if (onSearch != null) {
-                Spacer(Modifier.weight(1f))
-                HeaderIconButton(PftSymbol.SEARCH, stringResource(R.string.transactions_search), onSearch)
-            }
-        },
-        floatingActionButton = {
-            if (add != null) {
-                FloatingActionButton(onClick = add.onClick, modifier = Modifier.padding(bottom = barClearance)) {
-                    Icon(painterResource(PftSymbol.ADD.res), contentDescription = add.label)
+    var sheetOpen by rememberSaveable { mutableStateOf(false) }
+    Box {
+        CollapsingHeaderScaffold(
+            title = stringResource(R.string.transactions_title),
+            modifier = modifier.periodSwipe(swipe),
+            style = HeaderStyle.Standard,
+            actions = { HeaderActions(onSearch, filters) { sheetOpen = true } },
+            floatingActionButton = {
+                if (add != null) {
+                    FloatingActionButton(onClick = add.onClick, modifier = Modifier.padding(bottom = barClearance)) {
+                        Icon(painterResource(PftSymbol.ADD.res), contentDescription = add.label)
+                    }
+                }
+            },
+            snackbarHost = snackbarHost,
+        ) {
+            item(key = STRIP_KEY) { MonthStrip(months, state.month, onSelectMonth) }
+            if (filters != null && state.filter.isActive) item(key = CHIPS_KEY) { FilterChipsRow(state, filters) }
+            if (state.loaded) {
+                item(key = BANNER_KEY) { TotalsBanner(state.totals, Modifier.padding(top = spacing.sm)) }
+                if (state.days.isEmpty()) {
+                    item(key = EMPTY_KEY) { EmptyState(stringResource(emptyText(state.filter))) }
+                }
+                items(state.days, key = { it.day.toString() }) { day ->
+                    val rows =
+                        remember(day, state.names, texts, onOpen) {
+                            day.entries.map { entry ->
+                                TransactionRowMapper.toModel(entry, state.names, texts, onOpen?.let { { it(entry) } })
+                            }
+                        }
+                    DayGroup(day.day, state.today, rows, total = day.net)
                 }
             }
-        },
-        snackbarHost = snackbarHost,
-    ) {
-        item(key = STRIP_KEY) { MonthStrip(months, state.month, onSelectMonth) }
-        if (state.loaded) {
-            item(key = BANNER_KEY) { TotalsBanner(state.totals, Modifier.padding(top = spacing.sm)) }
-            if (state.days.isEmpty()) {
-                item(key = EMPTY_KEY) { EmptyState(stringResource(R.string.transactions_empty)) }
-            }
-            items(state.days, key = { it.day.toString() }) { day ->
-                val rows =
-                    remember(day, state.names, texts, onOpen) {
-                        day.entries.map { entry ->
-                            TransactionRowMapper.toModel(entry, state.names, texts, onOpen?.let { { it(entry) } })
-                        }
-                    }
-                DayGroup(day.day, state.today, rows, total = day.net)
-            }
+            // Room below the last row for the add button and the tab bar (zero, so no item, where neither is).
+            val roomBelow = (if (add != null) spacing.huge + spacing.huge else 0.dp) + barClearance
+            if (roomBelow > 0.dp) item(key = CLEARANCE_KEY) { Spacer(Modifier.height(roomBelow)) }
         }
-        // Room below the last row for the add button and the floating tab bar (zero, and so no item, where neither is).
-        val roomBelow = (if (add != null) spacing.huge + spacing.huge else 0.dp) + barClearance
-        if (roomBelow > 0.dp) item(key = CLEARANCE_KEY) { Spacer(Modifier.height(roomBelow)) }
+        if (filters != null && sheetOpen) {
+            FilterSheet(
+                initial = state.filter,
+                options = state.options,
+                amountCeilingRupees = state.amountCeilingRupees,
+                onApply = filters.onApply,
+                onDismiss = { sheetOpen = false },
+            )
+        }
     }
 }
 
+/** What an empty month says: that nothing matches while a filter is on, that it has no entries otherwise. */
+private fun emptyText(filter: FilterState): Int =
+    if (filter.isActive) R.string.transactions_empty_filtered else R.string.transactions_empty
+
+/** The header's actions: Search (C5b) and the overflow menu with Filters (C5c), each only with somewhere to go. */
+@Composable
+private fun RowScope.HeaderActions(
+    onSearch: (() -> Unit)?,
+    filters: FilterActions?,
+    onOpenFilters: () -> Unit,
+) {
+    if (onSearch == null && filters == null) return
+    Spacer(Modifier.weight(1f))
+    if (onSearch != null) HeaderIconButton(PftSymbol.SEARCH, stringResource(R.string.transactions_search), onSearch)
+    if (filters != null) {
+        var menuOpen by rememberSaveable { mutableStateOf(false) }
+        Box {
+            HeaderIconButton(PftSymbol.OVERFLOW, stringResource(R.string.transactions_more_options)) { menuOpen = true }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.filter_menu_filters)) },
+                    onClick = {
+                        menuOpen = false
+                        onOpenFilters()
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** The chips row for the active filter: names come from the names the rows use and the people the sheet offers. */
+@Composable
+private fun FilterChipsRow(
+    state: TransactionsUiState,
+    filters: FilterActions,
+) {
+    val texts = filterTexts()
+    val chips =
+        remember(state.filter, state.names, state.options, texts) {
+            val names =
+                FilterNames(
+                    categories = state.names.categories.mapValues { it.value.name },
+                    accounts = state.names.accounts,
+                    people = state.options.people.associate { it.id to it.displayName },
+                )
+            state.filter.chips(names, texts)
+        }
+    ActiveFilterChips(chips, filters.onRemove, filters.onClear)
+}
+
+/**
+ * What the filter controls call (slice C C5c).
+ *
+ * @property onApply the sheet's Apply, with its draft.
+ * @property onRemove a chip's X, with the filter it stands for.
+ * @property onClear the chips row's all-clear X.
+ */
+internal class FilterActions(
+    val onApply: (FilterState) -> Unit,
+    val onRemove: (FilterKey) -> Unit,
+    val onClear: () -> Unit,
+)
+
 private const val STRIP_KEY = "transactions-strip"
 private const val BANNER_KEY = "transactions-banner"
+private const val CHIPS_KEY = "transactions-filter-chips"
 private const val EMPTY_KEY = "transactions-empty"
 private const val CLEARANCE_KEY = "transactions-clearance"
 
@@ -190,6 +278,19 @@ internal fun TransactionsRoute(
     val latest by rememberUpdatedState(navigation)
     val add = RowAction(stringResource(R.string.transactions_add)) { latest.onAdd() }
     val open = remember { { entry: LedgerEntry -> latest.onOpen(entry) } }
+    val filters =
+        remember(viewModel) {
+            FilterActions(
+                onApply = viewModel::applyFilter,
+                onRemove = { key ->
+                    viewModel.applyFilter(
+                        viewModel.state.value.filter
+                            .without(key),
+                    )
+                },
+                onClear = { viewModel.applyFilter(FilterState()) },
+            )
+        }
     TransactionsScreen(
         state,
         viewModel::selectMonth,
@@ -199,6 +300,7 @@ internal fun TransactionsRoute(
         add = add,
         onOpen = open,
         onSearch = { latest.onSearch() },
+        filters = filters,
         snackbarHost = { SnackbarHost(snackbars) },
     )
 }

@@ -16,7 +16,8 @@ history, search, and Home.
 ## The Transactions tab
 
 It is the second tab in the bar at the bottom: **Home, Transactions, Accounts, More**. It lists one month of
-your transactions at a time. The **Search** icon at the end of its header opens [Search](#search).
+your transactions at a time. The **Search** icon at the end of its header opens [Search](#search), and the **More options** icon beside it opens
+the [Filters](#filters).
 
 - **The month strip.** A row of months under the title, scrolling sideways. The month you are looking at is
   **underlined and bold**; the year is written under the first month and under every January. It lists every
@@ -38,7 +39,8 @@ your transactions at a time. The **Search** icon at the end of its header opens 
   - A transaction with no title shows its category's name instead (or "Expense" or "Income" if it has no
     single category).
   - An entry that came in automatically and that you have not confirmed shows a **Needs review** label.
-- **An empty month** says "No transactions this month" under the banner, with the totals at zero.
+- **An empty month** says "No transactions this month" under the banner, with the totals at zero (with a filter on,
+  see [Filters](#filters)).
 - **Your month is remembered.** If you look at September, go to Accounts and come back, the tab is still on
   September. It reads the month again each time you return, so something you added elsewhere is there.
 - **Times follow your phone.** Which day or month a transaction falls on is decided in the time zone your
@@ -182,6 +184,54 @@ Tap a row, on the Transactions tab or on Home, to open that transaction. The tab
 
 Titles, notes, bank references, amounts and ids are never written to the log; a failure logs only the kind of record
 and the action ("transaction, delete").
+
+## Filters
+
+The **More options** icon (three dots) beside Search in the Transactions tab's header opens a small menu with
+**Filters**. (Sort arrives in a later update.) Filters narrow the month you are looking at: the list, the totals
+banner and each day's total all follow them.
+
+- **The sheet.** It opens from the bottom. Nothing you choose in it changes the list until you tap **Apply**,
+  which applies the filters and closes the sheet; **Clear** empties every choice in the sheet and keeps it open
+  (Apply then removes the filters from the list). Closing the sheet any other way (Back, a tap outside, a swipe
+  down) throws your choices away.
+- **Category.** A row of tiles: **All**, then each of your top-level categories, scrolling sideways. Tap one or
+  more; choosing a category includes its subcategories. **All** is selected while no category is chosen, and
+  tapping it clears the choice.
+- **Amount.** A slider with two handles from ₹0 to the month's largest amount, rounded up to ₹100, with the two
+  figures written above it. Amounts are whole rupees. A handle left at its end is no limit on that side, so the
+  slider untouched means "any amount".
+- **Type, Account, Person.** Type is Expense, Income and Transfer. Account lists your active accounts. Person is
+  who recorded the transaction; it shows only when two or more people use the household.
+- **Title contains** and **Notes contains.** Every word you type must appear in the title, or in the description or
+  an item's note. It works like [Search](#search): words are letters and digits, up to 8 words, at most 256
+  characters, and text made only of punctuation matches nothing (never everything). Leave a box empty for no
+  filter on it.
+- **The chips.** While a filter is on, a row of chips sits under the month strip, one for each choice ("Groceries",
+  "Expense", "Amount ₹100.00 to ₹500.00", "Title: swiggy"). Tap a chip to remove just that filter. The **X** at the
+  start of the row clears them all.
+- **The totals follow the filter.** With a category filter the banner counts only the items in that category: a
+  ₹2,000 transaction with ₹1,200 of Groceries adds ₹1,200 to Expense under a Groceries filter, and its day total
+  counts ₹1,200 too. The row itself still shows its full ₹2,000.
+- **Nothing matches.** The month says "No transactions match these filters" instead of "No transactions this
+  month".
+- **They stay while you move around.** The filters survive switching to another tab and back, rotating the phone and
+  changing the month (the new month is filtered the same way). They are not saved: closing the app clears them.
+  If a category, account or person you filtered on is removed meanwhile, that part of the filter is dropped.
+
+### For TalkBack
+
+- The category tiles, and the type, account and person chips, are each one group of checkboxes; a tile or chip
+  speaks its name once and says whether it is checked. Section titles are headings.
+- The two amount figures are read together as one item, "Amount from ₹100.00 to ₹500.00"; the slider's handles are
+  the two controls that change it.
+- Each chip in the chips row is one button that says what it does ("Remove filter: Groceries"); the all-clear X is
+  "Clear all filters". All are at least 48dp.
+
+### Privacy
+
+The words you type into the filter boxes are never written to the log or shown in an error, and the filter is kept
+only in the app's memory and its saved screen state, never in the database or in a navigation route.
 
 ## Search
 
