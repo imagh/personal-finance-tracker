@@ -126,8 +126,8 @@ transfer, which cannot be split).
 - **Opening a split entry** (tap its "3 items" row) shows all its items. An item you leave alone is not rewritten,
   so the history records only the items you changed, and a removed item stays in the history. Items are saved
   together with the transaction in one step: either everything is saved or nothing is.
-- **From the detail screen later** the form can open already split (the route's `split` flag); a transaction
-  imported from a message can be itemised that way.
+- **From the detail screen** the form can open already split (the route's `split` flag), which is what the detail's
+  "Split into items" action does; a transaction imported from a message can be itemised that way.
 
 ### For TalkBack
 
