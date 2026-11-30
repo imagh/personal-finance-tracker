@@ -65,6 +65,17 @@
     <string name="filter_chip_notes">Notes: %1$s</string>
     <string name="filter_chip_unknown">Unknown</string>
     <string name="filter_chip_remove">Remove filter: %1$s</string>
+    <string name="sort_menu_sort">Sort</string>
+    <string name="sort_sheet_title">Sort</string>
+    <string name="sort_key_heading">Sort by</string>
+    <string name="sort_key_date">Date</string>
+    <string name="sort_key_created">Date added</string>
+    <string name="sort_key_updated">Date updated</string>
+    <string name="sort_key_amount">Amount</string>
+    <string name="sort_key_title">Title</string>
+    <string name="sort_direction_heading">Direction</string>
+    <string name="sort_ascending">Ascending</string>
+    <string name="sort_descending">Descending</string>
     <string name="filter_chips_clear_all">Clear all filters</string>
     <string name="transactions_empty_filtered">No transactions match these filters</string>
     <!-- Transaction form (TransactionEditScreen). -->

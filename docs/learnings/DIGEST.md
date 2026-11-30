@@ -4,6 +4,7 @@ Standing rules and gotchas distilled from the learnings log; read this instead o
 The full log is `docs/learnings/README.md`. A learnings entry that adds or changes a standing rule also updates this digest in the same commit.
 
 ## Testing: Robolectric and Compose
+- A test that waits for something to be absent (a day header, a spinner) passes while a ViewModel has merely hidden the rows (`loaded = false`); follow it with a positive wait for the new rows, and make a flow test's expected order differ from the default order or it proves nothing [2026-11-29]
 - Use `HostedComposeRule`, never `createComposeRule()` or `ui-test-manifest`: it registers `ComponentActivity` itself and runs on both debug and release unit-test variants [2026-10-29]
 - One `setContent` per test. To vary input, hold state in `mutableStateOf`, write it with `runOnUiThread`, then `waitForIdle()`; loops over configs call the pure functions instead [2026-10-30]
 - Mark any test that needs real glyphs, text measurement or `Paint.hasGlyph` with `@GraphicsMode(NATIVE)`; legacy mode measures text about 1px wide and `hasGlyph` is false for everything [2026-10-29, 2026-11-17]

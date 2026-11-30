@@ -263,4 +263,86 @@ class TransactionsFilterFlowTest {
         countOf("Big Shop") shouldBe 0
         countOf("Remove filter: Title: metro") shouldBe 1
     }
+
+    private fun applySort(vararg choose: String) {
+        compose.onNodeWithContentDescription("More options").performClick()
+        compose.onNodeWithText("Sort").performClick()
+        awaitText("Apply")
+        choose.forEach { compose.onNodeWithText(it).performClick() }
+        compose.onNodeWithText("Apply").performClick()
+        compose.waitForIdle()
+    }
+
+    /** [titles] ordered by where their rows sit, top of the screen first. */
+    private fun rowOrder(vararg titles: String): List<String> =
+        titles.sortedBy {
+            compose
+                .onAllNodesWithContentDescription(it, substring = true)[0]
+                .fetchSemanticsNode()
+                .positionInRoot.y
+        }
+
+    private fun awaitNoText(text: String) =
+        awaitMain {
+            compose.waitForIdle()
+            compose.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty()
+        }
+
+    private fun openSortSheet() {
+        compose.onNodeWithContentDescription("More options").performClick()
+        compose.onNodeWithText("Sort").performClick()
+        awaitText("Apply")
+    }
+
+    @Test
+    fun `Amount smallest first orders the month's rows by amount, drops the day headers, and survives a tab switch`() {
+        seed()
+        // Rs 50, the oldest and the smallest: newest first puts it last, smallest first puts it first.
+        spend(ist(2026, 11, 10, 8), "Tiny", 50L to dining)
+        showHost()
+        openTransactions()
+        rowOrder("Metro", "Big Shop", "Pay", "Tiny") shouldBe listOf("Metro", "Big Shop", "Pay", "Tiny")
+        countOf("Expense, ₹2,350.00") shouldBe 1
+        compose.onAllNodesWithText("Yesterday").fetchSemanticsNodes().size shouldBe 1
+
+        applySort("Amount", "Ascending")
+        awaitNoText("Yesterday")
+        awaitDescription("Big Shop")
+
+        rowOrder("Metro", "Big Shop", "Pay", "Tiny") shouldBe listOf("Tiny", "Metro", "Big Shop", "Pay")
+        // Totals do not change with the order.
+        countOf("Expense, ₹2,350.00") shouldBe 1
+
+        compose.tab("Accounts").performClick()
+        awaitText("HDFC")
+        compose.tab("Transactions").performClick()
+        awaitDescription("Big Shop")
+
+        rowOrder("Metro", "Big Shop", "Pay", "Tiny") shouldBe listOf("Tiny", "Metro", "Big Shop", "Pay")
+        compose.onAllNodesWithText("Yesterday").fetchSemanticsNodes().size shouldBe 0
+        openSortSheet()
+        compose.onNodeWithText("Amount").assertIsSelected()
+        compose.onNodeWithText("Ascending").assertIsSelected()
+    }
+
+    @Test
+    fun `Amount largest first puts the income first, and Clear brings Date newest first back`() {
+        seed()
+        showHost()
+        openTransactions()
+
+        applySort("Amount")
+        awaitNoText("Yesterday")
+        awaitDescription("Big Shop")
+
+        rowOrder("Metro", "Big Shop", "Pay") shouldBe listOf("Pay", "Big Shop", "Metro")
+
+        openSortSheet()
+        compose.onNodeWithText("Clear").performClick()
+        compose.onNodeWithText("Apply").performClick()
+        awaitText("Yesterday")
+        awaitDescription("Big Shop")
+
+        rowOrder("Pay", "Big Shop", "Metro") shouldBe listOf("Metro", "Big Shop", "Pay")
+    }
 }

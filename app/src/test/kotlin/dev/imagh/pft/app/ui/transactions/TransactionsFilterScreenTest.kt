@@ -25,9 +25,9 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 /**
- * The Transactions screen's filter controls from a hand-made state (slice C C5c): the overflow menu with Filters (and
- * no Sort yet), the sheet it opens, the chips row, and the empty text for a filtered month. What a filter does to
- * real rows is `TransactionsViewModelFilterTest` and `TransactionsFilterFlowTest`.
+ * The Transactions screen's filter controls from a hand-made state (slice C C5c): the overflow menu with Filters (Sort
+ * is `TransactionsSortScreenTest`), the sheet it opens, the chips row, and the empty text for a filtered month. What a
+ * filter does to real rows is `TransactionsViewModelFilterTest` and `TransactionsFilterFlowTest`.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -91,7 +91,7 @@ class TransactionsFilterScreenTest {
     // --- The overflow menu
 
     @Test
-    fun `a screen that can filter has an overflow button, whose menu holds Filters and nothing else`() {
+    fun `a screen that can filter but not sort has an overflow button whose menu holds Filters alone`() {
         show()
 
         compose.onNodeWithContentDescription("More options").performClick()
