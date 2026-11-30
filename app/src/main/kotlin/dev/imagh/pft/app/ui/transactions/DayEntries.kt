@@ -1,5 +1,6 @@
 package dev.imagh.pft.app.ui.transactions
 
+import dev.imagh.pft.ledger.ids.CategoryId
 import dev.imagh.pft.ledger.query.LedgerEntry
 import dev.imagh.pft.ledger.query.Totals
 import dev.imagh.pft.ledger.query.TransactionFilter
@@ -27,11 +28,18 @@ internal data class DayEntries(
  * days come in the order their first entry does, so they are newest first too. A day's net is core's own
  * [Totals.of] over that day's entries, with no filter, so it is only the whole day's net when the list holds
  * all of the day's entries (a month page does; Home's recent list may cut a day, and draws no total).
+ *
+ * With a [filter] the day's net is core's `Totals.of` under that filter, so under a category or tag filter it counts
+ * only the matching lines (with [categoryScope], the chosen categories and their children), like the banner.
  */
-internal fun List<LedgerEntry>.groupedByDay(zone: ZoneId): List<DayEntries> =
+internal fun List<LedgerEntry>.groupedByDay(
+    zone: ZoneId,
+    filter: TransactionFilter = TransactionFilter(),
+    categoryScope: Set<CategoryId> = emptySet(),
+): List<DayEntries> =
     groupBy { it.occurredAt().atZone(zone).toLocalDate() }
         .map { (day, ofDay) ->
-            DayEntries(day, ofDay, Totals.of(ofDay, TransactionFilter(), emptySet()).net)
+            DayEntries(day, ofDay, Totals.of(ofDay, filter, categoryScope).net)
         }
 
 private fun LedgerEntry.occurredAt(): Instant =

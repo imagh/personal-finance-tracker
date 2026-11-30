@@ -1,5 +1,6 @@
 package dev.imagh.pft.app.ui.transactions
 
+import android.os.Bundle
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -52,6 +53,9 @@ internal data class TransactionsUiState(
     val names: NameLookups = NameLookups(emptyMap(), emptyMap(), emptyMap()),
     val loaded: Boolean = false,
     val notice: UndoNotice? = null,
+    val filter: FilterState = FilterState(),
+    val options: FilterOptions = FilterOptions(),
+    val amountCeilingRupees: Long = 100L,
 )
 
 /**
@@ -73,6 +77,10 @@ internal data class TransactionsUiState(
  *   back stack entry, and so this ViewModel, is kept). Until the user chooses one the tab shows this
  *   month, which rolls over with the calendar. A stored value that does not read as a month in years 1 to
  *   9999 is ignored (fail closed to this month).
+ * - **Filter (C5c).** The chosen [FilterState] is kept in [savedState] too (a `Bundle`, read as untrusted). It
+ *   survives a tab switch and month changes, is not persisted past the process and has no audit entry. [applyFilter]
+ *   saves it and reads again; every read passes it to core, so the list, the banner and each day's net follow it.
+ *   A category, account or person that no longer exists is dropped from it on the read.
  * - **Undo (C5a).** The detail deletes; the Undo is offered here, and [restore] brings the transaction back through
  *   [TransactionUndo] (a refusal or failure becomes [TransactionsUiState.notice]) and reads again.
  * - **Not logged.** Nothing about the entries (names, amounts, counts) is logged or shown in an error.
@@ -88,6 +96,7 @@ internal class TransactionsViewModel(
     private val savedState: SavedStateHandle,
     private val queries: TransactionQueries,
     private val names: suspend () -> NameLookups,
+    private val options: suspend () -> FilterOptions,
     private val undo: TransactionUndo,
     private val clock: () -> Clock,
 ) : ViewModel() {
@@ -103,8 +112,11 @@ internal class TransactionsViewModel(
     init {
         val first = clock()
         val today = LocalDate.now(first)
-        val month = chosenMonth() ?: YearMonth.from(today)
-        mutableState = MutableStateFlow(TransactionsUiState(month, MonthSpan(month, month), today))
+        val month = chosenMonth(savedState) ?: YearMonth.from(today)
+        mutableState =
+            MutableStateFlow(
+                TransactionsUiState(month, MonthSpan(month, month), today, filter = chosenFilter(savedState)),
+            )
         state = mutableState.asStateFlow()
         reload()
     }
@@ -137,6 +149,18 @@ internal class TransactionsViewModel(
         }
     }
 
+    /**
+     * Shows only what [filter] allows and keeps it as the chosen one (it survives rotation and a tab switch). The
+     * filter is [FilterState.normalised] first (text cut, range ordered), because the sheet is not the only thing that
+     * can hand one over. The old rows are hidden at once ([TransactionsUiState.loaded] false) and the new ones read.
+     */
+    fun applyFilter(filter: FilterState) {
+        val safe = filter.normalised()
+        savedState[KEY_FILTER] = safe.toBundle()
+        mutableState.update { it.copy(filter = safe, loaded = false) }
+        reload()
+    }
+
     /** The screen showed the notice. */
     fun noticeShown() = mutableState.update { it.copy(notice = null) }
 
@@ -157,40 +181,44 @@ internal class TransactionsViewModel(
     /** Shows the month after the selected one; past today is allowed (an empty month). */
     fun nextMonth() = selectMonth(mutableState.value.month.plusMonths(1))
 
-    /** The month the user chose, or null when none was chosen or what is stored is not a month. */
-    private fun chosenMonth(): YearMonth? {
-        val stored = savedState.get<Any?>(KEY_MONTH) as? String
-        val month =
-            stored?.let {
-                try {
-                    YearMonth.parse(it)
-                } catch (_: DateTimeParseException) {
-                    // Stored text is untrusted like any input: not a month means this month, never a crash.
-                    null
-                }
-            }
-        return month?.takeIf { it.year in YEARS }
-    }
-
     private suspend fun refresh() {
         val now = clock()
         val zone = now.zone
         val today = LocalDate.now(now)
         val thisMonth = YearMonth.from(today)
-        val month = chosenMonth() ?: thisMonth
-        val page = queries.month(month, zone)
-        val span = MonthSpan.strip(queries.entryMonthSpan(zone), thisMonth).including(month)
+        val month = chosenMonth(savedState) ?: thisMonth
         val rowNames = names()
+        val choices = options()
+        val chosen =
+            chosenFilter(savedState).keeping(
+                rowNames.categories.keys,
+                rowNames.accounts.keys,
+                choices.people
+                    .map {
+                        it.id
+                    }.toSet(),
+            )
+        // A filter on something deleted since is dropped here, so nothing stays filtered out of sight.
+        if (chosen != chosenFilter(savedState)) savedState[KEY_FILTER] = chosen.toBundle()
+        val filter = chosen.toFilter()
+        val page = queries.month(month, zone, filter)
+        // The slider's range is the whole month's, not the filtered one's, so it does not shrink under the user.
+        val whole = if (chosen.isActive) queries.month(month, zone).entries else page.entries
+        val span = MonthSpan.strip(queries.entryMonthSpan(zone), thisMonth).including(month)
+        val scope = filter.categoryScope(rowNames.categories.values.toList())
         mutableState.update {
             TransactionsUiState(
                 month = month,
                 span = span,
                 today = today,
-                days = page.entries.groupedByDay(zone),
+                days = page.entries.groupedByDay(zone, filter, scope),
                 totals = page.totals,
                 names = rowNames,
                 loaded = true,
                 notice = it.notice,
+                filter = chosen,
+                options = choices,
+                amountCeilingRupees = amountCeilingRupees(whole),
             )
         }
     }
@@ -198,6 +226,9 @@ internal class TransactionsViewModel(
     companion object {
         /** The saved-state key of the chosen month, as ISO text (`2026-11`). */
         const val KEY_MONTH = "month"
+
+        /** The saved-state key of the chosen filter (a bundle, [FilterState.toBundle]). */
+        const val KEY_FILTER = "filter"
 
         /** A factory that builds the ViewModel over [services] and [clock] (there is no DI framework). */
         fun factory(
@@ -210,6 +241,7 @@ internal class TransactionsViewModel(
                         createSavedStateHandle(),
                         services.transactionQueries,
                         { NameLookups.read(services.accounts, services.categories, services.tags) },
+                        { FilterOptions.read(services.accounts, services.categories, services.identity) },
                         TransactionUndo(services.transactions),
                         clock,
                     )
@@ -217,3 +249,22 @@ internal class TransactionsViewModel(
             }
     }
 }
+
+/** The month the user chose in [savedState], or null when none was chosen or what is stored is not a month. */
+private fun chosenMonth(savedState: SavedStateHandle): YearMonth? {
+    val stored = savedState.get<Any?>(TransactionsViewModel.KEY_MONTH) as? String
+    val month =
+        stored?.let {
+            try {
+                YearMonth.parse(it)
+            } catch (_: DateTimeParseException) {
+                // Stored text is untrusted like any input: not a month means this month, never a crash.
+                null
+            }
+        }
+    return month?.takeIf { it.year in YEARS }
+}
+
+/** The filter chosen in [savedState], or none when nothing is stored or what is stored is not one (untrusted). */
+private fun chosenFilter(savedState: SavedStateHandle): FilterState =
+    filterStateOf(savedState.get<Any?>(TransactionsViewModel.KEY_FILTER) as? Bundle)
