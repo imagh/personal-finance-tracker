@@ -43,6 +43,30 @@
     <string name="search_field_label">Search transactions</string>
     <string name="search_no_matches">No matches</string>
     <string name="search_truncated">Showing the first %1$d</string>
+    <!-- Transactions filters (FilterSheet, ActiveFilterChips). %1$s is a typed text, a name or a formatted amount. -->
+    <string name="transactions_more_options">More options</string>
+    <string name="filter_menu_filters">Filters</string>
+    <string name="filter_sheet_title">Filters</string>
+    <string name="filter_category_heading">Category</string>
+    <string name="filter_category_all">All</string>
+    <string name="filter_amount_heading">Amount</string>
+    <string name="filter_amount_range">Amount from %1$s to %2$s</string>
+    <string name="filter_type_heading">Type</string>
+    <string name="filter_account_heading">Account</string>
+    <string name="filter_person_heading">Person</string>
+    <string name="filter_title_label">Title contains</string>
+    <string name="filter_notes_label">Notes contains</string>
+    <string name="filter_clear">Clear</string>
+    <string name="filter_apply">Apply</string>
+    <string name="filter_chip_amount_between">Amount %1$s to %2$s</string>
+    <string name="filter_chip_amount_from">Amount from %1$s</string>
+    <string name="filter_chip_amount_up_to">Amount up to %1$s</string>
+    <string name="filter_chip_title">Title: %1$s</string>
+    <string name="filter_chip_notes">Notes: %1$s</string>
+    <string name="filter_chip_unknown">Unknown</string>
+    <string name="filter_chip_remove">Remove filter: %1$s</string>
+    <string name="filter_chips_clear_all">Clear all filters</string>
+    <string name="transactions_empty_filtered">No transactions match these filters</string>
     <!-- Transaction form (TransactionEditScreen). -->
     <string name="transaction_new_title">New entry</string>
     <string name="transaction_edit_title">Edit entry</string>
