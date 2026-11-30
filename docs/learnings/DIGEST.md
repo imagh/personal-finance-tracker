@@ -188,6 +188,7 @@ The full log is `docs/learnings/README.md`. A learnings entry that adds or chang
 - Each commit is green on its own; verify middle commits in a detached worktree (cold build, see hang above); to split one new file across commits, generate the earlier version with a script that asserts removed symbols are gone, commit, copy the final back and confirm it is byte-identical [2026-11-14]
 - A change that moves pixels also needs a pixels-neutral first step when possible (add the font/option first, flip the default and re-record goldens in one commit); a slice that only adds an option can leave every golden alone (`git diff --stat` on `app/src/test/screenshots` empty proves it) [2026-10-30, 2026-10-31]
 - graphify: commit only `graph.json` and `GRAPH_REPORT.md`; hooks call `$HOME/.local/bin/graphify`; `graphify update .` refreshes code nodes only, `/graphify . --update` for docs [2026-10-28]
+- Push with SSH keepalives (`GIT_SSH_COMMAND="ssh -o ServerAliveInterval=20 -o ServerAliveCountMax=60"`): the pre-push `check` outlasts GitHub's idle timeout; confirm with `git ls-remote`, never `--no-verify` [2026-11-30]
 - Plan ordering decision: encryption stays in the foundation slice (PRD §12 decision 34) [2026-11-03]
 
 ## Docs and process
