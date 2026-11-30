@@ -51,6 +51,7 @@ class PftSymbolCategoriesTest {
             PftSymbol.SOUTH_WEST,
             PftSymbol.NORTH_EAST,
             PftSymbol.MORE_HORIZ,
+            PftSymbol.BACKSPACE,
         )
 
     @Test
