@@ -3,7 +3,6 @@ package dev.imagh.pft.app.ui.nav
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -13,7 +12,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTextReplacement
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import dev.imagh.pft.app.data.PftDatabase
@@ -238,7 +236,7 @@ class HomeFlowTest {
         writeProbe()
 
         quickAction("Expense").performClick()
-        awaitText("Amount")
+        compose.awaitAmountField()
 
         assertMode("Expense")
         compose.tabCount() shouldBe 0
@@ -254,7 +252,7 @@ class HomeFlowTest {
         writeProbe()
 
         quickAction("Income").performClick()
-        awaitText("Amount")
+        compose.awaitAmountField()
 
         assertMode("Income")
         compose.onNodeWithContentDescription("Back").performClick()
@@ -282,8 +280,8 @@ class HomeFlowTest {
         described("Expense, ₹0.00").fetchSemanticsNodes().size shouldBe 1
 
         quickAction("Expense").performClick()
-        awaitText("Amount")
-        type("Amount", "250")
+        compose.awaitAmountField()
+        compose.typeAmount("250")
         type("Title (optional)", "Lunch")
         choose("Account", "HDFC")
         choose("Category", "Groceries")
@@ -367,7 +365,7 @@ class HomeFlowTest {
         writeProbe()
 
         compose.onNodeWithText("Add transaction").performClick()
-        awaitText("Amount")
+        compose.awaitAmountField()
 
         assertMode("Expense")
         compose.onNodeWithContentDescription("Back").performClick()
@@ -384,7 +382,7 @@ class HomeFlowTest {
 
         described("Lunch, Groceries, HDFC, Expense, ₹250.00").onFirst().performClick()
         compose.editFromDetail()
-        compose.onNode(hasSetTextAction() and hasText("250.00")).performTextReplacement("300")
+        compose.retypeAmount("250.00", "300")
         save()
         compose.leaveDetail()
         awaitDescription("Lunch, Groceries, HDFC, Expense, ₹300.00")

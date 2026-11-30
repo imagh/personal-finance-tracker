@@ -1,5 +1,6 @@
 package dev.imagh.pft.app.ui.transactions
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
@@ -12,13 +13,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.imagh.pft.R
 import dev.imagh.pft.app.di.AppServices
-import dev.imagh.pft.app.ui.common.AmountField
 import dev.imagh.pft.app.ui.common.DateField
 import dev.imagh.pft.app.ui.common.EditFormScaffold
 import dev.imagh.pft.app.ui.common.NameField
@@ -32,6 +33,10 @@ import java.time.Clock
  * the type, the amount, the account (a transfer's source) and its destination, the date, the title, the item's
  * category and tags, a note and a bank reference, with Save in the bottom bar and Back in the header.
  *
+ * - **Amount (slice C C6).** The amount is typed on the [AmountKeypad], not the soft keyboard: the field
+ *   ([KeypadAmountField]) is read-only, tapping it opens the keypad above Save, and the keypad closes when another
+ *   field takes the focus or Back is pressed (Back closes the keypad first, and leaves the form only the next time).
+ *   The items' amounts (a split form) are ordinary text fields.
  * - **Type.** Expense, income and transfer as segmented buttons when [TransactionEditUiState.typeOptions] has a
  *   choice to make; none when it has not (editing a transfer). A transfer shows no category and no bank
  *   reference; it shows both accounts.
@@ -65,10 +70,21 @@ internal fun TransactionEditScreen(
 ) {
     var sheet by rememberSaveable { mutableStateOf(Sheet.NONE) }
     var sheetItem by rememberSaveable { mutableIntStateOf(0) }
+    var keypadOpen by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    // Back closes the keypad before it leaves the form.
+    BackHandler(enabled = keypadOpen) { focusManager.clearFocus() }
     EditFormScaffold(
         title = stringResource(titleRes(state)),
         onPrimary = actions.save,
         modifier = modifier.sharedContainer(sharedKey),
+        aboveAction = {
+            if (keypadOpen) {
+                AmountKeypad(onKey = { key ->
+                    actions.onTextChange(EditField.AMOUNT, keypadPress(state.amount.text, key))
+                })
+            }
+        },
         // Save is also disabled while a split form's items do not add up to its amount (the Remaining line says why).
         saving = state.saving || !state.loaded || state.notFound || state.itemsUnbalanced,
         onBack = onBack,
@@ -77,10 +93,10 @@ internal fun TransactionEditScreen(
         val types = state.selectableTypes
         if (types.size > 1) item { TypeSelector(state.type, types, actions.onTypeChange) }
         item {
-            AmountField(
+            KeypadAmountField(
                 stringResource(R.string.transaction_amount_label),
                 state.amount,
-                onTextChange = { actions.onTextChange(EditField.AMOUNT, it) },
+                onFocusChange = { keypadOpen = it },
             )
         }
         accountItems(state) { sheet = it }

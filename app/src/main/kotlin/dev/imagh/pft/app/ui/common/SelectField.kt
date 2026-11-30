@@ -38,19 +38,25 @@ private val MIN_HEIGHT = 48.dp
  * @param label the field's name, drawn as the outlined field's label.
  * @param value the chosen value as shown; empty when nothing is chosen (the label then sits in the field).
  * @param spoken what a screen reader says for the field: label and value, built by the caller.
- * @param trailing the symbol at the end of the field.
+ * @param trailing the symbol at the end of the field, or null for none.
  * @param onClick opens the choice.
  * @param error why the current choice is refused, or null.
+ * @param prefix text drawn before the value (the amount's rupee sign), or null; like M3's, it shows once the field
+ *   has a value.
+ * @param targetModifier applied to the tappable overlay before its click, for a caller that needs to observe or
+ *   request that node's focus (the amount field, whose keypad is open while the field has focus).
  */
 @Composable
 internal fun SelectField(
     label: String,
     value: String,
     spoken: String,
-    trailing: PftSymbol,
+    trailing: PftSymbol?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     error: FieldError? = null,
+    prefix: String? = null,
+    targetModifier: Modifier = Modifier,
 ) {
     val spacing = PftTheme.spacing
     val errorText = error?.message()
@@ -61,7 +67,8 @@ internal fun SelectField(
             modifier = Modifier.fillMaxWidth().heightIn(min = MIN_HEIGHT).clearAndSetSemantics {},
             readOnly = true,
             label = { Text(label) },
-            trailingIcon = { Icon(painterResource(trailing.res), contentDescription = null) },
+            prefix = prefix?.let { { Text(it) } },
+            trailingIcon = trailing?.let { { Icon(painterResource(it.res), contentDescription = null) } },
             isError = errorText != null,
             supportingText = errorText?.let { text -> { Text(text) } },
             singleLine = true,
@@ -69,6 +76,7 @@ internal fun SelectField(
         Box(
             Modifier
                 .matchParentSize()
+                .then(targetModifier)
                 .clickable(role = Role.Button, onClick = onClick)
                 .semantics {
                     contentDescription = spoken

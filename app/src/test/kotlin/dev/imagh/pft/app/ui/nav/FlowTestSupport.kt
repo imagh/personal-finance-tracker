@@ -10,10 +10,12 @@ import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.espresso.Espresso
 import dev.imagh.pft.app.data.PftDatabase
 import dev.imagh.pft.app.testing.awaitMain
 
@@ -125,3 +127,55 @@ private fun SemanticsNode.spokenName(): String =
         config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
             config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
     ).single()
+
+// --- The transaction form's amount (slice C C6): a read-only field that opens the keypad, never the soft keyboard
+
+/** The form's amount field: one button that speaks "Amount", then the typed text once there is some. */
+internal fun SemanticsNodeInteractionsProvider.amountField() = onNodeWithContentDescription("Amount", substring = true)
+
+/** True once the form's amount field is on screen. */
+internal fun SemanticsNodeInteractionsProvider.hasAmountField(): Boolean =
+    onAllNodesWithContentDescription("Amount", substring = true).fetchSemanticsNodes().isNotEmpty()
+
+/** Waits until the transaction form's amount field is drawn (the form draws nothing until it has loaded). */
+internal fun ComposeTestRule.awaitAmountField() =
+    awaitMain {
+        waitForIdle()
+        hasAmountField()
+    }
+
+/** The error the amount field reports, or null. */
+internal fun SemanticsNodeInteractionsProvider.amountError(): String? =
+    amountField().fetchSemanticsNode().config.getOrNull(SemanticsProperties.Error)
+
+private fun SemanticsNodeInteractionsProvider.tapKey(character: Char) {
+    val name = if (character == '.') "Decimal point" else character.toString()
+    onNodeWithContentDescription(name).performClick()
+}
+
+/**
+ * Types [amount] on the keypad: taps the amount field to open it, taps each character, then presses Back, which
+ * closes the keypad first (so the rest of the form is in view again).
+ */
+internal fun ComposeTestRule.typeAmount(amount: String) {
+    amountField().performClick()
+    waitForIdle()
+    amount.forEach { tapKey(it) }
+    waitForIdle()
+    Espresso.pressBack()
+    waitForIdle()
+}
+
+/** Replaces the amount [old] (as the field holds it, e.g. "250.00") with [new]: backspace over it, then type. */
+internal fun ComposeTestRule.retypeAmount(
+    old: String,
+    new: String,
+) {
+    amountField().performClick()
+    waitForIdle()
+    repeat(old.length) { onNodeWithContentDescription("Backspace").performClick() }
+    new.forEach { tapKey(it) }
+    waitForIdle()
+    Espresso.pressBack()
+    waitForIdle()
+}

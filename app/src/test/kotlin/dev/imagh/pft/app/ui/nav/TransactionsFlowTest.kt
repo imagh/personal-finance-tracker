@@ -96,7 +96,7 @@ class TransactionsFlowTest {
 
     private fun openAddForm() {
         compose.onNodeWithContentDescription("Add transaction").performClick()
-        awaitText("Amount")
+        compose.awaitAmountField()
     }
 
     private fun type(
@@ -187,7 +187,7 @@ class TransactionsFlowTest {
         awaitText("No transactions this month")
         openAddForm()
 
-        type("Amount", "250")
+        compose.typeAmount("250")
         type("Title (optional)", "Lunch")
         choose("Account", "HDFC")
         choose("Category", "Groceries")
@@ -215,9 +215,12 @@ class TransactionsFlowTest {
         openAddForm()
 
         save()
-        awaitText("Required")
+        awaitMain {
+            compose.waitForIdle()
+            compose.amountError() == "Required"
+        }
 
-        compose.onAllNodesWithText("Required").fetchSemanticsNodes().isNotEmpty() shouldBe true
+        compose.amountError() shouldBe "Required"
         rowCount() shouldBe 0
     }
 
@@ -229,7 +232,7 @@ class TransactionsFlowTest {
 
         described("Lunch, Groceries, HDFC, Gift, Trip, Expense, ₹250.00").onFirst().performClick()
         compose.editFromDetail()
-        compose.onNode(hasSetTextAction() and hasText("250.00")).performTextReplacement("300")
+        compose.retypeAmount("250.00", "300")
         save()
         compose.leaveDetail()
         awaitDescription("Lunch, Groceries, HDFC, Gift, Trip, Expense, ₹300.00")
@@ -248,7 +251,7 @@ class TransactionsFlowTest {
 
         compose.onNodeWithText("Transfer").performClick()
         awaitDescription("From account")
-        type("Amount", "1000")
+        compose.typeAmount("1000")
         choose("From account", "HDFC")
         choose("To account", "SBI")
         save()
