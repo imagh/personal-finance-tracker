@@ -25,12 +25,16 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import dev.imagh.pft.R
+import dev.imagh.pft.app.ui.nav.sharedContainer
 import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.money.Paise
 import dev.imagh.pft.money.PaiseFormat
 
-/** From this font scale up the amount sits under the tile and text, not beside them: it needs the width. */
-private const val STACK_FONT_SCALE = 1.5f
+/**
+ * From this font scale up an amount sits under the text, not beside it: it needs the width. Shared with
+ * [EntityListScreen]'s trailing figure.
+ */
+internal const val STACK_FONT_SCALE = 1.5f
 
 /** What a screen reader pauses on between the parts of a row. */
 private const val SPOKEN_SEPARATOR = ", "
@@ -54,6 +58,8 @@ private const val META_SEPARATOR = " · "
  *   "Needs review" chip.
  * @property tags the names of the tags on the transaction, in the order to show them.
  * @property onClick what tapping the row does, or null for a row that is not tappable.
+ * @property sharedKey the shared-element key pairing this row with the screen it opens (its detail), or null for
+ *   none; see `sharedContainer`. It is only a name, never shown or spoken.
  * @throws IllegalArgumentException if [semantic] is not an expense, an income or a transfer, or
  *   [amount] is negative.
  */
@@ -69,6 +75,7 @@ data class TransactionRowModel(
     val needsReview: Boolean = false,
     val tags: List<String> = emptyList(),
     val onClick: (() -> Unit)? = null,
+    val sharedKey: String? = null,
 ) {
     init {
         require(
@@ -114,6 +121,7 @@ fun TransactionRow(
     val spoken = spokenRow(model)
     val frame =
         modifier
+            .sharedContainer(model.sharedKey)
             .fillMaxWidth()
             .heightIn(min = spacing.huge + spacing.sm)
             .then(tapped)

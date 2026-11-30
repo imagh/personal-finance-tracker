@@ -2,12 +2,15 @@ package dev.imagh.pft.app.ui.accounts
 
 import dev.imagh.pft.app.ui.common.EntityRow
 import dev.imagh.pft.app.ui.common.GlyphSource
+import dev.imagh.pft.app.ui.common.MoneySemantic
 import dev.imagh.pft.app.ui.common.RowAction
+import dev.imagh.pft.app.ui.common.RowAmount
 import dev.imagh.pft.app.ui.common.RowGlyph
 import dev.imagh.pft.app.ui.theme.PftSymbol
 import dev.imagh.pft.ledger.account.Account
 import dev.imagh.pft.ledger.account.AccountType
 import dev.imagh.pft.ledger.category.CategoryColour
+import dev.imagh.pft.money.Paise
 
 /**
  * The badge of an account type: a registry symbol and a `CategoryPalette` colour name, fixed per
@@ -48,17 +51,20 @@ internal object AccountRowMapper {
 
 /**
  * This account as a list row: its name, the type badge (silent: the supporting line already speaks
- * [typeLabel]), the supporting line,
+ * [typeLabel]), the supporting line, its [balance] at the end,
  * what tapping it does ([onClick]: open it for editing) and the given [actions].
  *
  * @param typeLabel the type's display name ("Bank"), already translated.
  * @param onClick what tapping the row does.
  * @param actions the overflow menu entries the ViewModel offers for this account.
+ * @param balance the account's balance for the figure at the end of the row, or null when none was read. It is
+ *   a [MoneySemantic.Balance], so a negative one (a credit card in use) is drawn red with a minus.
  */
 internal fun Account.toRow(
     typeLabel: String,
     onClick: () -> Unit,
     actions: List<RowAction>,
+    balance: Paise? = null,
 ): EntityRow {
     val badge = AccountRowMapper.badge(type)
     return EntityRow(
@@ -68,5 +74,6 @@ internal fun Account.toRow(
         glyph = RowGlyph(GlyphSource.Symbol(badge.symbol), badge.colourKey, label = null),
         onClick = onClick,
         actions = actions,
+        trailing = balance?.let { RowAmount(it, MoneySemantic.Balance) },
     )
 }

@@ -1,0 +1,164 @@
+package dev.imagh.pft.app.ui.transactions
+
+import dev.imagh.pft.ledger.audit.AuditEntry
+import dev.imagh.pft.ledger.audit.AuditQueries
+import dev.imagh.pft.ledger.identity.IdentityService
+import dev.imagh.pft.ledger.ids.AccountId
+import dev.imagh.pft.ledger.ids.CategoryId
+import dev.imagh.pft.ledger.ids.TagId
+import dev.imagh.pft.ledger.ids.TransactionId
+import dev.imagh.pft.ledger.query.RecordNames
+import dev.imagh.pft.ledger.transaction.LedgerTransaction
+import dev.imagh.pft.ledger.transaction.TransactionLine
+import dev.imagh.pft.ledger.transaction.TransactionService
+import dev.imagh.pft.ledger.transaction.TransactionType
+import dev.imagh.pft.ledger.transaction.TransferService
+import dev.imagh.pft.ledger.transaction.TxnState
+import dev.imagh.pft.ledger.tx.TransactionRunner
+
+/**
+ * A stored transaction as the detail screen shows it: an expense or income with its items, or a transfer's two
+ * legs shown as one.
+ *
+ * @property transaction the transaction (a transfer's outgoing leg).
+ * @property lines its live items, by position (a transfer's outgoing leg has exactly one).
+ * @property into a transfer's incoming leg, or null for an expense or income.
+ */
+internal class TransactionDetail(
+    val transaction: LedgerTransaction,
+    val lines: List<TransactionLine>,
+    val into: LedgerTransaction?,
+) {
+    /** The id the edit form, Delete and Undo use: a transfer's outgoing leg (either leg's would do). */
+    val id: String get() = transaction.meta.id.value
+
+    /** "Mark verified" is offered for an unverified expense or income; a transfer leg is refused by core. */
+    val canVerify: Boolean get() = into == null && transaction.state == TxnState.UNVERIFIED
+
+    /** "Split into items" is offered for an expense or income with one item (a transfer is never itemised). */
+    val canSplit: Boolean get() = into == null && lines.size == 1
+}
+
+/**
+ * The audit rows behind the history and the names they need.
+ *
+ * @property entries the rows of the transaction and its items (a transfer: the outgoing leg's rows plus the
+ *   incoming leg's own), in no promised order; the mapper sorts them.
+ * @property names the names the rows, and the transaction's own creator, point at.
+ * @property incoming a transfer's incoming leg id, or null.
+ */
+internal class HistoryRead(
+    val entries: List<AuditEntry>,
+    val names: HistoryNames,
+    val incoming: String?,
+)
+
+/** What one read of a detail brings back. */
+internal class DetailRead(
+    val detail: TransactionDetail,
+    val names: NameLookups,
+    val history: HistoryRead,
+)
+
+/**
+ * Reads the audit trail of a transaction and the names it needs: user and device through [IdentityService], an
+ * account, category or tag through [RecordNames], which also names deleted ones. Reads only; nothing is logged.
+ */
+internal class HistorySource(
+    private val audit: AuditQueries,
+    private val identity: IdentityService,
+    private val names: RecordNames,
+) {
+    /** The history rows of [detail] and the names they point at, and those of the transaction's creator. */
+    suspend fun read(detail: TransactionDetail): HistoryRead {
+        val out = audit.forTransaction(detail.transaction.meta.id)
+        // The incoming leg's own items repeat the outgoing leg's, so only the leg's own rows are taken.
+        val into =
+            detail.into?.let { leg ->
+                audit.forTransaction(leg.meta.id).filter { it.entityId == leg.meta.id.value }
+            }
+        val entries = out + into.orEmpty()
+        return HistoryRead(
+            entries,
+            namesFor(entries, detail.transaction),
+            detail.into
+                ?.meta
+                ?.id
+                ?.value,
+        )
+    }
+
+    private suspend fun namesFor(
+        entries: List<AuditEntry>,
+        transaction: LedgerTransaction,
+    ): HistoryNames {
+        val refs = TransactionHistoryMapper.referencedIds(entries)
+        val devices = refs.devices + transaction.meta.createdOnDeviceId
+        return HistoryNames(
+            accounts = refs.accounts.named { names.account(AccountId(it)) },
+            categories = refs.categories.named { names.category(CategoryId(it)) },
+            tags = refs.tags.named { names.tag(TagId(it)) },
+            users = identity.users().associate { it.id to it.displayName },
+            devices = devices.mapNotNull { id -> identity.device(id)?.let { id to it.label } }.toMap(),
+        )
+    }
+
+    /** The name of each id in this set that has one; a blank id (never stored) is skipped, not looked up. */
+    private suspend fun Set<String>.named(lookup: suspend (String) -> String?): Map<String, String> =
+        filter { it.isNotBlank() }.mapNotNull { id -> lookup(id)?.let { id to it } }.toMap()
+}
+
+/**
+ * The detail screen's way to the transaction services and the audit trail: it reads a transaction with its history
+ * and writes the two actions the screen has. One class so the ViewModel stays within the constructor-size limit. It
+ * adds no rules of its own; core validates every write, and nothing here logs.
+ *
+ * @param transactions the expense and income service (also delete, restore and verify of a transfer's legs).
+ * @param transfers reads a transfer with both legs.
+ * @param runner makes one read one snapshot: the transaction, its history and the names agree.
+ * @param names reads every account, category and tag a row can point at, archived ones included.
+ * @param history reads the audit trail.
+ */
+internal class DetailStore(
+    private val transactions: TransactionService,
+    private val transfers: TransferService,
+    private val runner: TransactionRunner,
+    private val names: suspend () -> NameLookups,
+    private val history: HistorySource,
+) {
+    /**
+     * The transaction [raw] (**untrusted text**) with its history and names, or null when there is nothing to show:
+     * a blank, unknown or deleted id, a transfer whose group cannot be found, or a transaction with no live item
+     * (core never stores one, so that is a corrupt row and fails closed). A transfer opens from either leg's id.
+     * Reads are not caught: a corrupt row fails loudly.
+     */
+    suspend fun read(raw: String): DetailRead? =
+        runner.inTransaction {
+            val found = if (raw.isBlank()) null else transactions.get(TransactionId(raw))
+            val detail = found?.let { detailOf(it.transaction, it.lines) }
+            detail?.let { DetailRead(it, names(), history.read(it)) }
+        }
+
+    private suspend fun detailOf(
+        transaction: LedgerTransaction,
+        lines: List<TransactionLine>,
+    ): TransactionDetail? =
+        when {
+            transaction.type != TransactionType.TRANSFER ->
+                if (lines.isEmpty()) null else TransactionDetail(transaction, lines, null)
+            else ->
+                transaction.transferGroupId
+                    ?.let { transfers.get(it) }
+                    ?.let { TransactionDetail(it.out.transaction, it.out.lines, it.into.transaction) }
+        }
+
+    /** Deletes [id] as a tombstone (a transfer: both legs). */
+    suspend fun delete(id: TransactionId) {
+        transactions.delete(id)
+    }
+
+    /** Marks [id] verified (audited). */
+    suspend fun verify(id: TransactionId) {
+        transactions.markVerified(id)
+    }
+}

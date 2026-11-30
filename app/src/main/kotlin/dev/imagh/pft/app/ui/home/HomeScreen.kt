@@ -1,73 +1,248 @@
 package dev.imagh.pft.app.ui.home
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.imagh.pft.R
 import dev.imagh.pft.app.di.AppServices
+import dev.imagh.pft.app.ui.common.DayGroup
 import dev.imagh.pft.app.ui.common.EmptyState
 import dev.imagh.pft.app.ui.common.LocalTabBarClearance
+import dev.imagh.pft.app.ui.theme.PftSymbol
+import dev.imagh.pft.app.ui.theme.PftTheme
+import dev.imagh.pft.app.ui.transactions.DeletedTransactionUndo
+import dev.imagh.pft.app.ui.transactions.Returned
+import dev.imagh.pft.app.ui.transactions.RowTexts
+import dev.imagh.pft.app.ui.transactions.TransactionRowMapper
+import dev.imagh.pft.app.ui.transactions.rowTexts
+import dev.imagh.pft.ledger.transaction.TransactionType
 import java.time.Clock
+import java.time.format.TextStyle
+import java.util.Locale
 
 /**
- * Home (plan D9): a plain list that starts with the [GreetingHeader] and, for now, the one honest line
- * saying the dashboard body is not wired yet (slice C brings the balance card, quick actions and recent
- * transactions). Home has no title bar and no More button (More is a tab), and the attribution line
+ * Home (plan C4d, CR D9): a plain list that starts with the [GreetingHeader], then the [BalanceCard] with this
+ * month's spend, the [QuickActionRow] (exactly Expense, Income and Transfer: Budgets arrives with slice D) and
+ * "Recent transactions": the newest five entries in [DayGroup]s whose day headers carry **no** totals (CR D6),
+ * with "See all" opening the Transactions tab. With no entries at all the list says so and offers Add (an
+ * expense). Home has no title bar and no More button (More is a tab), and the attribution line
  * ("<name> · <phone>") is the More tab's subtitle (plan D8).
  *
- * The header is drawn only once [HomeUiState.loaded], so nothing flashes before the profile is read.
- * Under the floating tab bar, `LocalTabBarClearance` adds the same space below the last item.
+ * - **Nothing before the first read.** Until [HomeUiState.loaded] the list is empty, so neither a greeting with
+ *   no name, nor a "₹0.00" card, nor "No transactions yet" flashes before the real values are read.
+ * - **Money.** Every figure is formatted by `MoneyText` or `PaiseFormat` from `Totals` and the rows' own
+ *   amounts; nothing is added up here. The card has no budget meter (slice D).
+ * - **Tab bar.** Under the floating tab bar, `LocalTabBarClearance` adds the same space below the last item.
  *
  * Stateless, drawn from [state] alone; [HomeRoute] wires the ViewModel.
  *
- * @param state the user's name and whether it has loaded.
- * @param clock the clock and zone that choose the greeting (a test injects a fixed one).
+ * @param state what to show.
+ * @param navigation where the quick actions, a row and "See all" go.
  * @param actions the caller's extra header actions (only `HeaderIconButton`s, UI-14); the debug build
  *   puts its design-catalogue button here, release passes nothing.
  */
 @Composable
-fun HomeScreen(
+internal fun HomeScreen(
     state: HomeUiState,
+    navigation: HomeNavigation,
     modifier: Modifier = Modifier,
-    clock: Clock = Clock.systemDefaultZone(),
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    val greeting = remember(clock) { greetingAt(clock) }
     val barClearance = LocalTabBarClearance.current
+    val texts = rowTexts()
+    val locale = LocalConfiguration.current.locales[0]
+    val quickActions = quickActions(navigation.onAdd)
     LazyColumn(modifier, contentPadding = WindowInsets.safeDrawing.asPaddingValues()) {
-        if (state.loaded) item { GreetingHeader(greeting, state.userName, actions = actions) }
-        item { EmptyState(stringResource(R.string.home_placeholder)) }
+        if (state.loaded) {
+            item(key = GREETING_KEY) { GreetingHeader(state.greeting, state.userName, actions = actions) }
+            item(key = CARD_KEY) { BalanceCard(cardOf(state, locale)) }
+            item(key = ACTIONS_KEY) { QuickActionRow(quickActions, Modifier.padding(top = PftTheme.spacing.xl)) }
+            item(key = RECENT_KEY) { RecentHeader(showSeeAll = state.recent.isNotEmpty(), navigation.onSeeAll) }
+            recentItems(state, texts, navigation)
+        }
         // Room below the last item for the floating tab bar (zero, and so no item, wherever it is not drawn).
-        if (barClearance > 0.dp) item { Spacer(Modifier.height(barClearance)) }
+        if (barClearance > 0.dp) item(key = CLEARANCE_KEY) { Spacer(Modifier.height(barClearance)) }
+    }
+}
+
+private const val GREETING_KEY = "home-greeting"
+private const val CARD_KEY = "home-card"
+private const val ACTIONS_KEY = "home-actions"
+private const val RECENT_KEY = "home-recent"
+private const val EMPTY_KEY = "home-recent-empty"
+private const val CLEARANCE_KEY = "home-clearance"
+
+/** The card's model: this month's totals as they are (a magnitude each), titled "Household · <month>". */
+@Composable
+private fun cardOf(
+    state: HomeUiState,
+    locale: Locale,
+): BalanceCardModel {
+    val month = state.month.month.getDisplayName(TextStyle.FULL_STANDALONE, locale)
+    return BalanceCardModel(
+        title = stringResource(R.string.home_card_title, month),
+        expense = state.totals.expense,
+        income = state.totals.income,
+    )
+}
+
+/** Exactly Expense (the emphasised one), Income and Transfer; the labels reuse the money words. */
+@Composable
+private fun quickActions(onAdd: (TransactionType) -> Unit): List<QuickAction> {
+    val expense = stringResource(R.string.money_expense)
+    val income = stringResource(R.string.money_income)
+    val transfer = stringResource(R.string.money_transfer)
+    val latest by rememberUpdatedState(onAdd)
+    return remember(expense, income, transfer) {
+        listOf(
+            QuickAction(expense, PftSymbol.ADD, onClick = { latest(TransactionType.EXPENSE) }, primary = true),
+            QuickAction(income, PftSymbol.SOUTH_WEST, onClick = { latest(TransactionType.INCOME) }),
+            QuickAction(transfer, PftSymbol.TRANSFER, onClick = { latest(TransactionType.TRANSFER) }),
+        )
+    }
+}
+
+/** The recent entries under day headers without totals, or the empty state with its Add action. */
+private fun LazyListScope.recentItems(
+    state: HomeUiState,
+    texts: RowTexts,
+    navigation: HomeNavigation,
+) {
+    if (state.recent.isEmpty()) {
+        item(key = EMPTY_KEY) {
+            EmptyState(
+                stringResource(R.string.home_recent_empty),
+                actionLabel = stringResource(R.string.transactions_add),
+                onAction = { navigation.onAdd(TransactionType.EXPENSE) },
+            )
+        }
+    }
+    items(state.recent, key = { it.day.toString() }) { day ->
+        val rows =
+            remember(day, state.names, texts, navigation) {
+                day.entries.map { entry ->
+                    TransactionRowMapper.toModel(entry, state.names, texts) { navigation.onOpen(entry) }
+                }
+            }
+        DayGroup(day.day, state.today, rows)
+    }
+}
+
+/** "Recent transactions" (a heading) and, when there is something to see, "See all". */
+@Composable
+private fun RecentHeader(
+    showSeeAll: Boolean,
+    onSeeAll: () -> Unit,
+) {
+    val spacing = PftTheme.spacing
+    Row(
+        Modifier.fillMaxWidth().padding(start = spacing.gutter + spacing.xs, end = spacing.gutter, top = spacing.xl),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+    ) {
+        Text(
+            stringResource(R.string.home_recent_title),
+            Modifier.weight(1f).semantics { heading() },
+            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.titleSmall,
+        )
+        if (showSeeAll) {
+            // onSurface, not the default primary: app text is never the brand colour (digest "Compose UI").
+            val colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
+            TextButton(onSeeAll, colors = colors) { Text(stringResource(R.string.home_see_all)) }
+        }
     }
 }
 
 /**
- * Home wired to its [HomeViewModel]: the only place that touches the ViewModel.
+ * Home wired to its [HomeViewModel]: the only place that touches the ViewModel. `LifecycleResumeEffect` reads
+ * again whenever the screen resumes (back from a form, or from another tab), so an entry written elsewhere shows
+ * on return; the first resume after the ViewModel is created is covered by its creation read
+ * ([HomeViewModel.onResume]).
  *
- * @param services the open object graph the identity is read through.
+ * - **Not found.** When the detail was opened for a transaction that no longer exists, the caller sets
+ *   [Returned.notFound] and this shows "That transaction no longer exists", then calls [Returned.onNotFoundShown].
+ *   The message sits above the floating tab bar.
+ * - **Undo (C5a).** When the detail deleted a transaction the caller sets [Returned.deleted] to its id and this
+ *   offers Undo ([DeletedTransactionUndo]) above the tab bar; Undo restores it through the ViewModel and Home
+ *   reads again.
+ *
+ * @param services the open object graph the ViewModel is built over.
+ * @param clock gives the clock for each read ("now", the zone and the greeting's hour).
+ * @param navigation where the quick actions, a row and "See all" go.
+ * @param returned what the detail left for Home: a not-found message and a delete to offer Undo for.
  * @param actions the caller's extra header actions, passed on to [HomeScreen].
  */
 @Composable
-fun HomeRoute(
+internal fun HomeRoute(
     services: AppServices,
+    clock: () -> Clock,
+    navigation: HomeNavigation,
+    returned: Returned,
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    val factory = remember(services) { HomeViewModel.factory(services) }
+    val factory = remember(services) { HomeViewModel.factory(services, clock) }
     val viewModel: HomeViewModel = viewModel(factory = factory)
     val state by viewModel.state.collectAsStateWithLifecycle()
-    HomeScreen(state, modifier, actions = actions)
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onResume()
+        onPauseOrDispose {}
+    }
+    val latest by rememberUpdatedState(navigation)
+    val stable = remember { HomeNavigation({ latest.onAdd(it) }, { latest.onOpen(it) }, { latest.onSeeAll() }) }
+    val snackbars = remember { SnackbarHostState() }
+    val notFoundText = stringResource(R.string.transactions_not_found)
+    LaunchedEffect(returned.notFound) {
+        if (returned.notFound) {
+            snackbars.showSnackbar(notFoundText)
+            returned.onNotFoundShown()
+        }
+    }
+    DeletedTransactionUndo(
+        returned = returned,
+        notice = state.notice,
+        host = snackbars,
+        onUndo = viewModel::restore,
+        onNoticeShown = viewModel::noticeShown,
+    )
+    Box(modifier) {
+        HomeScreen(state, stable, Modifier.fillMaxSize(), actions)
+        val above = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+        SnackbarHost(snackbars, above.padding(bottom = LocalTabBarClearance.current))
+    }
 }

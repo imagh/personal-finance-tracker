@@ -2,6 +2,7 @@ package dev.imagh.pft.app.ui.nav
 
 import android.net.Uri
 import dev.imagh.pft.ledger.category.CategoryKind
+import dev.imagh.pft.ledger.transaction.TransactionType
 
 /**
  * The navigation routes, as plain strings (plan decision D3): Navigation 2.8's type-safe routes need
@@ -12,13 +13,16 @@ import dev.imagh.pft.ledger.category.CategoryKind
  */
 object Routes {
     /**
-     * The nested graph that holds every screen once an identity exists: the three tab graphs, and (from
+     * The nested graph that holds every screen once an identity exists: the tab graphs, and (from
      * slice C) the screens several tabs reach. The root graph starts on [SETUP] or here.
      */
     const val MAIN = "main"
 
     /** The Home tab's graph: [HOME] and the debug design catalogue. */
     const val HOME_TAB = "home_tab"
+
+    /** The Transactions tab's graph: [TRANSACTIONS] (later the screens only this tab reaches). */
+    const val TRANSACTIONS_TAB = "transactions_tab"
 
     /** The Accounts tab's graph: [ACCOUNTS] and the account form. */
     const val ACCOUNTS_TAB = "accounts_tab"
@@ -35,6 +39,9 @@ object Routes {
     /** More, the More tab's root: the entry point to the lists that are not tabs of their own. */
     const val MORE = "more"
 
+    /** The month list with its month strip and totals, the Transactions tab's root. */
+    const val TRANSACTIONS = "transactions"
+
     /** The accounts list, the Accounts tab's root. */
     const val ACCOUNTS = "accounts"
 
@@ -43,6 +50,12 @@ object Routes {
 
     /** The tags list, opened from More. */
     const val TAGS = "tags"
+
+    /**
+     * The transaction search, opened from the Transactions tab's header. A direct child of [MAIN], so the tab bar is
+     * hidden on it (slice C D7); it takes no argument (the typed text is never in a route).
+     */
+    const val SEARCH = "search"
 
     /** The argument name of an entity's id in the edit routes. */
     const val ARG_ID = "id"
@@ -64,6 +77,49 @@ object Routes {
      * sub-category), edit when `id` is a category's id. Build it with [categoryEdit].
      */
     const val CATEGORY_EDIT = "$CATEGORY_EDIT_BASE?$ARG_ID={$ARG_ID}&$ARG_PARENT={$ARG_PARENT}&$ARG_KIND={$ARG_KIND}"
+
+    /** The argument name of a new transaction's preset type (an enum name) in the transaction form's route. */
+    const val ARG_TYPE = "type"
+
+    /** The argument name of the transaction form's "open split into items" flag (`true`) in its route. */
+    const val ARG_SPLIT = "split"
+
+    /**
+     * The transaction form: create when no `id` is given (with an optional preset `type`: `EXPENSE`, `INCOME`
+     * or `TRANSFER`), edit when `id` is a transaction's id; `split=true` opens it with its items section. Build it
+     * with [transactionEdit]. A direct child of [MAIN], so any tab can push it (slice C D7).
+     */
+    const val TRANSACTION_EDIT =
+        "$TRANSACTION_EDIT_BASE?$ARG_ID={$ARG_ID}&$ARG_TYPE={$ARG_TYPE}&$ARG_SPLIT={$ARG_SPLIT}"
+
+    /**
+     * The transaction detail: `id` is a transaction's id (a transfer: either leg's). A direct child of [MAIN], so any
+     * tab can push it and the tab bar is hidden on it (slice C D7). Build it with [transactionDetail].
+     */
+    const val TRANSACTION_DETAIL = "$TRANSACTION_DETAIL_BASE?$ARG_ID={$ARG_ID}"
+
+    /** The route that opens the detail of transaction [id], encoded (the id is untrusted text at the other end). */
+    fun transactionDetail(id: String): String = "$TRANSACTION_DETAIL_BASE?$ARG_ID=${Uri.encode(id)}"
+
+    /**
+     * The route that opens the transaction form, with only the arguments given, each encoded: for transaction
+     * [id] (for a transfer, either leg's id), or for a new one preset to [type] (Expense when omitted). The
+     * preset is ignored when [id] is given. With [split] the form opens with its items section.
+     */
+    fun transactionEdit(
+        id: String? = null,
+        type: TransactionType? = null,
+        split: Boolean = false,
+    ): String {
+        val arguments =
+            listOfNotNull(
+                id?.let { ARG_ID to it },
+                type?.let { ARG_TYPE to it.name },
+                if (split) ARG_SPLIT to "true" else null,
+            )
+        if (arguments.isEmpty()) return TRANSACTION_EDIT_BASE
+        return arguments.joinToString("&", "$TRANSACTION_EDIT_BASE?") { (name, value) -> "$name=${Uri.encode(value)}" }
+    }
 
     /**
      * The route that opens the category form, with only the arguments given, each encoded: for category
@@ -94,6 +150,12 @@ private const val ACCOUNT_EDIT_BASE = "accounts/edit"
 
 /** The category form's path without its arguments; the one place it is written. */
 private const val CATEGORY_EDIT_BASE = "categories/edit"
+
+/** The transaction form's path without its arguments; the one place it is written. */
+private const val TRANSACTION_EDIT_BASE = "transactions/edit"
+
+/** The transaction detail's path without its argument; the one place it is written. */
+private const val TRANSACTION_DETAIL_BASE = "transactions/detail"
 
 /** The tag form's path without its argument; the one place it is written. */
 private const val TAG_EDIT_BASE = "tags/edit"

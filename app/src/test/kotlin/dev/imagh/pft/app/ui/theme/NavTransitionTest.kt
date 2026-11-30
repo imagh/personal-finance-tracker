@@ -95,6 +95,26 @@ class NavTransitionTest {
     }
 
     @Test
+    fun `a screen that grows out of a shared element fades in without sliding`() {
+        show(PftMotion.containerEnter, PftMotion.containerExit, initiallyVisible = false)
+        toggle(true)
+        assertEquals(0f, left(), 0.5f)
+        compose.onNodeWithTag("screen").assertExists()
+        settle()
+        assertEquals(0f, left(), 0.5f)
+    }
+
+    @Test
+    fun `a screen that shrinks back into its shared element fades out without sliding`() {
+        show(PftMotion.containerEnter, PftMotion.containerExit, initiallyVisible = true)
+        toggle(false)
+        assertEquals(0f, left(), 0.5f)
+        compose.onNodeWithTag("screen").assertExists()
+        settle()
+        compose.onNodeWithTag("screen").assertDoesNotExist()
+    }
+
+    @Test
     fun `the popped screen slides out toward the end`() {
         show(PftMotion.navPopEnter, PftMotion.navPopExit, initiallyVisible = true)
         toggle(false)

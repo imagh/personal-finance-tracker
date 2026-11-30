@@ -1,7 +1,9 @@
 package dev.imagh.pft.app.ui.common
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -49,8 +52,10 @@ private val ROW_ICON_SIZE = 24.dp
  * [RowAction]s do. There is no generic list ViewModel or base class on purpose.
  *
  * - **Rows.** Each row is an M3 `ListItem` with an optional leading badge ([RowGlyph]), a title, an
- *   optional supporting line and, when it has [EntityRow.actions], a trailing overflow button that
- *   opens a menu of exactly those actions. An [EntityRow.indent] row is inset by one spacing step.
+ *   optional supporting line, an optional money figure ([EntityRow.trailing], the accounts' balance) and, when
+ *   it has [EntityRow.actions], a trailing overflow button that opens a menu of exactly those actions. The figure
+ *   ends the title's line, and from a font scale of `STACK_FONT_SCALE` (1.5) sits under the supporting line, so a
+ *   large amount never squeezes the title away. An [EntityRow.indent] row is inset by one spacing step.
  *   A row is tappable only when it has an [EntityRow.onClick].
  * - **Archived.** Shown only when there are archived rows, collapsed until the user taps the header
  *   (which says "Expanded" or "Collapsed" to TalkBack). The expanded state survives rotation.
@@ -152,15 +157,57 @@ private fun EntitySection(
 @Composable
 private fun EntityRowContent(entity: EntityRow) {
     val inset = if (entity.indent) PftTheme.spacing.xl else 0.dp
+    // Beside the title the figure takes width the text needs: from STACK_FONT_SCALE it goes under the supporting line.
+    val stacked = LocalDensity.current.fontScale >= STACK_FONT_SCALE
+    val figureBelow = stacked && entity.trailing != null
     ListItem(
-        headlineContent = { Text(entity.title) },
+        headlineContent = { RowHeadline(entity, showFigure = !figureBelow) },
         modifier = Modifier.padding(start = inset),
-        supportingContent = entity.supporting?.let { text -> { Text(text) } },
+        supportingContent =
+            if (entity.supporting != null || figureBelow) {
+                { RowSupporting(entity, figureBelow) }
+            } else {
+                null
+            },
         leadingContent =
             entity.glyph?.let { glyph -> { CategoryGlyph(glyph.source, glyph.label, glyph.colourKey) } },
         trailingContent = if (entity.actions.isEmpty()) null else ({ RowMenu(entity) }),
         colors = GroupedSectionDefaults.listItemColors(),
     )
+}
+
+/**
+ * The title and, when [showFigure], the row's money figure at the end of the same line. The figure is a
+ * [MoneyText], one merged node that speaks the direction and the amount once; the row's own text does not repeat it.
+ * The title takes the rest of the line and wraps, so the figure is never squeezed.
+ */
+@Composable
+private fun RowHeadline(
+    entity: EntityRow,
+    showFigure: Boolean,
+) {
+    val figure = entity.trailing.takeIf { showFigure }
+    if (figure == null) {
+        Text(entity.title)
+    } else {
+        val gap = Arrangement.spacedBy(PftTheme.spacing.sm)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = gap) {
+            Text(entity.title, Modifier.weight(1f))
+            MoneyText(figure.amount, figure.semantic)
+        }
+    }
+}
+
+/** The supporting line and, when [figureBelow], the money figure under it. */
+@Composable
+private fun RowSupporting(
+    entity: EntityRow,
+    figureBelow: Boolean,
+) {
+    Column {
+        entity.supporting?.let { Text(it) }
+        if (figureBelow) entity.trailing?.let { MoneyText(it.amount, it.semantic) }
+    }
 }
 
 /** The overflow button of [entity] and the menu of exactly its actions. */

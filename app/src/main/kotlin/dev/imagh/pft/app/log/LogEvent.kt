@@ -98,6 +98,9 @@ enum class EntityKind {
 
     /** A tag. */
     TAG,
+
+    /** A transaction: an expense, an income or a transfer (slice C). */
+    TRANSACTION,
 }
 
 /**
@@ -119,6 +122,9 @@ enum class EntityAction {
 
     /** Move a category up or down among its siblings. */
     REORDER,
+
+    /** Mark a transaction as confirmed by the user (slice C C5a). */
+    VERIFY,
 }
 
 /**

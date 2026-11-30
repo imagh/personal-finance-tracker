@@ -55,6 +55,19 @@ class LogEventTest {
     }
 
     @Test
+    fun `entity_action_failed renders a transaction verify`() {
+        assertEquals(
+            "entity_action_failed kind=TRANSACTION action=VERIFY",
+            LogEvent.EntityActionFailed(EntityKind.TRANSACTION, EntityAction.VERIFY).line(),
+        )
+    }
+
+    @Test
+    fun `a transaction save failure renders only the kind code`() {
+        assertEquals("entity_save_failed kind=TRANSACTION", LogEvent.EntitySaveFailed(EntityKind.TRANSACTION).line())
+    }
+
+    @Test
     fun `entity events render a tag by its kind code only`() {
         assertEquals("entity_save_failed kind=TAG", LogEvent.EntitySaveFailed(EntityKind.TAG).line())
         assertEquals(

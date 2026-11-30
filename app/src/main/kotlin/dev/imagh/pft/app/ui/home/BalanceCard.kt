@@ -127,8 +127,8 @@ data class BudgetMeter(
 }
 
 /**
- * Everything [BalanceCard] shows, as plain data: no entity and no month logic. Home's data slice
- * builds it from the month's totals.
+ * Everything [BalanceCard] shows, as plain data: no entity and no month logic. Home builds it
+ * from the month's totals.
  *
  * @property title the card's heading ("Household · November"), already composed by the caller.
  * @property expense the month's spend: the hero, and the "Out" figure. A magnitude.
@@ -156,8 +156,8 @@ data class BalanceCardModel(
  * words "Spent this month", "In" and "Out" and, only when
  * [BalanceCardModel.budget] is given, the budget meter (hidden until slice D, D6). It is inset by
  * the screen gutter like `GroupedSection`, and its top edge is the far ghost's, so it needs no
- * extra top spacing. Plain data in, no entity and no ViewModel: the samples and the debug catalogue
- * render it until Home is wired to the month's totals (slice C, C4d).
+ * extra top spacing. Plain data in, no entity and no ViewModel: Home builds the model from this month's totals
+ * (slice C, C4d), and the samples and the debug catalogue render it with fake data.
  *
  * **Contrast (D4).** Every text on the card is solid `onCard`, never alpha-faded; the hierarchy is
  * size and weight. The hero is a [MoneyText] with `onColor = onCard` and `fadeDecimals`, so its

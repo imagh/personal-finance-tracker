@@ -129,4 +129,34 @@ class AccountsScreenTest {
 
         edited shouldBe listOf(AccountId("a1"), AccountId("a2"))
     }
+
+    @Test
+    fun `each row shows its own balance at its end, negative for a card in use, archived ones too`() {
+        show(
+            AccountsUiState(
+                active = listOf(account("a1", "HDFC Savings"), account("a2", "Axis Card")),
+                archived = listOf(account("a3", "Old")),
+                balances =
+                    mapOf(
+                        AccountId("a1") to Paise(1_050_000),
+                        AccountId("a2") to Paise(-250_000),
+                        AccountId("a3") to Paise(5_000),
+                    ),
+                loaded = true,
+            ),
+        )
+
+        compose.onNodeWithContentDescription("Balance, ₹10,500.00").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Negative balance, ₹2,500.00").assertIsDisplayed()
+        compose.onNodeWithText("Archived (1)").performClick()
+        compose.onNodeWithContentDescription("Balance, ₹50.00").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an account whose balance was not read shows no figure`() {
+        show(AccountsUiState(active = listOf(account("a1", "HDFC Savings")), loaded = true))
+
+        compose.onAllNodesWithContentDescription("balance", substring = true, ignoreCase = true).assertCountEquals(0)
+        compose.onAllNodesWithText("₹", substring = true).assertCountEquals(0)
+    }
 }

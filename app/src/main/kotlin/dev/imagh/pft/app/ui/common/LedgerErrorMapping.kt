@@ -33,5 +33,20 @@ fun LedgerError.toFieldError(): FieldError? =
         is LedgerError.InvalidOrder,
         is LedgerError.InvalidIcon,
         is LedgerError.SystemCategoryProtected,
+        // Delete was refused because transactions use it: a list notice, never a field of a form.
+        is LedgerError.InUse,
+        // Transaction rules about the items as a whole, not one typed field: a form-level message.
+        is LedgerError.BreakdownMismatch,
+        is LedgerError.TooManyLines,
+        // Not about anything the user typed: a doubled item id, or a transfer sent to the plain
+        // transaction calls. No field to mark.
+        is LedgerError.DuplicateLine,
+        is LedgerError.IsTransfer,
+        // A transfer's own rules: the same account on both sides, or a category or items on a transfer.
+        // The transfer form (C4b) offers neither a category nor items, so these are form-level, not a field.
+        is LedgerError.SameAccount,
+        is LedgerError.TransferCannotBeItemised,
+        // A filter's range runs backwards: the filter sheet (C5b) stops it before it applies, so no field here.
+        is LedgerError.InvalidRange,
         -> null
     }

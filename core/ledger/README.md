@@ -8,7 +8,8 @@ settings. This is the **foundation** (plan step A3); accounts, categories, tags,
 loans and goals are added to this module by later slices, composed from the building blocks
 below. **Accounts** are the first entity built on them (slice B1b, package `account`), **categories**
 the second (slice B3a, package `category`, with first-run seeding in `setup`) and **tags** the third
-(slice B5a, package `tag`). Pure Kotlin/JVM, no
+(slice B5a, package `tag`). **Transactions** and their lines (items) are the fourth (slices C1a and
+C1b, package `transaction`). Pure Kotlin/JVM, no
 Android imports, no third-party runtime dependency (only `:core:money`).
 
 ## Responsibilities & boundaries
@@ -17,7 +18,8 @@ Android imports, no third-party runtime dependency (only `:core:money`).
   columns); the audit model, diff and the `AuditedWriter`; the `TransactionRunner` contract;
   `LedgerError` and `Validation`; users, devices and first-run setup; audited app settings;
   accounts (`AccountService`); categories (`CategoryService`, the default set and the `icon_key`
-  grammar); tags (`TagService`); first-run setup (`FirstRunService`); and the repository interfaces for all of these.
+  grammar); tags (`TagService`); transactions and their lines (`TransactionService`, `Breakdown`,
+  `TransactionLines`); first-run setup (`FirstRunService`); and the repository interfaces for all of these.
 - **Does not own:** persistence (Room implements the interfaces in `app`, built in A4a; SQLCipher follows in A4b),
   UI, logging, serialisation of audit `changes` (`app` does that with `org.json`), money
   representation (`:core:money`). Budget and recurring logic live in `:core:budget` and
@@ -25,9 +27,9 @@ Android imports, no third-party runtime dependency (only `:core:money`).
 - **Layering:** UI -> ViewModel -> service -> repository -> db. Services contain business rules;
   repositories hold none. The only interfaces here are the swap boundaries `core` and `app` meet
   at: `EntityRepository`, `IdentityRepository`, `AppSettingsRepository`, `AccountRepository`,
-  `CategoryRepository`, `TagRepository`, `AuditLog` and `TransactionRunner` (CLAUDE.md abstraction bar). Everything else is concrete.
-- **Untrusted input:** `Validation`, `IdentityService` and `SettingsService` are the boundary for
-  user-typed text. They trim, bound and type it before anything is stored.
+  `CategoryRepository`, `TagRepository`, `TransactionRepository`, `TransactionLineRepository`, `AuditLog` and `TransactionRunner` (CLAUDE.md abstraction bar). Everything else is concrete.
+- **Untrusted input:** `Validation`, `IdentityService`, `SettingsService`, `TransactionDraft.validated()`
+  and `Breakdown.of` are the boundary for user-typed text and amounts. They trim, bound and type it before anything is stored.
 
 ## Public interface
 
@@ -45,11 +47,13 @@ entity step composes instead of re-implementing:
 | `TransactionRunner` | `tx` | `inTransaction { ... }`: atomic, nestable; Room's `withTransaction` in `app` |
 | `Validation`, `LedgerLimits`, `LedgerError` | `validation` | `requireName`, `requireOptionalName` (blank -> null), `requireAmount` (positive), `requireBalance` (signed, zero allowed, bounded by `MAX_AMOUNT` either way), `requireLive`, `nameKey` (the one "same name ignoring case" comparison, shared by categories and tags); the static limits; the sealed error vocabulary (add new cases here) |
 | `Uuid7`, `NameBasedId`, `UserId`/`DeviceId`/`AuditEntryId`/`AccountId`/`CategoryId`/`TagId`, `EntityId` | `ids` | time-sortable ids, deterministic UUIDv5 ids (`NameBasedId.of("recurring-txn", ruleId, dueDate)`), typed ids (each slice adds its own, implementing `EntityId`) |
-| `IdentityService`, `Identity`, `UserProfile`, `Device`, `IdentityRepository` | `identity` | `initialise` / `initialiseForExistingUser` (first run), `currentIdentity()`, `requireIdentity()`, `users()` |
+| `IdentityService`, `Identity`, `UserProfile`, `Device`, `IdentityRepository` | `identity` | `initialise` / `initialiseForExistingUser` (first run), `currentIdentity()`, `requireIdentity()`, `users()`, `device(id)` (C5a: any device by id, for the history's "on Pixel"; null if unknown) |
 | `SettingsService`, `AppSetting`, `AppSettingsRepository`, `SettingKeys` | `settings` | audited runtime settings: `get(key)`, `set(key, value)` |
 | `AccountService`, `Account`, `AccountType`, `AccountDraft`, `AccountLists`, `AccountRules`, `AccountRepository` | `account` | accounts (PRD L-4): `create(draft)`, `edit(id, draft)`, `archive`/`unarchive`, `delete`/`restore`, `active()`, `all()`, `lists()` (active and archived, each sorted by name ignoring case, then by creation order); `AccountRules.requireMaskedIdentifier(text)` is public so a form can check the last four with core's rule. `AccountRepository` adds `allLive()` to `EntityRepository` |
 | `CategoryService`, `Category`, `CategoryLists`, `CategoryKind`, `CategoryDraft`, `CategoryColour`, `CategoryIcon`, `SystemCategory`, `DefaultCategories`, `DefaultCategory`, `CategoryRepository` | `category` | categories (PRD L-2): `create(parentId, kind, draft)`, `edit(id, draft)` (name, colour, icon only), `reorder(parentId, kind, orderedIds)`, `archive`/`unarchive`, `delete`/`restore`, `pickable(kind)`, `lists(kind)` (for a list screen: `CategoryLists(active, archived)`, B4a), `seedDefaults()`. `CategoryColour` is the 12 permanent palette keys (`fromStored`: unknown becomes slate); `CategoryIcon` is `Symbol(key)` / `Emoji(text)` with `toStored()`, `parse(stored)` and `isValid`, the one home of the `icon_key` grammar (the app's `GlyphSource` delegates to it). `CategoryRepository` adds `allLive()` and `bySystemKey(key)` to `EntityRepository`. `CategoryTree` (sorting, sibling checks, picker order) is internal: plain functions over `allLive()`, unit-tested without a repository |
 | `TagService`, `Tag`, `TagLists`, `TagRepository` | `tag` | tags (PRD L-3): `create(name)`, `edit(id, name)` (rename), `archive`/`unarchive`, `delete`/`restore`, `lists()` (active and archived, each sorted by name ignoring case, then by id), `pickable()` (the active list). `TagRepository` adds `allLive()` to `EntityRepository`. The service takes a `TransactionRunner` for the check-then-write name rule |
+| `TransactionService`, `LedgerTransaction`, `TransactionLine`, `TransactionType`, `Direction`, `TxnState`, `TxnSource`, `TransactionDraft`, `LineDraft`, `Breakdown`, `TransactionWithLines`, `TransactionLines`, `TransferService`, `TransferDraft`, `Transfer`, `TransactionRepository`, `TransactionLineRepository` | `transaction` | transactions (PRD L-1, L-5, L-6, L-9, L-11), slices C1a, C1b and C2: `create(draft)`, `edit(id, draft)`, `delete`/`restore` (the transaction only; its lines stay; a transfer leg acts on **both legs**), `markVerified(id)` (refused on a transfer leg), `get(id): TransactionWithLines?` (live only, lines by position, then id). A transaction holds the payment facts and **one or more lines** hold the classification (category, tags, note). `Breakdown.of(total, drafts)` is the pure check of a split (count, amounts, notes, distinct ids, exact sum). `TransactionLines(writer, lines, categories, tags, ids)` is the line logic the transaction and transfer services share (create, reconcile, the reference checks and the sum re-check): its constructor is public so `app` can wire it, its operations are `internal`. `TransactionLineRepository` adds `liveLinesOf(txnId)` (no order promised), `isCategoryInUse(id)` and `isTagInUse(id)` (a live line of a live transaction uses it); `TransactionRepository` adds `isAccountInUse(id)` (a live transaction is on it) and `legsOfGroup(groupId)` (every transaction of a transfer group, tombstones included, no order promised). `TransferService.create(TransferDraft): Transfer` and `edit(groupId, TransferDraft): Transfer` write a transfer (C2, see Behaviours), and `get(groupId): Transfer?` (C4b) reads a live transfer back with both legs and their lines in one transaction (null if unknown or deleted; fails closed with `IllegalStateException` on a group that is not one OUT and one IN leg, or a leg without exactly one line), which the edit form opens a stored transfer from; delete and restore of a transfer go through `TransactionService`. `AccountService`, `CategoryService` and `TagService` take these repositories to refuse a delete with `LedgerError.InUse(what)`. Create and edit take 1 to 50 lines (itemising, C1b) |
+| `TransactionQueries`, `TransactionFilter`, `LedgerEntry` (`Single`, `Transfer`), `LedgerEntries`, `Totals`, `MonthPage`, `SearchPage`, `TimeWindow`, `AccountBalances` (+ `AccountMovement`), `TransactionSort`, `MonthSpan`, `RecentEntries`, `SearchText`, `RecordNames`, `AuditQueries` | `query`, `audit` | the **read side** of transactions (slice C C3a and C3c, plan D5; no `Flow`, snapshots only). `TransactionQueries` is the persistence boundary (Room in `app`): `month(month, zone, filter = TransactionFilter(), sort = TransactionSort.DEFAULT): MonthPage` (entries in `sort` order, newest payment first by default, plus `Totals(expense, income)`, never capped), `search(filter, zone, sort = TransactionSort.DEFAULT): SearchPage` (at most `LedgerLimits.MAX_SEARCH_RESULTS = 500` entries, `truncated`, the sort applied before the cap), `recent(limit): List<LedgerEntry>`, `entryMonthSpan(zone): MonthSpan?` (C3c), `accountBalances(): Map<AccountId, Paise>` and `accountBalance(id)` (`NotFound("account")` for a deleted or unknown account). `TransactionFilter` (with `createdBy: Set<UserId>`, empty = everyone, and the text filters `text`, `titleText`, `noteText`, C3b) is a validated value (`LedgerError.InvalidRange` for `from` after `to`, `amountMin` above `amountMax`, or a date outside years 1 to 9999; `copy()` is checked too) with the pure helpers `categoryScope(allCategories)`, `matchesLine(line, scope)`, `hasLineFilter` and `window(zone, month?): TimeWindow`. `LedgerEntries.fold` and `Totals.of` are the pure steps `app` calls on the rows it read. `AuditQueries.forTransaction(id)` is the history of one transaction. `RecordNames` (C5a) is the name of an account, category or tag by id **whatever its state** (live, archived or deleted; null only for an id never stored), over the three repositories' `get`: the audit history names what a transaction once pointed at, and the lists (live and archived only) cannot. See *Reads* in Behaviours |
 | `FirstRunService` | `setup` | `initialise(userName, deviceLabel)`: the identity (`IdentityService.initialise`) **and** `CategoryService.seedDefaults()` in one transaction. A plain coordinating class; `IdentityService` stays unaware of categories because the writer needs the identity service (a construction cycle otherwise) |
 
 ### Test fixtures (`java-test-fixtures`, shared by `budget`, `recurring`, ...)
@@ -66,7 +70,8 @@ Consume with `testImplementation(testFixtures(project(":core:ledger")))`. Packag
 | `InMemoryAccountRepository` | `AccountRepository` over `InMemoryEntityRepository` (adds `allLive()`, which returns rows newest first on purpose, so no test depends on an order the contract does not promise); `all()` returns every row, tombstones included, in insertion order |
 | `InMemoryCategoryRepository` | `CategoryRepository` over `InMemoryEntityRepository` (adds `allLive()`, newest first on purpose, and `bySystemKey`) |
 | `InMemoryTagRepository` | `TagRepository` over `InMemoryEntityRepository` (adds `allLive()`, newest first on purpose) |
-| `LedgerTestKit` | the whole graph wired over the fakes: `store`, `clock`, `ids`, `identity`, `settings`, `writer`, `accountRepository`, `accounts` (an `AccountService`), `categoryRepository`, `categories` (a `CategoryService`), `tagRepository`, `tags` (a `TagService`), `firstRun` (a `FirstRunService`), `initialise()` (identity only, no defaults); `writerWith(log)` / `identityServiceWith(log)` inject a failing audit log |
+| `InMemoryTransactionRepository`, `InMemoryTransactionLineRepository` | the transaction stores over `InMemoryEntityRepository`; `liveLinesOf` and `legsOfGroup` return newest first on purpose; the line store joins to the transaction store for the in-use queries, as the SQL does |
+| `LedgerTestKit` | the whole graph wired over the fakes: `store`, `clock`, `ids`, `identity`, `settings`, `writer`, `accountRepository`, `accounts` (an `AccountService`), `categoryRepository`, `categories` (a `CategoryService`), `tagRepository`, `tags` (a `TagService`), `transactionRepository`, `transactionLineRepository`, `transactions` (a `TransactionService`), `transfers` (a `TransferService`), `firstRun` (a `FirstRunService`), `initialise()` (identity only, no defaults); `writerWith(log)` / `identityServiceWith(log)` inject a failing audit log |
 | `TestClock` | a hand-moved `java.time.Clock` |
 | `AuditFieldsCheck`, `shouldHaveCompleteAuditFields()` | Asserts an entity's `auditFields()` is complete (see above); `InMemoryEntityRepository` runs it on every write, with no opt-out |
 | `shouldHaveAudited` / `shouldNotHaveAudited` | Kotest matchers over an audit trail: `kit.store.auditLog.entries.shouldHaveAudited("account", id, AuditAction.CREATE, userId = ...)` |
@@ -128,8 +133,10 @@ writer.create(accounts, AccountId(ids.next())) { Account(it, name) }
   limit). The currency is always INR and is not on the model: the persistence layer writes it and
   refuses anything else. There is no stored balance (INT-6). All checks run before anything is
   written, so a refused call leaves no row and no audit entry. `edit` audits only the changed
-  fields, and an identical edit writes nothing. Archive and delete are idempotent; delete has no
-  "in use" check until transactions exist (slice C).
+  fields, and an identical edit writes nothing. Archive and delete are idempotent. `delete` is refused
+  with `InUse("account")` while a **live transaction** is on the account (archived or not; a transfer
+  leg counts; a deleted transaction does not), and the check and the delete run in one
+  `runner.inTransaction`, so a transaction saved meanwhile cannot slip between them (C1d, D4).
 - **Categories** (`CategoryService`, plan D5-D7, D10). Two levels only, and a sub-category has the
   kind of its parent:
   - *Hierarchy.* A sub-category's parent must exist, be live (`NotFound` / `Deleted` / `Archived`),
@@ -170,8 +177,9 @@ writer.create(accounts, AccountId(ids.next())) { Account(it, name) }
     included, so a caller can swap two neighbours without knowing the tie-break.
   - *Delete and restore.* Delete is a tombstone, refused with `HasChildren` while the category has
     live children (archived ones count; there is no cascade). `restore` of a sub-category whose
-    parent is deleted gives `Deleted("category")`. There is no "in use by a transaction item" check
-    until slice C.
+    parent is deleted gives `Deleted("category")`. Delete is also refused with `InUse("category")`
+    while a **live line of a live transaction** uses the category (C1d, D4); archive it instead. A
+    deleted transaction keeps its lines as they were, so the check joins to the transaction.
   - *System category.* `LOAN_EMI` (`systemKey != null`) can be renamed, recoloured and re-iconed but
     `archive` and `delete` give `SystemCategoryProtected`, nothing written.
   - *Audit.* `auditFields()` uses the column names (`parent_id`, `kind`, `name`, `colour`,
@@ -188,11 +196,193 @@ writer.create(accounts, AccountId(ids.next())) { Account(it, name) }
     deleted. There is no database index behind this (Room cannot declare a partial or `NOCASE`
     unique index), so this rule is the only guard.
   - *Lifecycle.* Archive hides a tag from `pickable()` but keeps it in `lists().archived`; delete is a
-    tombstone, `restore` undoes it, and each call is idempotent and audited. There is no "in use by a
-    transaction item" check until slice C.
+    tombstone, `restore` undoes it, and each call is idempotent and audited. Delete is refused with
+    `InUse("tag")` while a live line of a live transaction carries the tag (C1d, D4); archive it
+    instead, which keeps it on the lines that have it.
   - *Lists.* `lists()` and `pickable()` sort by `nameKey`, then by id, so tags that compare equal (two
     devices' tags after a sync, a restore that raced a create) never swap places with the repository's
     order. `auditFields()` is `name`.
+- **Transactions** (`TransactionService`, slice C D2/D3, IT §3.1 to §3.3).
+  - *The sum invariant* (hardcoded, CLAUDE.md §3.8): every live transaction has at least one live
+    line, and its live lines' amounts add up **exactly** to its amount. `ledger_transaction` holds no
+    category and no tags; they live on `transaction_line`. `TransactionService` and `TransferService` are the only writers of
+    both (through `TransactionLines`), and every create and edit passes `Breakdown.of` before anything is written: 1 to 50 lines
+    (`TooManyLines(50)`), each amount positive and within the limit, notes trimmed and at most 200
+    characters (`NameTooLong(200)`), no line id twice (`DuplicateLine`), and the exact sum with
+    `Paise.plus` (`BreakdownMismatch`, also for an empty list). The transaction's own amount is
+    checked first, so a bad amount is reported as such and not as a mismatch.
+  - *Manual entries* are `MANUAL` and `VERIFIED` (L-6); `direction` follows the type (expense OUT,
+    income IN). Title, description and bank reference are optional: trimmed, blank stored as null,
+    at most 200, 2000 and 64 characters. A `TRANSFER` draft, or an edit of a stored transfer leg, is
+    refused with `IsTransfer` (a transfer is created and edited with `TransferService`), and so is
+    `markVerified` on a leg. `delete` and `restore` of a leg act on both legs (see *Transfers* below).
+  - *References are checked only where they change* (IT §3.3 rule 3): the account and a line's
+    category must be live when set or changed, an added tag must be live; what a transaction keeps
+    may have been archived since, so editing an old transaction's title never fails. The category's
+    kind must match the type **always** (`KindMismatch`), so expense ↔ income works only with a
+    matching category. A refused call writes no row and no audit entry (the transaction and its lines are
+    written in one `runner.inTransaction`).
+  - *Several lines, reconciled (C1b; IT §3.3 rules 4 to 8).* `create` and `edit` take 1 to 50 lines
+    (`TransactionLines`). On **create** every line is new (a draft line must name no id,
+    `NotFound("transaction_line")`) and gets the id `NameBasedId.of("transaction-line", txnId,
+    position)` for position 1..n, so the same transaction derives the same lines on every device.
+    On **edit** the drafts are matched to the live lines **by id**: a draft with the id of a live line
+    of this transaction updates it (a change-free one writes nothing), a draft with no id adds a line
+    (a random time-ordered `Uuid7`), and a live line no draft names is tombstoned (audited DELETE; its
+    row stays, so its id can never be used again). **Positions are renumbered 1..n in draft order**,
+    so a reordering changes only the `position` fields. A draft id that is another transaction's
+    line, a tombstoned line or unknown is `NotFound("transaction_line")`: a line can never be
+    re-parented or brought back through a draft. References are checked as above on every line: the
+    kind always, liveness only for a new line, a changed category or an added tag. Itemising changes
+    lines only: the payment facts of an auto-captured transaction (`amount`, `account_id`,
+    `occurred_at`, `bank_ref`, `source_message_id`, `source`, `state`) are untouched and no
+    `ledger_transaction` entry is written. Changing the amount needs lines that add up to the new
+    amount in the same edit (`BreakdownMismatch` otherwise).
+  - *Defence in depth.* Before `create` or `edit` returns, `TransactionLines` reads the live lines
+    back; if they do not add up to the amount it throws `IllegalStateException` (fixed text, no
+    amounts), which rolls back the whole `runner.inTransaction`: the transaction, its lines and the
+    audit entries. `Breakdown` has already checked the drafts, so this only fires on a bug in the
+    reconciliation or a store that misbehaves; since the sum must match exactly, tests inject a store that
+    drops an insert and one that stores an extra line.
+  - *Edit* audits only the changed fields of each row and keeps the state, source and message facts;
+    a no-op edit writes nothing. *Delete and restore* act on the transaction row only: its lines stay,
+    hidden with it, so restore brings back exactly the lines it had. Because the in-use check counts
+    live transactions only, a deleted one may point at something deleted since, so `restore` first
+    checks that its account, and the category and tags of its **live** lines, are not deleted
+    (`Deleted("account" | "category" | "tag")`, nothing written; archived ones are fine, like a
+    sub-category restored under a deleted parent). `get` reads the transaction and
+    its lines in one `runner.inTransaction`. `markVerified` audits
+    `state: UNVERIFIED -> VERIFIED`; on a verified one it is a no-op.
+  - *Transfers* (C2; IT §3.3 rule 2, PRD L-5). `TransferService` writes money moved between two of the
+    user's accounts as **two linked transactions**: an OUT leg on the source and an IN leg on the target,
+    both `type = TRANSFER`, sharing a `transfer_group_id` (a `Uuid7`), with the same amount, time, title
+    and description, `MANUAL` and `VERIFIED`. A card bill payment is a transfer from a bank account to a
+    credit card. Each leg has **exactly one line**, uncategorised, carrying the whole amount and the
+    transfer's tags (the same on both); a category, or other than one line, is
+    `TransferCannotBeItemised` (the rule is in `TransactionLines`, so it holds on create and reconcile).
+    The same account on both sides is `SameAccount`; the amount, texts, accounts and tags are checked as
+    for any transaction. *Create* gives four CREATE entries (two transactions, two lines). *Edit*
+    (`edit(groupId, draft)`) updates both legs and both lines (same line ids, same group, same
+    directions), keeps the line-sum invariant on each, audits only what changed, and refuses a deleted
+    transfer with `Deleted` as an edit of a deleted transaction does; a group that is not exactly one OUT
+    and one IN leg, or a leg without exactly one live line, fails closed with `IllegalStateException`.
+    **Every write of a pair is one transaction**: both legs, both lines and every audit entry, or nothing.
+    `TransactionService.delete` and `restore` find the other leg by `transfer_group_id` and act on both in
+    one `runner.inTransaction` (a DELETE or RESTORE entry for each leg; lines stay); a restore runs the
+    in-use checks for both legs, so a deleted account on either side refuses the whole restore. A
+    transfer leg with no group id is refused with `IsTransfer` (its other leg cannot be found; fail
+    closed). `TransactionService.edit` and `markVerified` on a leg stay `IsTransfer`; verifying a transfer
+    is revisited with the M1b captures (a manual transfer is verified when made). Totals (never) and
+    balances (always) treat a transfer as the *Reads* entry below says.
+  - *Reads* (C3a; plan D5; decisions recorded by the owner on 2026-11-26). `TransactionQueries` reads
+    **live rows only**: a tombstoned transaction or line is excluded everywhere (entries, lines, totals,
+    balances, category and tag matching). The one exception is `AuditQueries.forTransaction`, which
+    includes the entries of removed lines.
+    1. *Filter semantics.* Values inside one dimension are **OR** (any of these accounts, any of these
+       tags); dimensions are **AND**. Account, amount (inclusive, on the transaction's own amount), state,
+       type and date are **transaction-level**. Category and tag are **line-level**: a transaction matches
+       when **one live line** satisfies the category filter *and* the tag filter together (the same line;
+       a category on one line and the tag on another does not match). A parent category stands for itself
+       and its children (`categoryScope`, one step, archived children included).
+    2. *Lines.* `LedgerEntry.Single.lines` holds **all live lines** of the transaction, by position then
+       id, not only the matching ones; only `Totals` use the matching lines.
+    3. *Order and the cap.* By default newest `occurred_at` first (C3c adds a sort, item 9), then the transfer group id (the id for any other
+       row), then the id, so the order is total and the two legs of a transfer, which share one
+       `occurred_at`, stay adjacent. The cap applies to **entries after folding** and never cuts a pair:
+       the query fetches `SearchPage.FETCH_ROWS = 2 * (MAX_SEARCH_RESULTS + 1)` rows, so the first
+       `MAX_SEARCH_RESULTS + 1` entries are whole (an entry is at most two rows), folds them, and returns the
+       first `MAX_SEARCH_RESULTS` (`SearchPage.capped`, pure core); the pair adjacency this relies on holds
+       because both legs share one `occurred_at` (`TransferService` writes them from one draft) and the order
+       then keeps the group together; `truncated` is true only
+       when more entries existed (exactly 500 is not truncated; a pair as the 500th entry is one entry
+       though two rows). A month has no cap.
+    4. *Balances.* Opening balance + sum of IN - sum of OUT over live **transaction amounts** (never
+       lines, so itemising changes nothing), for every live account (archived included). Transfer legs
+       count, since they move money between accounts. A credit card goes negative with spend. The rule is
+       the pure `AccountBalances.of(accounts, movements)` over `AccountMovement(accountId, direction, total)`
+       (so `app` only fetches the sums): a direction that is neither IN nor OUT is an
+       `IllegalStateException` (fail closed, column named, never the value), and a sum that does not fit a
+       `Long` is an `ArithmeticException` (exact arithmetic, no wrap).
+    5. *Totals* (`Totals.of`): without a category or tag filter, each transaction counts its whole amount
+       by type; with one, only its matching lines count (a Rs 2,000 transaction with Rs 1,200 of
+       Groceries adds Rs 1,200 under a Groceries filter, and appears once). **Transfers are never in
+       totals** (PRD L-5), even when an account filter shows one leg alone as a `Single`.
+    6. *The window* (`TransactionFilter.window`) is half open, `[start of the month in the zone, start of
+       the next month in the zone)` as epoch milliseconds, computed here in core; `from` is the start of
+       its day and `to` includes its whole day, intersected with the month. Core takes a `ZoneId` and
+       never reads the system zone: `AppServices.zone` (default `ZoneId.systemDefault()`) supplies it and
+       tests pin `Asia/Kolkata`. `AppServices.zone` is captured **once per process** (a device zone change
+       while the app runs is not seen); C4a decides whether the Home screen reads it per call. A month
+       with an extreme year (not one a stepper produces) throws `ArithmeticException` from `window`; it is
+       not clamped. A filter's own dates are bounded to years 1 to 9999.
+    7. *Folding* (`LedgerEntries.fold`): with no account filter the two legs sharing a transfer group (one
+       OUT, one IN) become one `Transfer(outgoing, incoming)` at the place of the first leg; with an
+       account filter every leg is a `Single` (the leg on that account), including when the filter
+       names both accounts. A lone leg, a leg with no group id or a damaged group (three legs, two in
+       one direction, or a row that carries a group id but is not of type `TRANSFER`) stays `Single`:
+       **nothing is dropped**.
+    8. *Errors.* An invalid filter is `LedgerError.InvalidRange`; there is no other filter error.
+    9. *Sort, person filter, `recent` and the month span* (C3c; plan amendment 2026-11-25, item 5; owner
+       decisions of 2026-11-27).
+       - **`TransactionSort(key, descending)`**, default `OCCURRED` descending (`TransactionSort.DEFAULT`),
+         keys `OCCURRED`, `CREATED`, `UPDATED`, `AMOUNT`, `TITLE`. `month` and `search` take it (default
+         argument, so existing callers are unchanged). **Every order ends with the same tie-breaks,
+         ascending in both directions**: the transfer group id (the id for any other row), then the id, so
+         the order is total. `AMOUNT` is the transaction's own `amount` (an itemised transaction by its
+         total, a transfer by its amount, never by a line). `TITLE` ignores **ASCII** case (SQLite
+         `NOCASE`; other letters compare by code point, so an accented capital sorts apart from its
+         lower-case form) and puts entries **without a title last in both directions**. `search` applies
+         the sort **before** the cap, so the kept entries are the first in that order.
+       - **A transfer's legs stay adjacent under every key.** The two legs share `occurred_at`, `amount` and
+         `title` (one draft), but `created_at` and `updated_at` come from two clock reads and can differ,
+         (an edit of one side moves one leg's `updated_at` only, so they can differ by days), so for
+         `CREATED` and `UPDATED` a transfer is ranked by **one value for both legs, the same in both
+         directions**: `CREATED` by the pair's first write (the group's `MIN`), `UPDATED` by its last change
+         (the group's `MAX`). Without that, other rows could sit between the legs at the search's fetch edge
+         and cut the pair, and a `MAX` for one direction with a `MIN` for the other would make ascending
+         something other than descending reversed. With an account filter (no fold), a lone leg shown as a
+         `Single` ranks by its **pair's** value too, not by its own `created_at` or `updated_at`.
+       - **Deviation from the plan.** The plan said `ORDER BY CASE :sortKey ...` on a bound key. The data
+         layer instead maps the enum to a **constant `ORDER BY` fragment through an exhaustive `when`** over
+         key and direction: no value from the caller is ever in the SQL text, only compile-time strings
+         chosen by an enum, and a `CASE` could not flip the direction and would mix text and integer keys.
+       - **`createdBy`** is `Set<UserId>`; empty means everyone, several are OR. It is a transaction-level
+         filter over `created_by_user_id`, ANDed with the others, and it narrows `month`, `search` and the
+         totals alike.
+       - **Text search (C3b, `SearchText`)** is three optional text filters on `TransactionFilter`: `text`
+         (title and description together, or one live line's note), `titleText` (the title only) and
+         `noteText` (the description, or one live line's note). `null` is no filter. **Every word typed must
+         match (AND, any order, each as a prefix, case and accent ignored), and each word may match anywhere in
+         the filter's scope**: for `text`, in the title or description or in any live line's note, so "swiggy
+         biryani" finds a transaction titled Swiggy whose item note says biryani; for `titleText`, in the title
+         only; for `noteText`, in the description or in any live line's note. The text filters and every other
+         dimension are ANDed, and `month`, `search` and the totals all follow them. A text that is not null but
+         holds no word (blank, punctuation, hostile characters) **matches nothing, never everything**
+         (`SearchText.toMatchTerms` returns an empty list and the query adds an always-false condition); the screen
+         passes `null` for an empty box. Over `LedgerLimits.MAX_SEARCH_TEXT_LENGTH = 256` characters the filter
+         refuses with `LedgerError.NameTooLong` (no text in the message). `SearchText.toMatchTerms(raw)` keeps
+         letters, digits and combining marks in a word, caps the words at 8 and their length at 32 code points,
+         and returns one `"word*"` term per word, each bound as its own `MATCH` parameter; it is the only way
+         typed text reaches an FTS4 `MATCH`. Keeping a Devanagari word whole in the *index* is the tokenizer's
+         job, not the sanitiser's: `unicode61` treats combining marks as separators, so only the **Devanagari**
+         marks are declared token characters on both full-text tables (so "कुरान" does not match
+         "किराना"). Other Indic scripts would need the same treatment plus a drop, recreate and `rebuild`
+         migration. An emoji- or punctuation-only search has no word and finds nothing, and a note match
+         counts the whole transaction amount in the totals (the match is per transaction). A transfer's two legs share title and description
+         and have no notes, so both match together and the folded entry is never cut.
+       - **`recent(limit)`** is the newest `limit` live entries by payment date across all months, ties in
+         the fixed order, transfers folded. `limit` counts entries after folding; the query fetches
+         `RecentEntries.fetchRows(limit) = 2 * limit` rows so a pair is never cut. A `limit` below 1 or
+         above `MAX_SEARCH_RESULTS` is `LedgerError.InvalidRange` (fail closed, before any read).
+       - **`entryMonthSpan(zone): MonthSpan?`** is the first and last month, read in `zone`, of the live
+         transactions' `occurred_at` (`MonthSpan.ofInstants`); null with no live rows. The strip rule
+         `min(first, now)..max(last, now)` is pure core, `MonthSpan.strip(span, now)` (just `now` when the
+         span is null), so the UI never computes it.
+  - *Audit keys.* `ledger_transaction`: `type`, `direction`, `amount`, `occurred_at`, `account_id`,
+    `title`, `description`, `state`, `source`, `bank_ref`, `source_message_id`, `account_fragment`,
+    `transfer_group_id` (no `recurring_rule_id`: E3 adds it, Q8). `transaction_line`:
+    `transaction_id`, `position`, `amount`, `category_id`, `note`, `tag_ids` (the ids sorted by their
+    text and joined with `,`; null when there are none).
 - **Default categories** (`DefaultCategories.LIST`, `CategoryService.seedDefaults()`): the 31
   starter categories of plan §4 (27 expense, with sub-categories, including the Loan EMI system
   category, and 4 income). They are only a starting set: users create their own through `create`.
@@ -240,6 +430,11 @@ column the persistence layer owns.
 
 `tag` (schema v4, persisted by `app` in slice B5a; the model is defined here): `name`.
 
+`ledger_transaction` and `transaction_line` (the models are defined here since C1a; `app` persists
+them since C1c, schema v5): the audit keys above are their columns, except that a line's `tag_ids` is
+not a column but the rows of the `transaction_line_tag` join table (a non-entity table; the audit check's
+`keysStoredIn`, `docs/architecture/data-model.md`).
+
 Entity tables added by later slices share the `EntityMeta` columns (`id`, `created_at`,
 `updated_at`, `created_by_user_id`, `created_on_device_id`, `deleted_at`, plus archive state).
 
@@ -250,8 +445,12 @@ Per CLAUDE.md §3.5, chosen by how the value varies:
 - **Static limits -> typed code, `LedgerLimits`** (not user-tunable): `MAX_NAME_LENGTH = 100`
   (accounts, categories, tags, user and device names), `MAX_TITLE_LENGTH = 200`,
   `MAX_DESCRIPTION_LENGTH = 2000`, `MAX_AMOUNT = Paise.MAX_AMOUNT` (Rs 1e11),
+  `MAX_LINES_PER_TRANSACTION = 50` (items are per purpose, not per product), `MAX_LINE_NOTE_LENGTH = 200`,
+  `MAX_BANK_REF_LENGTH = 64`, `MAX_SEARCH_RESULTS = 500` (the search cap, entries after folding),
+  `MAX_SEARCH_TEXT_LENGTH = 256` (one text filter's raw length),
   `MAX_SETTING_KEY_LENGTH = 64`, `MAX_SETTING_VALUE_LENGTH = 256`. The hardcoded invariants
-  (integer paise, audit on every write, soft delete) cannot be switched off.
+  (integer paise, audit on every write, soft delete, the transaction sum invariant) cannot be switched
+  off.
 - **Runtime-varying values -> the database (`app_setting`), via `SettingsService`**, every change
   audited: for example the budget alert threshold, upcoming-lookahead days and auto-lock timeout.
   Keys are lower-case identifiers (`[a-z][a-z0-9_]*`); `current_device_id` is reserved for
@@ -259,14 +458,16 @@ Per CLAUDE.md §3.5, chosen by how the value varies:
   **Values are written, in clear text, into the audit trail** (old and new). Use `SettingsService`
   only for non-sensitive tuning values. A future sensitive setting (a PIN, a token, anything
   secret) must not go through it; give it its own store with its own handling.
-- Environment config: none.
+- Environment config: none in core. The time zone months are read in comes from the app's environment
+  (`AppServices.zone`, default `ZoneId.systemDefault()`, read once per process) and is passed to
+  `TransactionQueries` per call.
 
 ## Dependencies
 
 - `:core:money` (`api`: `Paise` is part of the validation API).
 - JDK only at runtime (`java.time`, `java.security`); Kotlin stdlib. No coroutines library: the
-  `suspend` contracts need only the language feature; `kotlinx-coroutines` arrives with the first
-  `Flow`-returning query (slice C).
+  `suspend` contracts need only the language feature. Slice C keeps it so (no `Flow` in core,
+  slice C Q1); revisit when background inserts exist (E4 or M1b).
 - Tests: JUnit 5 and Kotest (runner, assertions, property) from the `pft.kotlin-core` convention
   plugin; fixtures add `kotest-assertions-core` as an `api` dependency for the matchers.
 - Depended on by: `:app` (and later `:core:budget`, `:core:recurring`).
@@ -286,6 +487,12 @@ Tests (Kotest on JUnit 5, `core/ledger/src/test/kotlin/dev/imagh/pft/ledger/`): 
 (archive, delete, restore), `category/CategoryOrderTest` (reorder, `pickable`), `category/CategoryListsTest` (`lists`, `siblingsOf`),
 `category/DefaultCategoriesTest` (the exact default table, ids, SYSTEM source, no re-seeding),
 `tag/TagServiceTest` (create, rename, the name rule), `tag/TagLifecycleTest` (archive, delete, restore, the lists and `pickable`),
+`transaction/LedgerTransactionTest` and `TransactionLineTest` (audit keys, `tag_ids`), `transaction/BreakdownTest`
+(every split rule, plus partition property tests), `transaction/TransactionServiceTest` (create: pinned line id,
+validation, references), `transaction/TransactionEditTest` (exact audit diffs, no-op, type change, rule 3),
+`transaction/TransactionItemisationTest` (several lines, reconciliation by id, foreign and tombstoned ids, positions, auto-captured facts, the fail-closed sum re-check over a faulty store),
+`transaction/TransactionLifecycleTest` (delete, restore, `markVerified`, `get` order), `transaction/TransactionRestoreReferencesTest` (restore refused after a reference was deleted),
+`account/AccountInUseTest`, `category/CategoryInUseTest`, `tag/TagInUseTest` (the in-use refusals), `validation/TransactionErrorsTest`,
 `setup/FirstRunServiceTest` (identity plus defaults, all-or-nothing), `IdentityServiceTest`, `SettingsServiceTest`, `AuditedWriterTest` (including
 rollback of the write and its audit entry), and `fakes/` tests that pin the fake runner's
 rollback semantics and the matcher. Services are tested against the in-memory fakes; the same

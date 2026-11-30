@@ -13,7 +13,8 @@ import dev.imagh.pft.app.security.DbKeyUnavailable.Reason
 import dev.imagh.pft.app.testing.RoomTestKit
 import dev.imagh.pft.app.testing.TestDatabase
 import dev.imagh.pft.app.testing.awaitMain
-import dev.imagh.pft.app.ui.nav.HOME_PLACEHOLDER
+import dev.imagh.pft.app.testing.closeWhenIdle
+import dev.imagh.pft.app.ui.nav.HOME_MARKER
 import dev.imagh.pft.app.ui.nav.awaitHomeLoaded
 import dev.imagh.pft.app.ui.nav.tabCount
 import dev.imagh.pft.app.ui.theme.PftTheme
@@ -47,7 +48,7 @@ class PftRootTest {
     private val database: PftDatabase = TestDatabase.create()
 
     @After
-    fun closeDatabase() = database.close()
+    fun closeDatabase() = database.closeWhenIdle()
 
     private fun show(container: AppContainer) =
         compose.setContent {
@@ -84,8 +85,8 @@ class PftRootTest {
         show(AppContainer({ DatabaseStartup.Ready(database) }))
         compose.awaitHomeLoaded()
 
-        compose.onNodeWithText(HOME_PLACEHOLDER).assertIsDisplayed()
-        compose.tabCount() shouldBe 3
+        compose.onNodeWithText(HOME_MARKER).assertIsDisplayed()
+        compose.tabCount() shouldBe 4
         compose.onAllNodesWithText("Welcome").fetchSemanticsNodes().size shouldBe 0
         compose.onAllNodesWithText("Your data can't be opened").fetchSemanticsNodes().size shouldBe 0
     }

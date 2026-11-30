@@ -21,6 +21,7 @@ import dev.imagh.pft.app.di.AppServices
 import dev.imagh.pft.app.testing.RoomTestKit
 import dev.imagh.pft.app.testing.TestDatabase
 import dev.imagh.pft.app.testing.awaitMain
+import dev.imagh.pft.app.testing.closeWhenIdle
 import dev.imagh.pft.app.ui.HostedComposeRule
 import dev.imagh.pft.app.ui.PftRoot
 import dev.imagh.pft.app.ui.theme.PftTheme
@@ -37,7 +38,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * The tab bar and the nested graphs end to end (Cobalt plan D8, acceptance 5): real in-memory Room,
- * through [PftRoot] and [PftNavHost]. The bar shows on the three tab roots and nowhere else; Back on a
+ * through [PftRoot] and [PftNavHost]. The bar shows on the four tab roots and nowhere else; Back on a
  * tab root goes to Home and Back on Home leaves the app; each tab keeps its own stack across tab
  * switches. The bar is hidden on every screen where a tab switch could strand a stack, so the cases that
  * need a switch from inside a stack (form restore, pop to root) drive [selectTab] on the host's own
@@ -56,7 +57,7 @@ class TabNavigationFlowTest {
     private var controller: NavHostController? = null
 
     @After
-    fun closeDatabase() = database.close()
+    fun closeDatabase() = database.closeWhenIdle()
 
     /** The whole app over the database, through [PftRoot], waiting for [ready] to be on screen. */
     private fun showApp(ready: String) {
@@ -66,7 +67,7 @@ class TabNavigationFlowTest {
                 PftRoot(AppContainer({ DatabaseStartup.Ready(database) }))
             }
         }
-        if (ready == HOME_PLACEHOLDER) compose.awaitHomeLoaded() else awaitText(ready)
+        if (ready == HOME_MARKER) compose.awaitHomeLoaded() else awaitText(ready)
     }
 
     /** The navigation host alone, with a controller the test can see, on an already initialised database. */
@@ -119,21 +120,26 @@ class TabNavigationFlowTest {
     // --- The bar: where it shows
 
     @Test
-    fun `the bar shows on Home, Accounts and More, each time with that tab selected`() {
+    fun `the bar shows on Home, Transactions, Accounts and More, each time with that tab selected`() {
         initialised()
-        showApp(HOME_PLACEHOLDER)
+        showApp(HOME_MARKER)
 
-        compose.tabCount() shouldBe 3
+        compose.tabCount() shouldBe 4
         compose.selectedTabs() shouldBe listOf("Home")
+
+        compose.tab("Transactions").performClick()
+        awaitText("No transactions this month")
+        compose.tabCount() shouldBe 4
+        compose.selectedTabs() shouldBe listOf("Transactions")
 
         compose.tab("Accounts").performClick()
         awaitText("No accounts yet")
-        compose.tabCount() shouldBe 3
+        compose.tabCount() shouldBe 4
         compose.selectedTabs() shouldBe listOf("Accounts")
 
         compose.openMore()
         awaitText("Categories")
-        compose.tabCount() shouldBe 3
+        compose.tabCount() shouldBe 4
         compose.selectedTabs() shouldBe listOf("More")
 
         compose.tab("Home").performClick()
@@ -144,7 +150,7 @@ class TabNavigationFlowTest {
     @Test
     fun `the bar is hidden on the account form and comes back when the form closes`() {
         initialised()
-        showApp(HOME_PLACEHOLDER)
+        showApp(HOME_MARKER)
         compose.tab("Accounts").performClick()
         awaitText("No accounts yet")
 
@@ -154,13 +160,13 @@ class TabNavigationFlowTest {
 
         systemBack()
         awaitText("No accounts yet")
-        compose.tabCount() shouldBe 3
+        compose.tabCount() shouldBe 4
     }
 
     @Test
     fun `the bar is hidden on the lists under More, which keep their Back button`() {
         initialised()
-        showApp(HOME_PLACEHOLDER)
+        showApp(HOME_MARKER)
         compose.openMore()
         awaitText("Tags")
 
@@ -181,7 +187,7 @@ class TabNavigationFlowTest {
         compose.onNodeWithText("Continue").performClick()
         compose.awaitHomeLoaded()
 
-        compose.tabCount() shouldBe 3
+        compose.tabCount() shouldBe 4
         compose.selectedTabs() shouldBe listOf("Home")
     }
 
@@ -190,7 +196,7 @@ class TabNavigationFlowTest {
     @Test
     fun `Back on More goes to Home, and Back on Home finishes the activity`() {
         initialised()
-        showApp(HOME_PLACEHOLDER)
+        showApp(HOME_MARKER)
         compose.openMore()
         awaitText("Categories")
 
@@ -206,7 +212,7 @@ class TabNavigationFlowTest {
     @Test
     fun `going Home by its tab leaves nothing under Home, so Back then finishes the activity`() {
         initialised()
-        showApp(HOME_PLACEHOLDER)
+        showApp(HOME_MARKER)
         compose.tab("Accounts").performClick()
         awaitText("No accounts yet")
         compose.openMore()
@@ -222,7 +228,7 @@ class TabNavigationFlowTest {
     @Test
     fun `from Accounts the More tab and then Back goes to Home, not back to Accounts`() {
         initialised()
-        showApp(HOME_PLACEHOLDER)
+        showApp(HOME_MARKER)
         compose.tab("Accounts").performClick()
         awaitText("No accounts yet")
         compose.openMore()
@@ -251,7 +257,7 @@ class TabNavigationFlowTest {
 
         compose.awaitMoreLoaded()
         awaitText("Categories")
-        compose.tabCount() shouldBe 3
+        compose.tabCount() shouldBe 4
         compose.onAllNodesWithText("New account").fetchSemanticsNodes().size shouldBe 0
 
         selectTab(Tab.ACCOUNTS)
@@ -294,7 +300,7 @@ class TabNavigationFlowTest {
 
         awaitGone("New account")
         currentRoute() shouldBe Routes.ACCOUNTS
-        compose.tabCount() shouldBe 3
+        compose.tabCount() shouldBe 4
         compose.selectedTabs() shouldBe listOf("Accounts")
     }
 

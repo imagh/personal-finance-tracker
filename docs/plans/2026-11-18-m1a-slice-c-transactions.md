@@ -415,7 +415,7 @@ IT §4 is binding, renumbered (v5/v6), with D2's changes:
     - `delete` tombstones the transaction only and `restore` brings back the same lines;
     - `markVerified` on an UNVERIFIED row (seeded through the fake) is audited, and on a VERIFIED one is a no-op.
 - **Green:**
-  - in `core/ledger/.../transaction/`: `LedgerTransaction`, `TransactionLine`, `TransactionType`, `Direction`, `TxnState`, `TxnSource`, `Breakdown`, `TransactionDraft` (+ `validated()`), `LineDraft`, `TransactionWithLines`, `TransactionRepository`, `TransactionLineRepository` (`liveLinesOf`, `allLineIdsOf`), `TransactionService`;
+  - in `core/ledger/.../transaction/`: `LedgerTransaction`, `TransactionLine`, `TransactionType`, `Direction`, `TxnState`, `TxnSource`, `Breakdown`, `TransactionDraft` (+ `validated()`), `LineDraft`, `TransactionWithLines`, `TransactionRepository`, `TransactionLineRepository` (`liveLinesOf`; `allLineIdsOf` deferred to its first caller, C1b learnings), `TransactionService`;
   - `TransactionId` and `TransactionLineId` in `ids/Ids.kt`;
   - `LedgerError`: `BreakdownMismatch`, `TooManyLines(max)`, `DuplicateLine`, `IsTransfer`;
   - `LedgerLimits`: `MAX_LINES_PER_TRANSACTION`, `MAX_LINE_NOTE_LENGTH`, `MAX_BANK_REF_LENGTH`;
@@ -505,7 +505,8 @@ IT §4 is binding, renumbered (v5/v6), with D2's changes:
 - **Green:**
   - `ledger/query/{TransactionFilter, TransactionQueries, MonthPage, SearchPage, LedgerEntry, Totals}`;
   - `ledger/audit/AuditQueries`;
-  - fakes;
+  - ~~fakes~~ **deferred to C4a** (decided in C3a: nothing in C3a consumes them, and a fake of the filter logic would be an unverified duplicate; C4a's ViewModel tests are the first consumer);
+  - (added in C3a review) `ledger/query/{AccountBalances, TimeWindow}` and `SearchPage.capped` / `SearchPage.FETCH_ROWS`: the balance and cap rules are pure core functions, and `RoomTransactionQueries` only fetches;
   - `app/.../data/transaction/TransactionQueryDao` plus `RoomTransactionQueries`, and `RoomAuditQueries` on `AuditDao`;
   - `AppServices(zone = ZoneId.systemDefault())`.
 - **Refactor:** README (reads); `code-structure.md` (`ledger/query/`).
@@ -581,6 +582,8 @@ Builds on CR's `TransactionRow`, `DayGroup`, `PftTabBar` and money rules (after 
   - the `transactions_tab` graph and its `Tabs` entry at position 2;
   - the `swap_horiz` symbol through `tools/material-symbols` if `PftSymbol.TRANSFER` is not it;
   - the "C4 NavigationBar" KDoc lines reworded (§2.1).
+  - fakes for `TransactionQueries` and `AuditQueries` (deferred from C3a), reusing the core `AccountBalances`, `SearchPage.capped` and `LedgerEntries.fold` functions;
+  - **the zone decision:** `AppServices.zone` is read **once per process** (`ZoneId.systemDefault()` at construction). C4a decides whether `HomeViewModel` should read the system zone per call instead (a device zone change while the app runs); core takes a `ZoneId` per call, so either works. Note too that `month` with an extreme year throws `ArithmeticException` (not clamped); the stepper never produces one.
 - **Refactor:** `app/README.md` (`ui/transactions`); `code-structure.md`; `docs/features/transactions.md` created with "The Transactions tab". Measure the release APK.
 - **Tier:** T2. First read UI on the shared row; money totals displayed.
 
@@ -611,6 +614,13 @@ Builds on CR's `TransactionRow`, `DayGroup`, `PftTabBar` and money rules (after 
   - strings.
 - **Refactor:** `docs/features/transactions.md`, created (add, edit, transfer, what is fixed); `app/README.md`.
 - **Tier:** T2. Untrusted input on a form, and a new shared block.
+- **As built (C4b, 2026-11-28).** Deviations from the text above:
+  - `TransferService.get(groupId)` is new in core (read-only), so the form can open a transfer from either leg (D12 keeps `legsOfGroup` out of the UI).
+  - The route has `id` and `type` only; `split` arrives with C4c.
+  - The form titles are "New entry", "Edit entry" and "Edit transfer" ("New transaction" truncated at 393dp).
+  - An itemised transaction (more than one item) opens as "no longer exists" until C4c.
+  - A picked category cannot be cleared except by switching type (`CategoryPicker` has no "none").
+  - The Transactions tab reads once at start: `TransactionsViewModel.onResume()` skips the first resume (it fixed a `UncaughtExceptionsBeforeTest` flake).
 
 ### Step C4d — Home dashboard and account balances (new 2026-11-25). Uses D5, D7; CR D6, D9, K6, K8
 Lands after C4b so the quick actions open a real form; before C4c (independent of it).
@@ -626,6 +636,14 @@ Lands after C4b so the quick actions open a real form; before C4c (independent o
 - **Green:** `ui/home/{HomeScreen, HomeViewModel}` composing CR's `GreetingHeader`, `BalanceCard`, `QuickActionRow` and `DayGroup`/`TransactionRow`; `EntityRow.trailing: RowAmount?`; `HomeUiState` with totals and recent entries.
 - **Refactor:** `app/README.md` (`ui/home`, `EntityRow.trailing`); `docs/features/transactions.md` "Home"; `docs/features/accounts.md` (balances).
 - **Tier:** T2. Money on the tinted card and a derived balance shown to the user.
+- **As built (C4d, 2026-11-28).** Deviations from the text above:
+  - The greeting is in `HomeUiState` (read with the clock on every read), so `HomeScreen` has no `clock` parameter.
+  - "See all" drops the Transactions tab's saved stack before selecting it (`showThisMonthOnTransactions`), so it shows this month even if the tab was left on another.
+  - Home shows the fixed "That transaction no longer exists" snackbar (an itemised recent entry cannot be opened until C4c).
+  - `HomeViewModel` reads in one `TransactionRunner.inTransaction` and takes `names: suspend () -> NameLookups`.
+  - `EntityRow.trailing` ends the title's line and moves under the supporting line from font scale 1.5.
+  - No existing golden changed; four new ones (`home-dashboard-*`, `accounts-balances-*`).
+  - The flow-test classes close the database with `closeWhenIdle()` (see the learnings entry).
 
 ### Step C4c — Items editor. Uses D9; IT C4b
 - **Red:** IT C4b's `TransactionItemsFlowTest`, `ItemsEditorStateTest` and golden, unchanged, on the C4b form. Accessibility:
@@ -635,6 +653,12 @@ Lands after C4b so the quick actions open a real form; before C4c (independent o
 - **Green:** `ui/transactions/ItemsSection.kt` and the items state in `TransactionEditViewModel`.
 - **Refactor:** the "Items" section of `docs/features/transactions.md`.
 - **Tier:** T2. Tricky state and accessibility.
+- **As built (C4c, 2026-11-28).** Deviations from the text above:
+  - The items state is a pure reducer (`afterItems`, `ItemsEditorState.kt`) behind one `onItemsChange` in the ViewModel, because the ViewModel already had ten functions (detekt's limit).
+  - "Split into items" shows only when `TransactionEditActions.onItems` is wired, so the C4b goldens are unchanged.
+  - The route gained `split` (exactly `true`); `EditStore.read` now returns all items and fails closed only on a transaction with no live item.
+  - Split starts with two items (the first keeps the plain item's category, tags, note and line id, with no amount); an item amount shows its error as it is typed.
+  - A split form cannot be switched to Transfer.
 
 ### Step C5a — Detail, history, delete with Undo, mark verified. Uses D7, D10, D11
 - **Red:**

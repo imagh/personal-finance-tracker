@@ -16,6 +16,7 @@ import dev.imagh.pft.app.di.AppContainer
 import dev.imagh.pft.app.testing.RoomTestKit
 import dev.imagh.pft.app.testing.TestDatabase
 import dev.imagh.pft.app.testing.awaitMain
+import dev.imagh.pft.app.testing.closeWhenIdle
 import dev.imagh.pft.app.ui.HostedComposeRule
 import dev.imagh.pft.app.ui.PftRoot
 import dev.imagh.pft.app.ui.theme.PftTheme
@@ -48,7 +49,7 @@ class SetupFlowTest {
     private var activity: ComponentActivity? = null
 
     @After
-    fun closeDatabase() = database.close()
+    fun closeDatabase() = database.closeWhenIdle()
 
     private fun show() {
         compose.setContent {
@@ -96,7 +97,7 @@ class SetupFlowTest {
         compose.awaitHomeLoaded()
 
         // The attribution line is the More tab's subtitle now, and the tab bar is how More is reached.
-        compose.tabCount() shouldBe 3
+        compose.tabCount() shouldBe 4
         compose.openMore()
         awaitText("Akash · Pixel 8")
         compose.onNodeWithText("Akash · Pixel 8").assertIsDisplayed()

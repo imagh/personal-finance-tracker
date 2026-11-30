@@ -28,6 +28,90 @@
     <string name="transaction_needs_review">Needs review</string>
     <string name="day_today">Today</string>
     <string name="day_yesterday">Yesterday</string>
+    <!-- Transaction row words that are not data (TransactionRowMapper): the item count, a line with no category, a name that is missing. -->
+    <string name="transaction_items">%1$d items</string>
+    <string name="transaction_uncategorised">Uncategorised</string>
+    <string name="transaction_unknown_account">Unknown</string>
+    <!-- Transactions tab (TransactionsScreen). -->
+    <string name="transactions_title">Transactions</string>
+    <string name="transactions_empty">No transactions this month</string>
+    <string name="transactions_add">Add transaction</string>
+    <string name="transactions_not_found">That transaction no longer exists</string>
+    <string name="transactions_search">Search</string>
+    <!-- Search (SearchScreen): %1$d is the most results a search shows. -->
+    <string name="search_title">Search</string>
+    <string name="search_field_label">Search transactions</string>
+    <string name="search_no_matches">No matches</string>
+    <string name="search_truncated">Showing the first %1$d</string>
+    <!-- Transactions filters (FilterSheet, ActiveFilterChips). %1$s is a typed text, a name or a formatted amount. -->
+    <string name="transactions_more_options">More options</string>
+    <string name="filter_menu_filters">Filters</string>
+    <string name="filter_sheet_title">Filters</string>
+    <string name="filter_category_heading">Category</string>
+    <string name="filter_category_all">All</string>
+    <string name="filter_amount_heading">Amount</string>
+    <string name="filter_amount_range">Amount from %1$s to %2$s</string>
+    <string name="filter_type_heading">Type</string>
+    <string name="filter_account_heading">Account</string>
+    <string name="filter_person_heading">Person</string>
+    <string name="filter_title_label">Title contains</string>
+    <string name="filter_notes_label">Notes contains</string>
+    <string name="filter_clear">Clear</string>
+    <string name="filter_apply">Apply</string>
+    <string name="filter_chip_amount_between">Amount %1$s to %2$s</string>
+    <string name="filter_chip_amount_from">Amount from %1$s</string>
+    <string name="filter_chip_amount_up_to">Amount up to %1$s</string>
+    <string name="filter_chip_title">Title: %1$s</string>
+    <string name="filter_chip_notes">Notes: %1$s</string>
+    <string name="filter_chip_unknown">Unknown</string>
+    <string name="filter_chip_remove">Remove filter: %1$s</string>
+    <string name="sort_menu_sort">Sort</string>
+    <string name="sort_sheet_title">Sort</string>
+    <string name="sort_key_heading">Sort by</string>
+    <string name="sort_key_date">Date</string>
+    <string name="sort_key_created">Date added</string>
+    <string name="sort_key_updated">Date updated</string>
+    <string name="sort_key_amount">Amount</string>
+    <string name="sort_key_title">Title</string>
+    <string name="sort_direction_heading">Direction</string>
+    <string name="sort_ascending">Ascending</string>
+    <string name="sort_descending">Descending</string>
+    <string name="filter_chips_clear_all">Clear all filters</string>
+    <string name="transactions_empty_filtered">No transactions match these filters</string>
+    <!-- Transaction form (TransactionEditScreen). -->
+    <string name="transaction_new_title">New entry</string>
+    <string name="transaction_edit_title">Edit entry</string>
+    <string name="transaction_edit_transfer_title">Edit transfer</string>
+    <string name="transaction_type_label">Type</string>
+    <string name="transaction_amount_label">Amount</string>
+    <string name="transaction_account_label">Account</string>
+    <string name="transaction_from_label">From account</string>
+    <string name="transaction_to_label">To account</string>
+    <string name="transaction_date_label">Date</string>
+    <!-- Amount keypad (AmountKeypad): the spoken names of the two keys that are not a digit. -->
+    <string name="keypad_point">Decimal point</string>
+    <string name="keypad_backspace">Backspace</string>
+    <string name="transaction_title_label">Title (optional)</string>
+    <string name="transaction_category_label">Category (optional)</string>
+    <string name="transaction_tags_label">Tags (optional)</string>
+    <string name="transaction_note_label">Note (optional)</string>
+    <string name="transaction_bank_ref_label">Bank reference (optional)</string>
+    <string name="transaction_category_cleared">Category cleared: it does not fit the new type</string>
+    <!-- Items editor (ItemsSection): splitting one payment into items. %1$d is the item's number, %1$s a formatted amount. -->
+    <string name="transaction_split_action">Split into items</string>
+    <string name="transaction_items_title">Items</string>
+    <string name="transaction_item_title">Item %1$d</string>
+    <string name="transaction_item_amount_label">Item %1$d amount</string>
+    <string name="transaction_item_category_label">Item %1$d category (optional)</string>
+    <string name="transaction_item_tags_label">Item %1$d tags (optional)</string>
+    <string name="transaction_item_note_label">Item %1$d note (optional)</string>
+    <string name="transaction_item_remove">Remove item %1$d</string>
+    <string name="transaction_item_fill">Fill remaining</string>
+    <string name="transaction_item_add">Add item</string>
+    <string name="transaction_items_limit">Up to %1$d items</string>
+    <string name="transaction_items_remaining">Remaining %1$s</string>
+    <string name="transaction_items_over">Over by %1$s</string>
+    <string name="transaction_items_need_amount">Enter the amount first, then split it into items</string>
     <!-- Home balance card (BalanceCard): the caption over the hero and the words naming the two figures. -->
     <string name="balance_card_caption">Spent this month</string>
     <string name="balance_card_in">In</string>
@@ -38,6 +122,10 @@
     <string name="field_invalid_last_four">Enter exactly 4 digits</string>
     <string name="field_invalid_amount">Enter a valid amount</string>
     <string name="field_duplicate">Already in use</string>
+    <string name="field_same_account">Choose a different account</string>
+    <!-- Date field (DateField): the dialog's two buttons. -->
+    <string name="date_picker_ok">OK</string>
+    <string name="date_picker_cancel">Cancel</string>
     <!-- Default primary action of EditFormScaffold, and the spoken label of the Back button of EditFormScaffold and EntityListScreen. -->
     <string name="form_save">Save</string>
     <string name="form_save_failed">Couldn\'t save. Try again.</string>
@@ -57,13 +145,17 @@
     <string name="setup_continue">Continue</string>
     <!-- Shown under the fields after an unexpected failure to save; fixed text, never exception text. -->
     <string name="setup_save_failed">Couldn\'t save. Try again.</string>
-    <!-- Home placeholder (HomeScreen), until C4 brings the real Home. -->
+    <!-- Home (HomeScreen): the greeting words and the dashboard's own text. The quick actions reuse money_expense, money_income and money_transfer. -->
     <string name="home_greeting_morning">Good morning</string>
     <string name="home_greeting_afternoon">Good afternoon</string>
     <string name="home_greeting_evening">Good evening</string>
-    <string name="home_placeholder">Manage your accounts from the Accounts tab. Transactions arrive in the next update</string>
+    <string name="home_card_title">Household · %1$s</string>
+    <string name="home_recent_title">Recent transactions</string>
+    <string name="home_see_all">See all</string>
+    <string name="home_recent_empty">No transactions yet</string>
     <!-- Tab bar (PftTabBar): the spoken name of every tab, and the active tab's label. -->
     <string name="tab_home">Home</string>
+    <string name="tab_transactions">Transactions</string>
     <string name="tab_accounts">Accounts</string>
     <string name="tab_more">More</string>
     <!-- More tab (MoreScreen): the entry point to the lists that are not tabs; the subtitle says who is using this phone. -->
@@ -84,6 +176,8 @@
     <string name="entity_failed_delete">Couldn\'t delete. Try again.</string>
     <string name="entity_failed_restore">Couldn\'t undo. Try again.</string>
     <string name="entity_failed_reorder">Couldn\'t move. Try again.</string>
+    <string name="entity_failed_verify">Couldn\'t mark it verified. Try again.</string>
+    <string name="entity_delete_in_use">In use by transactions. Archive it instead.</string>
     <string name="accounts_add">Add account</string>
     <string name="accounts_not_found">That account no longer exists</string>
     <!-- Account form (AccountEditScreen). The amount label follows the type: money owed on a card, the balance otherwise. -->
@@ -154,4 +248,52 @@
     <string name="tag_picker_done">Done</string>
     <string name="tag_picker_empty">No tags yet. Add one from More.</string>
     <string name="tag_picker_archived">Archived</string>
+    <!-- Transaction detail (slice C C5a). -->
+    <string name="transaction_detail_title">Transaction</string>
+    <string name="transaction_detail_edit">Edit</string>
+    <string name="transaction_detail_delete">Delete</string>
+    <string name="transaction_detail_verify">Mark verified</string>
+    <string name="transaction_detail_category">Category</string>
+    <string name="transaction_detail_tags">Tags</string>
+    <string name="transaction_detail_note">Note</string>
+    <string name="transaction_detail_item_note">Item note</string>
+    <string name="transaction_detail_bank_ref">Bank reference</string>
+    <string name="transaction_detail_status">Status</string>
+    <string name="transaction_detail_history">History</string>
+    <!-- "Item 2 · Stationery": an item of a split transaction; %1$d is its place, %2$s its category. -->
+    <string name="transaction_detail_item">Item %1$d · %2$s</string>
+    <!-- "Added by Akash on Pixel": %1$s is the household member, %2$s the device. -->
+    <string name="transaction_detail_added_by">Added by %1$s on %2$s</string>
+    <string name="transaction_verified">Verified</string>
+    <string name="transaction_unverified">Unverified</string>
+    <string name="transaction_source_manual">Entered by hand</string>
+    <string name="transaction_source_sms">From a bank SMS</string>
+    <string name="transaction_source_email">From a bank email</string>
+    <string name="transaction_source_import">Imported</string>
+    <string name="transaction_source_recurring">From a recurring rule</string>
+    <!-- The Undo snackbar after a delete, and why an Undo can be refused. -->
+    <string name="transaction_deleted">Transaction deleted</string>
+    <string name="transaction_undo_refused">Can\'t undo: an account, category or tag it uses was deleted.</string>
+    <!-- History of a transaction: titles, field labels and phrases (TransactionHistoryMapper). -->
+    <string name="history_created">Created</string>
+    <string name="history_edited">Edited</string>
+    <string name="history_deleted">Deleted</string>
+    <string name="history_restored">Restored</string>
+    <!-- %1$s is "Item 2". -->
+    <string name="history_item_added">%1$s added</string>
+    <string name="history_item_removed">%1$s removed</string>
+    <string name="history_item_restored">%1$s restored</string>
+    <string name="history_item_unknown">An item</string>
+    <!-- "Item 2 · Category Groceries → Stationery": %1$s is "Item 2", %2$s the change. -->
+    <string name="history_item_change">%1$s · %2$s</string>
+    <string name="history_field_amount">Amount</string>
+    <string name="history_field_title">Title</string>
+    <!-- "Amount ₹200.00 → ₹250.00": label, old value, new value. -->
+    <string name="history_change">%1$s %2$s → %3$s</string>
+    <!-- "Category Groceries": label and value, for what an added item was added with. -->
+    <string name="history_fact">%1$s %2$s</string>
+    <string name="history_none">none</string>
+    <string name="history_unknown">unknown</string>
+    <!-- "by Akash on Pixel": %1$s is the household member, %2$s the device. -->
+    <string name="history_byline">by %1$s on %2$s</string>
 </resources>

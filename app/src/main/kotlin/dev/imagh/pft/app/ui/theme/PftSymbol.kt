@@ -60,6 +60,7 @@ enum class PftSymbol(
     SOUTH_WEST("south_west", R.drawable.sym_south_west),
     NORTH_EAST("north_east", R.drawable.sym_north_east),
     MORE_HORIZ("more_horiz", R.drawable.sym_more_horiz),
+    BACKSPACE("backspace", R.drawable.sym_backspace),
 
     // Food and drink
     RESTAURANT("restaurant", R.drawable.sym_restaurant),

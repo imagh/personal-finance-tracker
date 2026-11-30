@@ -11,6 +11,9 @@ import dev.imagh.pft.ledger.ids.Uuid7
 import dev.imagh.pft.ledger.settings.SettingsService
 import dev.imagh.pft.ledger.setup.FirstRunService
 import dev.imagh.pft.ledger.tag.TagService
+import dev.imagh.pft.ledger.transaction.TransactionLines
+import dev.imagh.pft.ledger.transaction.TransactionService
+import dev.imagh.pft.ledger.transaction.TransferService
 
 /**
  * The core object graph wired over in-memory fakes, so a service test starts with one line
@@ -44,6 +47,12 @@ class LedgerTestKit {
     /** Tags. */
     val tagRepository = InMemoryTagRepository(store)
 
+    /** Transactions (the payment facts). */
+    val transactionRepository = InMemoryTransactionRepository(store)
+
+    /** Transaction lines (items). */
+    val transactionLineRepository = InMemoryTransactionLineRepository(store, transactionRepository)
+
     /** Builds audit entries into [InMemoryLedgerStore.auditLog]. */
     val recorder = AuditRecorder(store.auditLog, ids, clock)
 
@@ -57,13 +66,39 @@ class LedgerTestKit {
     val writer = AuditedWriter(store, identity, recorder, clock)
 
     /** Accounts: create, edit, archive, delete, restore and the lists. */
-    val accounts = AccountService(writer, accountRepository, ids)
+    val accounts = AccountService(store, writer, accountRepository, transactionRepository, ids)
 
     /** Categories: create, edit, reorder, archive, delete, restore, the picker list and the defaults. */
-    val categories = CategoryService(store, writer, categoryRepository, ids)
+    val categories = CategoryService(store, writer, categoryRepository, transactionLineRepository, ids)
 
     /** Tags: create, rename, archive, delete, restore, the lists and the picker list. */
-    val tags = TagService(store, writer, tagRepository, ids)
+    val tags = TagService(store, writer, tagRepository, transactionLineRepository, ids)
+
+    /** The line rules both transaction services share (one instance, as in `AppServices`). */
+    private val transactionLines =
+        TransactionLines(writer, transactionLineRepository, categoryRepository, tagRepository, ids)
+
+    /** Transactions: create, edit, delete, restore, mark verified and read, with their lines. */
+    val transactions =
+        TransactionService(
+            store,
+            writer,
+            transactionRepository,
+            transactionLines,
+            accountRepository,
+            ids,
+        )
+
+    /** Transfers between two accounts: create and edit, the two legs written together. */
+    val transfers =
+        TransferService(
+            store,
+            writer,
+            transactionRepository,
+            transactionLines,
+            accountRepository,
+            ids,
+        )
 
     /** First-run setup: the identity and the default categories, in one transaction. */
     val firstRun = FirstRunService(store, identity, categories)

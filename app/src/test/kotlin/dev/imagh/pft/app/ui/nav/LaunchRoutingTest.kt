@@ -9,6 +9,7 @@ import dev.imagh.pft.app.di.AppContainer
 import dev.imagh.pft.app.testing.RoomTestKit
 import dev.imagh.pft.app.testing.TestDatabase
 import dev.imagh.pft.app.testing.awaitMain
+import dev.imagh.pft.app.testing.closeWhenIdle
 import dev.imagh.pft.app.ui.HostedComposeRule
 import dev.imagh.pft.app.ui.PftRoot
 import dev.imagh.pft.app.ui.theme.PftTheme
@@ -38,7 +39,7 @@ class LaunchRoutingTest {
     private val database: PftDatabase = TestDatabase.create()
 
     @After
-    fun closeDatabase() = database.close()
+    fun closeDatabase() = database.closeWhenIdle()
 
     @Test
     fun `an initialised database opens on Home with the stored identity and Setup is not shown`() {
@@ -56,7 +57,7 @@ class LaunchRoutingTest {
             compose.homeLoaded()
         }
 
-        compose.tabCount() shouldBe 3
+        compose.tabCount() shouldBe 4
         compose.selectedTabs() shouldBe listOf("Home")
         // The stored identity is the More tab's subtitle.
         compose.openMore()

@@ -26,6 +26,8 @@ class LogEventShapeTest {
             LogEvent.EntitySaveFailed(EntityKind.ACCOUNT),
             LogEvent.EntityActionFailed(EntityKind.CATEGORY, EntityAction.REORDER),
             LogEvent.EntitySaveFailed(EntityKind.TAG),
+            LogEvent.EntityActionFailed(EntityKind.TRANSACTION, EntityAction.VERIFY),
+            LogEvent.EntitySaveFailed(EntityKind.TRANSACTION),
         )
 
     /** Exhaustive with no `else`: a new [LogEvent] subclass without a sample is a compile error. */

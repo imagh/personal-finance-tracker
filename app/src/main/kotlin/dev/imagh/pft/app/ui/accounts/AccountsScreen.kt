@@ -28,7 +28,8 @@ import dev.imagh.pft.ledger.ids.AccountId
  * The accounts tab's root, drawn from [state] alone: the shared `EntityListScreen` over account rows
  * ([AccountRowMapper]). Active accounts offer Archive and Delete; archived ones offer Unarchive and
  * Delete. The add button (and the empty state's "Add account") opens the create form, and tapping a
- * row, active or archived, opens that account's edit form.
+ * row, active or archived, opens that account's edit form. Each row ends with the account's balance
+ * ([AccountsUiState.balances]), negative and red for a credit card in use.
  *
  * @param state what to show; nothing is listed, and "No accounts yet" is not said, until
  *   [AccountsUiState.loaded].
@@ -54,6 +55,7 @@ fun AccountsScreen(
             typeLabel = typeLabels.getValue(type),
             onClick = { actions.edit(meta.id) },
             actions = menu.map { (label, run) -> RowAction(label) { run(meta.id) } },
+            balance = state.balances[meta.id],
         )
 
     EntityListScreen(
@@ -116,6 +118,14 @@ fun AccountsRoute(
         if (failureText != null) {
             snackbars.showSnackbar(failureText)
             viewModel.failureShown()
+        }
+    }
+    val inUse = state.inUse
+    val inUseText = stringResource(R.string.entity_delete_in_use)
+    LaunchedEffect(inUse) {
+        if (inUse) {
+            snackbars.showSnackbar(inUseText)
+            viewModel.inUseShown()
         }
     }
 

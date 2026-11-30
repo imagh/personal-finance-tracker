@@ -37,6 +37,12 @@ class IdentityService(
     private val ids: Uuid7,
     private val clock: Clock,
 ) {
+    /**
+     * The device with [id], or null if there is none: the audit history names the device each entry was written
+     * on (any household member's), so this is not limited to the current one. One read.
+     */
+    suspend fun device(id: DeviceId): Device? = identities.findDevice(id)
+
     /** The household members the first-run screen can offer to pick from. */
     suspend fun users(): List<UserProfile> = identities.users()
 

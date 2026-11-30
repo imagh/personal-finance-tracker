@@ -1,7 +1,7 @@
 # Data model
 
-The Room database `pft.db`: tables, conventions and the version table. Status: **schema v4 (plan
-slice B5a)**. Each later slice adds its tables through its own migration and a migration test and
+The Room database `pft.db`: tables, conventions and the version table. Status: **schema v5 (plan
+slice C1c)**. Each later slice adds its tables through its own migration and a migration test and
 updates this file in the same PR. The full table plan is in
 `docs/plans/2026-10-28-m1a-core-ledger.md` §4; the encryption layer (SQLCipher, Keystore key) is
 A4b and is described in [persistence-and-security.md](persistence-and-security.md).
@@ -28,6 +28,16 @@ allowlist) with the keys of a fully populated sample's `auditFields()`. A new ta
 registered in `AuditedTables` (test support) or the same test fails. Current allowlist (unchanged by `category` and `tag`):
 `app_setting.key` (the setting's identifier, not an audited value) and `account.currency` (always
 `INR`, not part of the model; the mapper writes it and refuses anything else on read).
+
+**`keysStoredIn`: an audited value that is not a column.** A line's tags are rows of the join table
+`transaction_line_tag`, so the line audits `tag_ids` (the sorted ids joined with `,`) with no `tag_ids`
+column on `transaction_line`. The registry entry says so: `AuditedTable(..., keysStoredIn = mapOf("tag_ids"
+to "transaction_line_tag"))` (audited key to the table that holds it). `AuditColumnsCheck` then accepts the
+missing column only when **the holder table exists in the database and is listed in
+`AuditedTables.notEntityTables`** (with its reason), and the sample audits the key; a misspelt table, an
+unlisted table or a stale entry each fails. Join tables are not ledger entities: no meta columns, no
+`AuditedTables.all` entry, and their rows are replaced rather than tombstoned (the audited diff of the
+owning entity is the record). E3's `recurring_rule.tag_ids` will use the same convention.
 
 ## Version 1 (A4a)
 
@@ -121,7 +131,7 @@ them.
 
 | Table | Columns | Notes |
 |---|---|---|
-| `tag` | shared columns, `name` | A free-form label for the items of a transaction (PRD L-3). A name and nothing else: no colour, icon or order. No foreign keys and **no index** (tens of rows). The link from an item to its tags (`transaction_line_tag`) arrives with C1 |
+| `tag` | shared columns, `name` | A free-form label for the items of a transaction (PRD L-3). A name and nothing else: no colour, icon or order. No foreign keys and **no index** (tens of rows). The link from an item to its tags is `transaction_line_tag` (v5) |
 
 - **Name uniqueness is a core rule, not a table rule.** The plan says "unique among live tags, ignoring
   case". SQL could only say that with a partial unique index (`WHERE deleted_at IS NULL`) or a `NOCASE`
@@ -137,6 +147,100 @@ them.
   row, validates the result against that schema, and checks the columns, that no index or key was added,
   the surviving rows and the audit triggers. Nothing is seeded: tags start empty.
 
+## Version 5 (C1c)
+
+| Table | Columns | Notes |
+|---|---|---|
+| `ledger_transaction` | shared columns, `type`, `direction`, `amount` (positive paise), `occurred_at` (epoch ms), `account_id` (FK -> `account.id`), `title` NULL, `description` NULL, `state`, `source`, `bank_ref` NULL, `source_message_id` NULL, `account_fragment` NULL, `transfer_group_id` NULL | One payment fact (PRD L-1, L-9): what moved, how much, when, on which account. **No `category_id`, no tag column and no `recurring_rule_id`**: classification lives on lines. `type`, `direction`, `state` and `source` are enum names. Indexes `index_ledger_transaction_occurred_at`, `..._account_id_occurred_at` (also serves the foreign key) and `..._transfer_group_id` |
+| `transaction_line` | shared columns, `transaction_id` (FK -> `ledger_transaction.id`), `position` (from 1, display order only), `amount` (positive paise), `category_id` NULL (FK -> `category.id`), `note` NULL | One item of a transaction (PRD L-11): its own category, tags and note. `archived_at` is never set for a line. Indexes on `transaction_id` and `category_id` |
+| `transaction_line_tag` | `line_id` (FK -> `transaction_line.id`), `tag_id` (FK -> `tag.id`); primary key `(line_id, tag_id)` | Which tags a line carries. **A join table, not an entity** (see `keysStoredIn` above): audited as the line's `tag_ids`, rows replaced when the tag set changes. Index on `tag_id` (the in-use check of C1d) |
+
+- **No index added for the C3c reads (sort, person filter, `recent`, month span).** The existing
+  `ledger_transaction` indexes still serve them at household scale (a few thousand rows). The month and
+  the search window use `occurred_at`, as before; `recent(n)` reads the newest rows from the same index
+  (`ORDER BY occurred_at DESC LIMIT`); `entryMonthSpan` is `MIN`/`MAX(occurred_at)` over the live rows, one pass (the `deleted_at` condition keeps SQLite from answering it from the index ends).
+  A sort by `created_at`, `updated_at`, `amount` or `title`, and the `created_by_user_id` filter, scan the
+  month or search window and sort it in memory, which is cheap at that size; a transfer's group `MIN`/`MAX`
+  for `CREATED` and `UPDATED` is one lookup on the `transfer_group_id` index per row. Revisit with an index
+  only if a measurement shows a read too slow (YAGNI); a new index would be a migration.
+- **No `CHECK` and no `ON DELETE` action, as for `category`.** Room cannot declare a `CHECK` on an
+  `@Entity`, so `amount > 0` and `position > 0` would exist only in migrated databases; the plans' `CHECK`
+  wording is the rule, not the schema. Core validates before writing and the mappers **fail closed** on an
+  unknown `type`, `direction`, `state` or `source` and on a non-positive amount or position (the message
+  names the column, never the value). Foreign keys use Room's default action: rows are tombstoned, never
+  removed, and SQLite enforces the keys on both engines. There is no unique index on
+  `(transaction_id, position)` either: Room cannot declare a partial one, and positions are display order.
+- **Why the line-sum invariant is not a trigger.** The invariant (a live transaction has at least one live
+  line, and its live lines add up to its amount, CLAUDE.md §3.8) holds between operations, not between
+  statements: an edit updates line 1, then inserts lines 2 and 3, and SQLite has no deferred cross-row
+  `CHECK`, so an immediate trigger would fire on a correct intermediate state and refuse legitimate edits.
+  Core enforces it instead: `Breakdown` before anything is written, and a re-read of the stored lines
+  before commit that fails closed (and rolls the transaction back) on a mismatch. A database-level check
+  stays visible through `TransactionLineDao.breakdownMismatchCount()`: live transactions with no live line
+  or with live lines that do not sum to the amount (a tombstoned transaction is not counted; a tombstoned
+  line does not count towards the sum). It is 0 whenever only `TransactionService` has written, and the
+  Room integration tests assert that after every scenario and that a raw-SQL line planted by the test
+  makes it 1.
+- **A line and its tags are one write.** `RoomTransactionLineRepository` writes the line row and its
+  `transaction_line_tag` rows in one Room transaction (it nests inside the service's), and `update`
+  replaces the tag set. A tag id with no row fails the foreign key and rolls back the whole service
+  transaction: the transaction row, every line and every audit entry (INT-4).
+- **Every column is audited; the allowlist did not grow.** `ledger_transaction` and `transaction_line` are
+  registered with fully populated samples and no allowlist entry; `transaction_line.tag_ids` uses
+  `keysStoredIn`, and `transaction_line_tag` is a listed non-entity table.
+- **Migration `4 -> 5`** is the three `CREATE TABLE` statements and their five indexes copied from the
+  exported `schemas/.../5.json`, in parent-first order. `MigrationTest.migrate4To5` starts from a v4
+  database with an account, a category and a tag (parents seeded before children), validates the result
+  against that schema, and checks the columns, that the new tables are empty, the indexes and keys, the
+  surviving rows and the audit triggers. Nothing is seeded.
+
+## Version 6 (C3b)
+
+| Table | Columns | Notes |
+|---|---|---|
+| `transaction_fts` | `title`, `description` (FTS4, `tokenize=unicode61`, `content=ledger_transaction`) | The full-text index over a transaction's two free texts. **Derived and unaudited**: no meta columns, a searchable copy of text `ledger_transaction` already stores and audits |
+| `transaction_line_fts` | `note` (FTS4, `unicode61`, `content=transaction_line`) | The same for a line's note |
+
+- **External content, kept in step by Room's triggers.** Each index stores only its own terms; the text stays
+  in the content table. Room installs four triggers per index on the content table (before update and before
+  delete remove the old entry, after update and after insert add the new one), so an edited title or note
+  re-indexes and no repository writes the index. A tombstone is an `UPDATE` of `deleted_at`, so a deleted
+  row **stays in the index**: search filters tombstones on the content tables (`t.deleted_at IS NULL`,
+  `n.deleted_at IS NULL`), never in the index. (Room 2.7.1 accepts `contentEntity` on an entity whose key is
+  a TEXT `id`; the D6 fallback was not needed.)
+- **The join is on `rowid`, and `rowid` can move (the rebuild rule).** An index row's `docid` is the content
+  row's implicit `rowid`. Our ids are TEXT, so `rowid` is not an alias of the key, and SQLite's documentation
+  says `VACUUM` (and so `VACUUM INTO`, and an export built from either) may renumber it. **Anything that runs
+  `VACUUM`, `VACUUM INTO` or an export must afterwards run `TransactionFts.REBUILD`**, the two statements
+  `INSERT INTO <fts>(<fts>) VALUES('rebuild')`, or search points at the wrong rows (D-2 and D-3 own that
+  call). On the SQLite versions tested (3.44.3 framework, SQLCipher's bundled one) `VACUUM` kept the rowids,
+  so the rule is defensive; `RoomFtsIntegrationTest` and `EncryptedFtsTest` pin that a rebuild restores every
+  match, including after a deliberately emptied index.
+- **Migrations and the sync triggers.** Room drops the content-sync triggers before a migration runs
+  (`onPreMigrate`) and recreates them only afterwards (`onPostMigrate`). So **a migration that writes or
+  rebuilds either content table ends with the two `rebuild` statements** (no trigger indexes its rows), and in
+  production it is `onPostMigrate`, not the migration, that gives a migrated database its triggers. The
+  triggers copied into `MIGRATION_5_6` keep a migrated database identical to a fresh one and serve
+  `MigrationTestHelper`, which runs no callbacks.
+- **Tokenizer.** Both tables are `unicode61` with `tokenchars=` set to the Devanagari combining marks
+  (`TransactionFts.DEVANAGARI_MARKS`; `unicode61` treats marks as separators, which would split "किराना" into
+  single consonants). Only Devanagari: other Indic scripts need the same, and changing a tokenizer is a drop,
+  recreate and `rebuild` migration.
+- **Shadow tables.** FTS4 adds `<fts>_segments`, `_segdir`, `_docsize` and `_stat` per index (no `_content`:
+  the content is external). `AuditedTables.notEntityTables` lists the two indexes and the eight shadow tables
+  one by one, with the reason; there is no name pattern, so a stray table cannot hide behind one.
+- **Input rule.** Only `SearchText.toMatchTerms` output is ever matched, always as a bound parameter, and the
+  column a `MATCH` is limited to is a fixed SQL fragment. See `persistence-and-security.md` (*Full-text
+  search input*). The query syntax is `"word*"` per word (a quoted phrase with the star **inside** the quotes;
+  `"word"*` is an exact word on FTS4) and a column-restricted `title MATCH ?`; the column-qualified phrase
+  `title:"word*"` is not accepted by FTS4, so it is not used.
+- **Migration `5 -> 6`** is the two `CREATE VIRTUAL TABLE` statements and the eight triggers copied from the
+  exported `schemas/.../6.json` (the tables with their `tokenchars`), then the two `rebuild` statements that
+  index the rows written at v5. Room's schema validation does not look at triggers, so
+  `MigrationTest.migrate5To6` checks them by writing, updating and deleting through them (reading the index
+  alone after a delete), compares the stored `sql` of the tables and triggers with a fresh v6 database's, and
+  checks the backfill.
+
 ## Version table
 
 | Version | Slice | Adds |
@@ -145,11 +249,11 @@ them.
 | 2 | B1c | `account` (built) |
 | 3 | B3b | `category` (built) |
 | 4 | B5a | `tag` (built) |
-| 5 | C1 | `ledger_transaction`, `transaction_line`, `transaction_line_tag` |
-| 6 | C3 | `transaction_fts`, `transaction_line_fts` |
+| 5 | C1c | `ledger_transaction`, `transaction_line`, `transaction_line_tag` (built) |
+| 6 | C3b | `transaction_fts`, `transaction_line_fts` (built) |
 | 7 | D3 | `budget`, `budget_scope`, `budget_revision` |
 | 8 | E3 | `recurring_rule`, `recurring_occurrence` |
 | 9 | F2 | `loan`; `ledger_transaction.loan_id`, `neutralised_by_loan_id` |
 | 10 | G1 | `goal`; `ledger_transaction.goal_id` |
 
-`tag` has its own migration (v4, slice B5a; plan 2026-11-10 D3), so every later slice is one version higher than the M1a plan first numbered it (C1 is v5 … G1 is v10); the M1a plan and the itemised-transactions plan were renumbered to match in the B-final PR. Only the rows up to `tag` are built; the rest are planned (M1a plan §4). Versions 5 and 6 follow the itemised-transactions amendment (`docs/plans/2026-11-10-itemised-transactions.md` §4): category and tags live on transaction lines, whose amounts always sum to the transaction amount. Those plans still write `CHECK (amount > 0)` and `CHECK (position > 0)` for the new tables: per the rule above, C1 enforces them in core and the mappers instead.
+`tag` has its own migration (v4, slice B5a; plan 2026-11-10 D3), so every later slice is one version higher than the M1a plan first numbered it (C1 is v5 … G1 is v10); the M1a plan and the itemised-transactions plan were renumbered to match in the B-final PR. Only the rows up to the full-text indexes (v6) are built; the rest are planned (M1a plan §4). Versions 5 and 6 follow the itemised-transactions amendment (`docs/plans/2026-11-10-itemised-transactions.md` §4): category and tags live on transaction lines, whose amounts always sum to the transaction amount. Those plans still write `CHECK (amount > 0)` and `CHECK (position > 0)` for the new tables: per the rule above, C1 enforces them in core and the mappers instead (version 5 above).

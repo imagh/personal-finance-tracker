@@ -1,6 +1,7 @@
 package dev.imagh.pft.app.ui.common
 
 import androidx.compose.runtime.Immutable
+import dev.imagh.pft.money.Paise
 
 /**
  * The badge at the start of an [EntityRow]: what a `CategoryGlyph` draws.
@@ -20,6 +21,18 @@ data class RowGlyph(
 )
 
 /**
+ * A money figure at the end of an [EntityRow]: what `MoneyText` draws.
+ *
+ * @property amount the figure; a magnitude, except for a [MoneySemantic.Balance], which may be negative.
+ * @property semantic what the figure means, which decides its sign, colour and spoken word.
+ */
+@Immutable
+data class RowAmount(
+    val amount: Paise,
+    val semantic: MoneySemantic,
+)
+
+/**
  * One row of an `EntityListScreen`, as plain data: everything the row shows and can do, already
  * resolved to text by the consumer's mapper (`AccountRowMapper`). It carries no entity and no logic,
  * so the list block never learns what an account, a category or a tag is.
@@ -32,6 +45,8 @@ data class RowGlyph(
  * @property indent true for a child row (a sub-category): inset from the start by one spacing step.
  * @property onClick what tapping the row does, or null for a row that is not tappable.
  * @property actions the entries of the row's overflow menu, in order; empty means no overflow button.
+ * @property trailing an optional money figure at the end of the row, before the overflow button; null (the
+ *   default) draws none, so every other list is unchanged.
  */
 @Immutable
 data class EntityRow(
@@ -42,4 +57,5 @@ data class EntityRow(
     val indent: Boolean = false,
     val onClick: (() -> Unit)? = null,
     val actions: List<RowAction> = emptyList(),
+    val trailing: RowAmount? = null,
 )

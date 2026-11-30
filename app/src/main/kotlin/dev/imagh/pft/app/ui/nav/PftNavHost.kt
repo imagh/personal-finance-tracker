@@ -26,23 +26,26 @@ import dev.imagh.pft.app.DevHeaderActions
 import dev.imagh.pft.app.devRoutes
 import dev.imagh.pft.app.di.AppServices
 import dev.imagh.pft.app.ui.common.LocalTabBarClearance
-import dev.imagh.pft.app.ui.home.HomeRoute
 import dev.imagh.pft.app.ui.more.MoreRoute
 import dev.imagh.pft.app.ui.setup.SetupRoute
 import dev.imagh.pft.app.ui.theme.PftMotion
+import java.time.Clock
 
 /**
  * The app's navigation host and its floating tab bar (Cobalt plan D8). It starts on Setup for a fresh
  * install ([hasIdentity] false) and on the app proper otherwise, so a later launch never shows Setup.
  *
- * **The graph.** The root graph starts on `SETUP` or on `MAIN`, a nested graph holding the three tab
- * graphs: `home_tab` (Home, and the debug catalogue), `accounts_tab` (the accounts list and its form)
- * and `more_tab` (More, the categories and tags lists and their forms). Each tab graph starts on its root
- * screen. The tabs and their order are [TAB_ORDER]; later slices insert Transactions and Budgets there and
- * add the screens several tabs reach (transaction edit, search) as direct children of `MAIN`.
+ * **The graph.** The root graph starts on `SETUP` or on `MAIN`, a nested graph holding the four tab
+ * graphs: `home_tab` (Home, and the debug catalogue), `transactions_tab` (the month list), `accounts_tab`
+ * (the accounts list and its form) and `more_tab` (More, the categories and tags lists and their forms).
+ * Each tab graph starts on its root screen. The tabs and their order are [TAB_ORDER]; slice D inserts
+ * Budgets there. The screens several tabs reach are direct children of `MAIN`: the transaction form
+ * (C4b, see [transactionEditRoute]), the transaction detail (C5a, see [transactionDetailRoute]) and search
+ * (C5b, see [searchRoute]).
  *
  * **Tabs.** Tapping a tab switches to its graph with its own back stack saved and restored
- * ([selectTab]), so each tab keeps where the user was. Tapping the active tab pops it to its root. The
+ * ([selectTab]), so each tab keeps where the user was (the Transactions tab its selected month). Tapping
+ * the active tab pops it to its root. The
  * bar shows only while the current destination is a tab root: it is hidden on Setup, forms, and the
  * lists under More, which keep their Back button. The floating bar covers the bottom of a tab root, so
  * the host tells the lists how much through `LocalTabBarClearance` (read from the bar's measured size).
@@ -53,7 +56,11 @@ import dev.imagh.pft.app.ui.theme.PftMotion
  * - **Setup to the app** pops Setup off the back stack (`popUpTo(SETUP) { inclusive = true }`), so Back
  *   on Home leaves the app and never returns to Setup.
  * - **Transitions** are the design system's `PftMotion.navEnter/navExit/navPopEnter/navPopExit`, for
- *   every route.
+ *   every route except the two a shared element grows into (a new transaction's form and the detail), which
+ *   fade in and out instead ([sharedComposable]); the form opened to edit slides like any other.
+ * - **Shared elements (slice C C6).** The graph sits in a [SharedElementHost], and the Transactions tab's "+"
+ *   and a transaction row are container transforms into the form and the detail ([SharedElements]); with
+ *   animations turned off they are skipped.
  * - **Predictive back** is enabled by the manifest's `enableOnBackInvokedCallback`; the host's own
  *   back handling drives the pop transition.
  *
@@ -70,6 +77,20 @@ import dev.imagh.pft.app.ui.theme.PftMotion
  *   [tagRoutes]). The form pops on save; an unknown, deleted or malformed id pops it too, with the list
  *   saying "That tag no longer exists".
  *
+ * - **Transactions to the transaction form** is a push (see [transactionsTabRoot], [transactionEditRoute]): the
+ *   "+" opens a new one, with optional `id` and `type` arguments; the detail's Edit and "Split into items" open
+ *   an existing one. The form hides the bar (it is not a tab root) and pops on save; an unknown, deleted or
+ *   malformed id pops it too, with the screen underneath saying "That transaction no longer exists".
+ *
+ * - **Rows to the detail** is a push (see [transactionDetailRoute]) from the Transactions tab and from Home's
+ *   recent list: a row tap opens that transaction's detail, which hides the bar and pops on Back. Delete pops it
+ *   with the deleted id, and the screen it returns to offers Undo; an unknown, deleted or malformed id pops it
+ *   with "That transaction no longer exists".
+ *
+ * - **Transactions to search** is a push (see [transactionsTabRoot], [searchRoute]) from the tab's Search action; the
+ *   bar is hidden on it. A result's row tap pushes the detail, Back from the detail returns to the search with its
+ *   text and results, and Back again to the Transactions tab. A delete from the detail pops back here with Undo.
+ *
  * Debug builds add the design catalogue as a route in the Home tab, reached from a Home header action
  * (`devRoutes()`, `DevHeaderActions`); release adds nothing. There are no deep links: nothing
  * outside the app can navigate it.
@@ -78,6 +99,9 @@ import dev.imagh.pft.app.ui.theme.PftMotion
  * @param hasIdentity whether setup has already happened (from `LaunchState.Ready`).
  * @param navController the controller; tests pass their own to drive a tab switch the bar does not
  *   offer (from a form, where the bar is hidden).
+ * @param clock gives the clock for each read of the Transactions tab: its instant is "now" and its zone is the
+ *   user's. Production asks the system for both every time, so a device zone change shows on the next read;
+ *   a test passes a fixed one.
  */
 @Composable
 fun PftNavHost(
@@ -85,6 +109,7 @@ fun PftNavHost(
     hasIdentity: Boolean,
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
+    clock: () -> Clock = { Clock.systemDefaultZone() },
 ) {
     val destination = navController.currentBackStackEntryAsState().value?.destination
     val selected = TAB_ORDER.firstOrNull { tab -> destination.isIn(tab.graph) }
@@ -100,7 +125,7 @@ fun PftNavHost(
 
     Box(modifier) {
         CompositionLocalProvider(LocalTabBarClearance provides clearance) {
-            PftNavGraph(navController, services, hasIdentity)
+            SharedElementHost { PftNavGraph(navController, services, hasIdentity, clock) }
         }
         if (barShown && selected != null) {
             PftTabBar(
@@ -119,6 +144,7 @@ private fun PftNavGraph(
     navController: NavHostController,
     services: AppServices,
     hasIdentity: Boolean,
+    clock: () -> Clock,
 ) {
     NavHost(
         navController = navController,
@@ -138,10 +164,11 @@ private fun PftNavGraph(
         }
         navigation(route = Routes.MAIN, startDestination = Tab.HOME.graph) {
             navigation(route = Tab.HOME.graph, startDestination = Tab.HOME.root) {
-                composable(Tab.HOME.root) {
-                    HomeRoute(services, actions = { DevHeaderActions(navController::navigate) })
-                }
+                homeTabRoot(navController, services, clock) { DevHeaderActions(navController::navigate) }
                 devRoutes()
+            }
+            navigation(route = Tab.TRANSACTIONS.graph, startDestination = Tab.TRANSACTIONS.root) {
+                transactionsTabRoot(navController, services, clock)
             }
             navigation(route = Tab.ACCOUNTS.graph, startDestination = Tab.ACCOUNTS.root) {
                 accountRoutes(navController, services)
@@ -157,6 +184,9 @@ private fun PftNavGraph(
                 categoryRoutes(navController, services)
                 tagRoutes(navController, services)
             }
+            transactionEditRoute(navController, services, clock)
+            transactionDetailRoute(navController, services, clock)
+            searchRoute(navController, services, clock)
         }
     }
 }
