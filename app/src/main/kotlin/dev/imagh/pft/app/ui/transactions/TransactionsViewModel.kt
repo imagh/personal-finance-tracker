@@ -9,9 +9,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.imagh.pft.app.di.AppServices
+import dev.imagh.pft.ledger.query.LedgerEntry
 import dev.imagh.pft.ledger.query.MonthSpan
 import dev.imagh.pft.ledger.query.Totals
 import dev.imagh.pft.ledger.query.TransactionQueries
+import dev.imagh.pft.ledger.query.TransactionSort
 import dev.imagh.pft.money.Paise
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,6 +44,9 @@ private val YEARS = MIN_YEAR..MAX_YEAR
  * @property names the account, category and tag names the rows use.
  * @property loaded false until [month]'s entries have been read, so neither the rows nor "No transactions"
  *   show for the wrong month.
+ * @property sort the order of the month's rows; the default is the payment date, newest first.
+ * @property flat the month's entries in [sort] order, **only** when [sort] is not grouped by day (then [days] is
+ *   empty); empty under a date sort.
  * @property notice why the last Undo did not bring a deleted transaction back, until the screen has shown it.
  */
 internal data class TransactionsUiState(
@@ -56,6 +61,8 @@ internal data class TransactionsUiState(
     val filter: FilterState = FilterState(),
     val options: FilterOptions = FilterOptions(),
     val amountCeilingRupees: Long = 100L,
+    val sort: TransactionSort = TransactionSort.DEFAULT,
+    val flat: List<LedgerEntry> = emptyList(),
 )
 
 /**
@@ -81,6 +88,11 @@ internal data class TransactionsUiState(
  *   survives a tab switch and month changes, is not persisted past the process and has no audit entry. [applyFilter]
  *   saves it and reads again; every read passes it to core, so the list, the banner and each day's net follow it.
  *   A category, account or person that no longer exists is dropped from it on the read.
+ * - **Sort (C5d).** The chosen [TransactionSort] is kept in [savedState] beside the filter (a `Bundle` read as
+ *   untrusted: an unknown key name gives the default order), is not persisted past the process and has no audit entry.
+ *   [applySort] saves it and reads again, passing it to core. Only the payment-date sort ([groupsByDay]) groups by day
+ *   ([TransactionsUiState.days]); any other key gives one flat list ([TransactionsUiState.flat]). Sorting never changes
+ *   the totals.
  * - **Undo (C5a).** The detail deletes; the Undo is offered here, and [restore] brings the transaction back through
  *   [TransactionUndo] (a refusal or failure becomes [TransactionsUiState.notice]) and reads again.
  * - **Not logged.** Nothing about the entries (names, amounts, counts) is logged or shown in an error.
@@ -115,7 +127,13 @@ internal class TransactionsViewModel(
         val month = chosenMonth(savedState) ?: YearMonth.from(today)
         mutableState =
             MutableStateFlow(
-                TransactionsUiState(month, MonthSpan(month, month), today, filter = chosenFilter(savedState)),
+                TransactionsUiState(
+                    month,
+                    MonthSpan(month, month),
+                    today,
+                    filter = chosenFilter(savedState),
+                    sort = chosenSort(savedState),
+                ),
             )
         state = mutableState.asStateFlow()
         reload()
@@ -161,6 +179,16 @@ internal class TransactionsViewModel(
         reload()
     }
 
+    /**
+     * Orders the month by [sort] and keeps it as the chosen one (it survives rotation and a tab switch, like the
+     * filter). The old rows are hidden at once ([TransactionsUiState.loaded] false) and the new ones read.
+     */
+    fun applySort(sort: TransactionSort) {
+        savedState[KEY_SORT] = sort.toBundle()
+        mutableState.update { it.copy(sort = sort, loaded = false) }
+        reload()
+    }
+
     /** The screen showed the notice. */
     fun noticeShown() = mutableState.update { it.copy(notice = null) }
 
@@ -201,7 +229,8 @@ internal class TransactionsViewModel(
         // A filter on something deleted since is dropped here, so nothing stays filtered out of sight.
         if (chosen != chosenFilter(savedState)) savedState[KEY_FILTER] = chosen.toBundle()
         val filter = chosen.toFilter()
-        val page = queries.month(month, zone, filter)
+        val sort = chosenSort(savedState)
+        val page = queries.month(month, zone, filter, sort)
         // The slider's range is the whole month's, not the filtered one's, so it does not shrink under the user.
         val whole = if (chosen.isActive) queries.month(month, zone).entries else page.entries
         val span = MonthSpan.strip(queries.entryMonthSpan(zone), thisMonth).including(month)
@@ -211,7 +240,9 @@ internal class TransactionsViewModel(
                 month = month,
                 span = span,
                 today = today,
-                days = page.entries.groupedByDay(zone, filter, scope),
+                days = if (sort.groupsByDay) page.entries.groupedByDay(zone, filter, scope) else emptyList(),
+                flat = if (sort.groupsByDay) emptyList() else page.entries,
+                sort = sort,
                 totals = page.totals,
                 names = rowNames,
                 loaded = true,
@@ -229,6 +260,9 @@ internal class TransactionsViewModel(
 
         /** The saved-state key of the chosen filter (a bundle, [FilterState.toBundle]). */
         const val KEY_FILTER = "filter"
+
+        /** The saved-state key of the chosen sort (a bundle, [TransactionSort.toBundle]). */
+        const val KEY_SORT = "sort"
 
         /** A factory that builds the ViewModel over [services] and [clock] (there is no DI framework). */
         fun factory(
@@ -268,3 +302,7 @@ private fun chosenMonth(savedState: SavedStateHandle): YearMonth? {
 /** The filter chosen in [savedState], or none when nothing is stored or what is stored is not one (untrusted). */
 private fun chosenFilter(savedState: SavedStateHandle): FilterState =
     filterStateOf(savedState.get<Any?>(TransactionsViewModel.KEY_FILTER) as? Bundle)
+
+/** The sort chosen in [savedState], or the default order when none or a non-sort is stored (untrusted). */
+private fun chosenSort(savedState: SavedStateHandle): TransactionSort =
+    sortOf(savedState.get<Any?>(TransactionsViewModel.KEY_SORT) as? Bundle)
