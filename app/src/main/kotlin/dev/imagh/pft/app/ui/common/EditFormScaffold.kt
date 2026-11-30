@@ -1,5 +1,6 @@
 package dev.imagh.pft.app.ui.common
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -28,6 +29,8 @@ import dev.imagh.pft.app.ui.theme.PftSymbol
  * @param primaryLabel the primary action's text, a verb; "Save" by default.
  * @param saving true while the form is being saved.
  * @param onBack called when Back is tapped, or null for no Back button.
+ * @param aboveAction content pinned directly above the primary action, in the thumb zone (the transaction form's
+ *   amount keypad); nothing by default, and then the bar is exactly the [BottomActionBar].
  * @param content the form's fields as list items (for example one [NameField] per item).
  */
 @Composable
@@ -39,6 +42,7 @@ fun EditFormScaffold(
     primaryLabel: String = stringResource(R.string.form_save),
     saving: Boolean = false,
     onBack: (() -> Unit)? = null,
+    aboveAction: @Composable () -> Unit = {},
     content: LazyListScope.() -> Unit,
 ) {
     val backLabel = stringResource(R.string.form_back)
@@ -49,7 +53,10 @@ fun EditFormScaffold(
         subtitle = subtitle,
         actions = { if (onBack != null) HeaderIconButton(PftSymbol.BACK, backLabel, onBack) },
         bottomBar = {
-            BottomActionBar(primary = BottomBarAction(primaryLabel, enabled = !saving, onClick = onPrimary))
+            Column {
+                aboveAction()
+                BottomActionBar(primary = BottomBarAction(primaryLabel, enabled = !saving, onClick = onPrimary))
+            }
         },
         content = content,
     )

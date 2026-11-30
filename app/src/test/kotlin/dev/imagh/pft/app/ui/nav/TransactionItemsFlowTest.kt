@@ -291,9 +291,9 @@ class TransactionItemsFlowTest {
         showHost()
         awaitText("No transactions this month")
         compose.onNodeWithContentDescription("Add transaction").performClick()
-        awaitText("Amount")
+        compose.awaitAmountField()
 
-        type("Amount", "2000")
+        compose.typeAmount("2000")
         choose("Account", "HDFC")
         tap("Split into items")
         awaitText("Item 1 amount")

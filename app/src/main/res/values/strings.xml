@@ -88,6 +88,9 @@
     <string name="transaction_from_label">From account</string>
     <string name="transaction_to_label">To account</string>
     <string name="transaction_date_label">Date</string>
+    <!-- Amount keypad (AmountKeypad): the spoken names of the two keys that are not a digit. -->
+    <string name="keypad_point">Decimal point</string>
+    <string name="keypad_backspace">Backspace</string>
     <string name="transaction_title_label">Title (optional)</string>
     <string name="transaction_category_label">Category (optional)</string>
     <string name="transaction_tags_label">Tags (optional)</string>

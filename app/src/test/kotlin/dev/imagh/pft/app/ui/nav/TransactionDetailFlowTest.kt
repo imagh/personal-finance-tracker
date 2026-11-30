@@ -1,14 +1,11 @@
 package dev.imagh.pft.app.ui.nav
 
-import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextReplacement
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import dev.imagh.pft.app.data.PftDatabase
@@ -245,7 +242,7 @@ class TransactionDetailFlowTest {
 
         tap("Edit")
         awaitText("Edit entry")
-        compose.onNode(hasSetTextAction() and hasText("250.00")).performTextReplacement("300")
+        compose.retypeAmount("250.00", "300")
         tap("Save")
         awaitDescription("Expense, ₹300.00")
 

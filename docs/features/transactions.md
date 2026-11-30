@@ -73,8 +73,13 @@ where you came from: the tab after an add, the detail after an edit, which then 
 - **Type.** Expense, Income or Transfer. A new form starts as an expense. When you edit, an expense and an
   income can be switched into each other, but a transfer stays a transfer and an expense or income never turns
   into one.
-- **Amount.** In rupees, up to two decimals (grouping like 1,00,000 is fine). It must be more than zero and
-  not more than the limit. The sign comes from the type, so you never type a minus.
+- **Amount.** In rupees, up to two decimals. It must be more than zero and not more than the limit. The sign
+  comes from the type, so you never type a minus. You type it on a **keypad** (1 to 9, a decimal point, 0 and
+  backspace), not on the phone's keyboard: tap the amount and the keypad opens above **Save**. A key that would
+  make the amount wrong does nothing (a third decimal digit, a second point, an amount over the limit); a lone 0
+  is replaced by the next digit, and a point on an empty amount starts "0.". Tap another field, or press Back,
+  to close the keypad (Back closes it first and leaves the form only the next time). The amounts of a split
+  form's items are ordinary fields with the phone's keyboard.
 - **Account.** Required: pick it from your active accounts. For a transfer there are two, **From account** and
   **To account**, and they must be different.
 - **Date.** Opens a calendar. A new transaction takes the time of day it was opened at, and changing the date
@@ -132,8 +137,17 @@ transfer, which cannot be split).
   least 48dp.
 - Account, category, tags and date are each one button that says its name and its value together ("Account,
   HDFC", "Date, Nov 15, 2026"); an error on one is announced with it. Type is one group of choices.
+- The amount is one button that says "Amount, ₹250" (or just "Amount" while empty) and opens the keypad. Each
+  keypad key is one button named for what it types: "1" to "9", "0", "Decimal point" and "Backspace".
 - The "category cleared" notice and the failure message are announced when they appear, without moving focus.
 - Every field is at least 48dp tall.
+
+### Motion
+
+The **+** button grows into the new-transaction form, and a row grows into its detail, as one moving shape;
+going back shrinks it again. Editing from the detail simply slides the form in, as any screen does. A day's group fades in and out when entries come or go and the
+days below slide into place. Every key of the keypad shrinks slightly while pressed and gives a light tick. With "Remove
+animations" turned on in the phone's accessibility settings none of this moves: the screens simply appear.
 
 ### What is not here yet
 

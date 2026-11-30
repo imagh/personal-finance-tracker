@@ -26,6 +26,7 @@ import dev.imagh.pft.app.ui.common.MoneySize
 import dev.imagh.pft.app.ui.common.MoneyText
 import dev.imagh.pft.app.ui.common.MoneyTone
 import dev.imagh.pft.app.ui.common.StatusChip
+import dev.imagh.pft.app.ui.nav.sharedContainer
 import dev.imagh.pft.app.ui.theme.PftSymbol
 import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.ledger.transaction.TxnState
@@ -48,6 +49,8 @@ import dev.imagh.pft.ledger.transaction.TxnState
  * @param state what to show.
  * @param actions what the screen can do.
  * @param snackbarHost the host the route shows its messages on.
+ * @param sharedKey the shared-element key pairing the screen with the row it grew from (slice C C6), or null for
+ *   none; see `sharedContainer`.
  */
 @Composable
 internal fun TransactionDetailScreen(
@@ -55,6 +58,7 @@ internal fun TransactionDetailScreen(
     actions: DetailActions,
     modifier: Modifier = Modifier,
     snackbarHost: @Composable () -> Unit = {},
+    sharedKey: String? = null,
 ) {
     val detail = state.detail
     val texts = rowTexts()
@@ -67,7 +71,7 @@ internal fun TransactionDetailScreen(
     val deleteLabel = stringResource(R.string.transaction_detail_delete)
     CollapsingHeaderScaffold(
         title = title,
-        modifier = modifier,
+        modifier = modifier.sharedContainer(sharedKey),
         style = HeaderStyle.Standard,
         actions = { HeaderIconButton(PftSymbol.BACK, backLabel, actions.onBack) },
         bottomBar =

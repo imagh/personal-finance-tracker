@@ -16,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.imagh.pft.app.di.AppServices
 import dev.imagh.pft.app.ui.common.failureRes
+import dev.imagh.pft.app.ui.nav.SharedElements
 import java.time.Clock
 
 /**
@@ -87,5 +88,11 @@ internal fun TransactionDetailRoute(
                 onDelete = viewModel::delete,
             )
         }
-    TransactionDetailScreen(state, actions, modifier, snackbarHost = { SnackbarHost(snackbars) })
+    TransactionDetailScreen(
+        state,
+        actions,
+        modifier,
+        snackbarHost = { SnackbarHost(snackbars) },
+        sharedKey = rawId?.let(SharedElements::transaction),
+    )
 }

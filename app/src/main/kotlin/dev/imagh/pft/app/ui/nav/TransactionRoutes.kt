@@ -5,7 +5,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
-import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import dev.imagh.pft.app.di.AppServices
 import dev.imagh.pft.app.ui.transactions.Returned
@@ -16,7 +15,7 @@ import dev.imagh.pft.app.ui.transactions.TransactionEditRequest
 import dev.imagh.pft.app.ui.transactions.TransactionEditRoute
 import dev.imagh.pft.app.ui.transactions.TransactionsNavigation
 import dev.imagh.pft.app.ui.transactions.TransactionsRoute
-import dev.imagh.pft.ledger.query.LedgerEntry
+import dev.imagh.pft.app.ui.transactions.routeId
 import java.time.Clock
 
 /**
@@ -32,7 +31,7 @@ internal fun NavGraphBuilder.transactionsTabRoot(
     services: AppServices,
     clock: () -> Clock,
 ) {
-    composable(Routes.TRANSACTIONS) { entry ->
+    sharedComposable(Routes.TRANSACTIONS) { entry ->
         val notFound by entry.savedStateHandle
             .getStateFlow(TRANSACTION_NOT_FOUND, false)
             .collectAsStateWithLifecycle()
@@ -44,7 +43,7 @@ internal fun NavGraphBuilder.transactionsTabRoot(
             clock,
             TransactionsNavigation(
                 onAdd = { navController.navigate(Routes.transactionEdit()) },
-                onOpen = { navController.navigate(Routes.transactionDetail(idOf(it))) },
+                onOpen = { navController.navigate(Routes.transactionDetail(it.routeId())) },
                 onSearch = { navController.navigate(Routes.SEARCH) },
             ),
             Returned(
@@ -68,8 +67,10 @@ internal fun NavGraphBuilder.transactionEditRoute(
     services: AppServices,
     clock: () -> Clock,
 ) {
-    composable(
+    sharedComposable(
         Routes.TRANSACTION_EDIT,
+        // Only a new transaction grows out of the "+"; an edit (an id) has nothing to pair with and slides in.
+        container = { it.arguments?.getString(Routes.ARG_ID) == null },
         arguments =
             listOf(Routes.ARG_ID, Routes.ARG_TYPE, Routes.ARG_SPLIT).map { name ->
                 navArgument(name) {
@@ -115,8 +116,9 @@ internal fun NavGraphBuilder.transactionDetailRoute(
     services: AppServices,
     clock: () -> Clock,
 ) {
-    composable(
+    sharedComposable(
         Routes.TRANSACTION_DETAIL,
+        container = { true },
         arguments =
             listOf(
                 navArgument(Routes.ARG_ID) {
@@ -150,13 +152,6 @@ internal fun NavGraphBuilder.transactionDetailRoute(
         )
     }
 }
-
-/** The id the edit form is opened with for [entry]: the transaction's, or a transfer's outgoing leg's. */
-internal fun idOf(entry: LedgerEntry): String =
-    when (entry) {
-        is LedgerEntry.Single -> entry.transaction.meta.id.value
-        is LedgerEntry.Transfer -> entry.outgoing.meta.id.value
-    }
 
 /**
  * The saved-state flag the transaction form and the detail leave on the entry underneath (the Transactions tab, Home

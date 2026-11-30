@@ -4,6 +4,7 @@ import dev.imagh.pft.app.ui.common.GlyphSource
 import dev.imagh.pft.app.ui.common.MoneySemantic
 import dev.imagh.pft.app.ui.common.MoneyTone
 import dev.imagh.pft.app.ui.common.moneyTone
+import dev.imagh.pft.app.ui.nav.SharedElements
 import dev.imagh.pft.app.ui.theme.PftSymbol
 import dev.imagh.pft.app.ui.transactions.EntryFixtures.card
 import dev.imagh.pft.app.ui.transactions.EntryFixtures.dining
@@ -218,5 +219,36 @@ class TransactionRowMapperTest {
         TransactionRowMapper.toModel(entry, names, texts) { tapped++ }.onClick?.invoke()
 
         tapped shouldBe 1
+    }
+
+    // --- The shared-element key (slice C C6)
+
+    @Test
+    fun `a tappable row carries the key its detail grows from, a row nobody can open carries none`() {
+        val entry = single(txn("t-77"))
+
+        TransactionRowMapper.toModel(entry, names, texts).sharedKey shouldBe null
+        TransactionRowMapper.toModel(entry, names, texts) {}.sharedKey shouldBe SharedElements.transaction("t-77")
+    }
+
+    @Test
+    fun `a transfer's key is its outgoing leg's id, the id its detail is opened with`() {
+        val entry = transfer()
+
+        TransactionRowMapper.toModel(entry, names, texts) {}.sharedKey shouldBe SharedElements.transaction("t-out")
+        entry.routeId() shouldBe "t-out"
+        single(txn("t-5")).routeId() shouldBe "t-5"
+    }
+
+    @Test
+    fun `two entries never share a key`() {
+        val keys =
+            listOf(
+                "a",
+                "b",
+                "c",
+            ).map { TransactionRowMapper.toModel(single(txn(it)), names, texts) {}.sharedKey }
+
+        keys.toSet().size shouldBe 3
     }
 }

@@ -351,7 +351,16 @@ outside `[0, 1)` (NaN included) and a duration of 0 or less with `IllegalArgumen
   and a drag that turns into a scroll releases the press.
 - **Reduced motion:** Compose honours the system animator-duration scale, so animations jump to
   their end state. Rule: no logic waits on an animation to finish (a delete commits on the state
-  change, not at the end of a collapse).
+  change, not at the end of a collapse). Motion built from structure rather than a clock is skipped
+  outright when the animator scale is 0 (`PftMotion.reducedMotion`, `rememberReducedMotion()`): shared
+  elements (`sharedContainer`) and the lazy-list item animations (`animatedItem()`).
+- **Shared elements (C6):** `ui/nav/SharedElements.kt` is the only file that opts into
+  `SharedTransitionLayout`. The FAB grows into the new-transaction form and a Transactions or Home or
+  search row into its detail as container transforms (`sharedBounds`, bounds on `PftMotion.gentleBounds`,
+  content fading on `smooth`); the destination fades in and out rather than sliding (`containerEnter`,
+  `containerExit`) only when a shared element really grows into it (the new-transaction form, the detail); the
+  form opened to edit slides like any other screen. Day groups in the Transactions list use `animatedItem()` (insert, removal, a
+  neighbour moving). The amount keypad is local to `ui/transactions`.
 - **Judging motion:** only on a release-like build. Debug Compose builds are much slower, so a debug
   jank verdict is meaningless (plan §10, §11).
 
@@ -672,9 +681,9 @@ variants are for selected navigation items only and are not shipped yet (A5 adds
 `material-icons-extended` or `material-icons-core`: detekt `ForbiddenImport` bans `androidx.compose.material.icons.*` in our
 sources (M3's own internals may still use it).
 
-- **Registry.** `PftSymbol` (`ui/theme`) is an enum of 92 symbols, `PftSymbol(key, res)`, with `PftSymbol.fromKey(key)` (exact
+- **Registry.** `PftSymbol` (`ui/theme`) is an enum of 96 symbols, `PftSymbol(key, res)`, with `PftSymbol.fromKey(key)` (exact
   match, null if unknown). Each is a vector drawable `res/drawable/sym_<key>.xml` (24dp, viewport 960, path data from the SVG,
-  black: tint it with `Icon`), 0.5 to 1.5 KB; all 92 total 73 KB.
+  black: tint it with `Icon`), 0.5 to 1.5 KB; all 92 of the first import total 73 KB.
 - **Keys are permanent.** They are persisted in `category.icon_key` (`sym:<key>`), so like the application ID they are never renamed or
   removed, only added. `app/src/test/resources/pft-symbol-keys.txt` pins every key: removing or renaming one fails
   `PftSymbolTest`, and so does adding one without listing it (so additions are a visible edit). An unknown key (for example from a newer
@@ -716,7 +725,7 @@ Permanent key (Material Symbols name when different). Chrome keys are semantic; 
 
 | Group | Keys |
 |---|---|
-| Chrome | `back` (arrow_back), `forward` (arrow_forward), `add`, `close`, `check`, `search`, `filter` (filter_list), `overflow` (more_vert), `chevron_left`, `chevron_right`, `expand_more`, `expand_less`, `edit`, `delete`, `undo`, `lock`, `settings`, `calendar` (calendar_month), `info`, `warning`, `error`, `visibility`, `visibility_off`, `download`, `upload`, `tune`, `sort`, `transfer` (swap_horiz), `tag` (label), `history`, `check_circle`, `south_west` (In, the Income quick action), `north_east` (Out), `more_horiz` (the More tab) |
+| Chrome | `back` (arrow_back), `forward` (arrow_forward), `add`, `close`, `check`, `search`, `filter` (filter_list), `overflow` (more_vert), `chevron_left`, `chevron_right`, `expand_more`, `expand_less`, `edit`, `delete`, `undo`, `lock`, `settings`, `calendar` (calendar_month), `info`, `warning`, `error`, `visibility`, `visibility_off`, `download`, `upload`, `tune`, `sort`, `transfer` (swap_horiz), `tag` (label), `history`, `check_circle`, `south_west` (In, the Income quick action), `north_east` (Out), `more_horiz` (the More tab), `backspace` (the amount keypad) |
 | Food and drink | `restaurant`, `local_cafe`, `fastfood`, `local_bar`, `bakery_dining`, `local_pizza`, `icecream` |
 | Shopping | `shopping_cart`, `shopping_bag`, `grocery`, `checkroom`, `redeem`, `diamond` |
 | Transport | `directions_car`, `directions_bus`, `train`, `local_taxi`, `two_wheeler`, `flight`, `local_gas_station` |

@@ -4,11 +4,11 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
 import dev.imagh.pft.app.di.AppServices
 import dev.imagh.pft.app.ui.search.SearchNavigation
 import dev.imagh.pft.app.ui.search.SearchRoute
 import dev.imagh.pft.app.ui.transactions.Returned
+import dev.imagh.pft.app.ui.transactions.routeId
 import java.time.Clock
 
 /**
@@ -24,7 +24,7 @@ internal fun NavGraphBuilder.searchRoute(
     services: AppServices,
     clock: () -> Clock,
 ) {
-    composable(Routes.SEARCH) { entry ->
+    sharedComposable(Routes.SEARCH) { entry ->
         val notFound by entry.savedStateHandle
             .getStateFlow(TRANSACTION_NOT_FOUND, false)
             .collectAsStateWithLifecycle()
@@ -36,7 +36,7 @@ internal fun NavGraphBuilder.searchRoute(
             clock,
             SearchNavigation(
                 onBack = { navController.popBackStack() },
-                onOpen = { navController.navigate(Routes.transactionDetail(idOf(it))) },
+                onOpen = { navController.navigate(Routes.transactionDetail(it.routeId())) },
             ),
             Returned(
                 notFound = notFound,

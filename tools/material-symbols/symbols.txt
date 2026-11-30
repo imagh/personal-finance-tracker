@@ -38,6 +38,7 @@ check_circle check_circle
 south_west south_west
 north_east north_east
 more_horiz more_horiz
+backspace backspace
 
 # --- Food and drink ---
 restaurant restaurant

@@ -4,6 +4,7 @@ import dev.imagh.pft.app.ui.common.GlyphSource
 import dev.imagh.pft.app.ui.common.MoneySemantic
 import dev.imagh.pft.app.ui.common.TransactionRowModel
 import dev.imagh.pft.app.ui.common.toGlyphSource
+import dev.imagh.pft.app.ui.nav.SharedElements
 import dev.imagh.pft.app.ui.theme.PftSymbol
 import dev.imagh.pft.ledger.query.LedgerEntry
 import dev.imagh.pft.ledger.transaction.LedgerTransaction
@@ -47,7 +48,8 @@ internal class RowTexts(
 internal object TransactionRowMapper {
     /**
      * The row for [entry], with names from [names] and words from [texts]. The row is tappable only when
-     * [onClick] is given (the edit form arrives in C4b, so the tab passes none yet).
+     * [onClick] is given; a tappable row also carries the shared-element key its detail grows from
+     * ([SharedElements.transaction] of [routeId]), so the row and the detail it opens move as one (slice C C6).
      */
     fun toModel(
         entry: LedgerEntry,
@@ -58,6 +60,8 @@ internal object TransactionRowMapper {
         when (entry) {
             is LedgerEntry.Single -> single(entry, names, texts, onClick)
             is LedgerEntry.Transfer -> transfer(entry, names, texts, onClick)
+        }.let { model ->
+            if (onClick == null) model else model.copy(sharedKey = SharedElements.transaction(entry.routeId()))
         }
 
     private fun single(
@@ -171,3 +175,13 @@ internal object TransactionRowMapper {
 
     private val TRANSFER_GLYPH = GlyphSource.Symbol(PftSymbol.TRANSFER)
 }
+
+/**
+ * The id a transaction's detail and edit form are opened with for this entry: the transaction's, or a transfer's
+ * outgoing leg's (the detail finds both legs).
+ */
+internal fun LedgerEntry.routeId(): String =
+    when (this) {
+        is LedgerEntry.Single -> transaction.meta.id.value
+        is LedgerEntry.Transfer -> outgoing.meta.id.value
+    }
