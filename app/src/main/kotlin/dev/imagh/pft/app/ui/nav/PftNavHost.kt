@@ -56,7 +56,11 @@ import java.time.Clock
  * - **Setup to the app** pops Setup off the back stack (`popUpTo(SETUP) { inclusive = true }`), so Back
  *   on Home leaves the app and never returns to Setup.
  * - **Transitions** are the design system's `PftMotion.navEnter/navExit/navPopEnter/navPopExit`, for
- *   every route.
+ *   every route except the two a shared element grows into (a new transaction's form and the detail), which
+ *   fade in and out instead ([sharedComposable]); the form opened to edit slides like any other.
+ * - **Shared elements (slice C C6).** The graph sits in a [SharedElementHost], and the Transactions tab's "+"
+ *   and a transaction row are container transforms into the form and the detail ([SharedElements]); with
+ *   animations turned off they are skipped.
  * - **Predictive back** is enabled by the manifest's `enableOnBackInvokedCallback`; the host's own
  *   back handling drives the pop transition.
  *
@@ -121,7 +125,7 @@ fun PftNavHost(
 
     Box(modifier) {
         CompositionLocalProvider(LocalTabBarClearance provides clearance) {
-            PftNavGraph(navController, services, hasIdentity, clock)
+            SharedElementHost { PftNavGraph(navController, services, hasIdentity, clock) }
         }
         if (barShown && selected != null) {
             PftTabBar(

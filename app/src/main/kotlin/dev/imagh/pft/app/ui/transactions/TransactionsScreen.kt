@@ -42,8 +42,11 @@ import dev.imagh.pft.app.ui.common.LocalTabBarClearance
 import dev.imagh.pft.app.ui.common.RowAction
 import dev.imagh.pft.app.ui.common.TransactionRow
 import dev.imagh.pft.app.ui.common.periodSwipe
+import dev.imagh.pft.app.ui.nav.SharedElements
+import dev.imagh.pft.app.ui.nav.sharedContainer
 import dev.imagh.pft.app.ui.theme.PftSymbol
 import dev.imagh.pft.app.ui.theme.PftTheme
+import dev.imagh.pft.app.ui.theme.animatedItem
 import dev.imagh.pft.ledger.query.LedgerEntry
 import dev.imagh.pft.ledger.query.TransactionSort
 import java.time.Clock
@@ -66,6 +69,10 @@ import java.time.YearMonth
  * - **Filters (C5c).** With [filters] the overflow menu opens the filters sheet ([FilterSheet]); while a filter is
  *   active one chip per filter shows under the strip ([ActiveFilterChips]), the banner and day totals are the filtered
  *   ones (the ViewModel reads them so), and an empty month says "No transactions match these filters".
+ * - **Motion (C6).** The "+" is the shared element the new-transaction form grows from ([SharedElements.ADD]), a
+ *   row is the one its detail grows from (its [TransactionRowModel.sharedKey]), and a day (or the flat list) fades
+ *   and slides when it is inserted, removed or moved by an insert or removal above it; none of it with reduced
+ *   motion on.
  * - **Tab bar.** `LocalTabBarClearance` lifts the add button and adds the bar's height below the last row (and
  *   room for the button), so neither the bar nor the button covers a row.
  *
@@ -115,7 +122,10 @@ internal fun TransactionsScreen(
             },
             floatingActionButton = {
                 if (add != null) {
-                    FloatingActionButton(onClick = add.onClick, modifier = Modifier.padding(bottom = barClearance)) {
+                    FloatingActionButton(
+                        onClick = add.onClick,
+                        modifier = Modifier.padding(bottom = barClearance).sharedContainer(SharedElements.ADD),
+                    ) {
                         Icon(painterResource(PftSymbol.ADD.res), contentDescription = add.label)
                     }
                 }
@@ -163,12 +173,12 @@ private fun LazyListScope.entryRows(
         entries.map { entry -> TransactionRowMapper.toModel(entry, state.names, texts, onOpen?.let { { it(entry) } }) }
     items(state.days, key = { it.day.toString() }) { day ->
         val rows = remember(day, state.names, texts, onOpen) { rowsOf(day.entries) }
-        DayGroup(day.day, state.today, rows, total = day.net)
+        DayGroup(day.day, state.today, rows, animatedItem(), total = day.net)
     }
     if (state.flat.isNotEmpty()) {
         item(key = FLAT_KEY) {
             val rows = remember(state.flat, state.names, texts, onOpen) { rowsOf(state.flat) }
-            GroupedSection(Modifier.padding(top = PftTheme.spacing.md)) {
+            GroupedSection(animatedItem().padding(top = PftTheme.spacing.md)) {
                 rows.forEach { model -> row { TransactionRow(model) } }
             }
         }

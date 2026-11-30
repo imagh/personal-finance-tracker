@@ -22,6 +22,8 @@ import dev.imagh.pft.app.ui.common.AmountField
 import dev.imagh.pft.app.ui.common.DateField
 import dev.imagh.pft.app.ui.common.EditFormScaffold
 import dev.imagh.pft.app.ui.common.NameField
+import dev.imagh.pft.app.ui.nav.SharedElements
+import dev.imagh.pft.app.ui.nav.sharedContainer
 import dev.imagh.pft.ledger.transaction.TransactionType
 import java.time.Clock
 
@@ -50,6 +52,8 @@ import java.time.Clock
  * @param state what to show.
  * @param actions what each field and Save do.
  * @param onBack called when Back is tapped.
+ * @param sharedKey the shared-element key the form's container is paired with (the add button it grows from), or
+ *   null for none; see `sharedContainer`.
  */
 @Composable
 internal fun TransactionEditScreen(
@@ -57,13 +61,14 @@ internal fun TransactionEditScreen(
     actions: TransactionEditActions,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    sharedKey: String? = null,
 ) {
     var sheet by rememberSaveable { mutableStateOf(Sheet.NONE) }
     var sheetItem by rememberSaveable { mutableIntStateOf(0) }
     EditFormScaffold(
         title = stringResource(titleRes(state)),
         onPrimary = actions.save,
-        modifier = modifier,
+        modifier = modifier.sharedContainer(sharedKey),
         // Save is also disabled while a split form's items do not add up to its amount (the Remaining line says why).
         saving = state.saving || !state.loaded || state.notFound || state.itemsUnbalanced,
         onBack = onBack,
@@ -217,5 +222,11 @@ internal fun TransactionEditRoute(
                 onItems = viewModel::onItemsChange,
             )
         }
-    TransactionEditScreen(state, actions, onBack = { latest.onBack() }, modifier = modifier)
+    TransactionEditScreen(
+        state,
+        actions,
+        onBack = { latest.onBack() },
+        modifier = modifier,
+        sharedKey = SharedElements.ADD.takeIf { request.id == null },
+    )
 }
