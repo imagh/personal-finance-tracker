@@ -129,6 +129,7 @@ Abbreviations: **M1a** = the M1a plan, **IT** = the itemised plan, **DS** = the 
 | 24 | M1a: period, scope and anchor editability not stated | Changing a monthly budget to weekly breaks every revision's alignment | period type, anchor and custom end are **fixed at creation** (§12 Q1); scope is not versioned (§12 Q2) |
 | 25 | M1a D2: "a mixed scope is the union (an OR, documented)" | IT §3.4: per line | union applied **per line**: a line counts once if its category is in scope **or** it carries a scoped tag |
 | 26 | CR D6: Budgets quick action, meter "x% of budget · n days left" | `QuickActionRow` and `BudgetMeter` exist; Home's single read is one `runner.inTransaction` | D4f feeds both from `BudgetProgressService.homeMeter` inside Home's one read |
+| 27 | This plan's first draft: D4f gives `HomeViewModel` a "7th constructor parameter" | `HomeViewModel` already takes six (`ui/home/HomeViewModel.kt:96-103`); detekt 1.23.7 `LongParameterList` flags a constructor at 7 (digest "Build": "a service tops out at 6") | D4f replaces `queries: TransactionQueries` with a plain holder **`HomeReads(transactions, budgets)`**; the budget detail ViewModel is capped at six up front (D4d) |
 
 ## 3. Design & decision
 
@@ -368,7 +369,7 @@ interface SpendingQueries {
     - ‹ shows last month with **the old limit** after an edit this month (B-4) and its transactions; › returns; › is disabled on the current period; a past period from "Past periods" opens that period;
     - Archive from the detail returns to the list with the row in Archived; the archived detail offers Unarchive only.
   - Goldens: `BudgetDetailScreenshotTest` (under, at threshold, over, past period; light and dark).
-- **Green:** `ui/common/CollapsingHeaderScaffold.kt` (`HeaderPeriod.canPrevious/canNext`); `ui/budgets/{BudgetDetailScreen,BudgetDetailViewModel,BudgetDetailFacts,PastPeriods}.kt`; `TransactionRowMapper` gains an optional `shown: Paise? = null` (the counted portion) and the "of" meta, default unchanged; `DeletedTransactionUndo` on the detail.
+- **Green:** `ui/common/CollapsingHeaderScaffold.kt` (`HeaderPeriod.canPrevious/canNext`); `ui/budgets/{BudgetDetailScreen,BudgetDetailViewModel,BudgetDetailFacts,PastPeriods}.kt`. **`BudgetDetailViewModel` stays at ≤ 6 constructor parameters through D4e** (§2.2 item 27): take `savedState`, `reads: BudgetDetailReads(progress, budgets, names)`, `undo`, `clock`, so D4e adds `audit: AuditQueries` to `BudgetDetailReads` rather than to the constructor; `TransactionRowMapper` gains an optional `shown: Paise? = null` (the counted portion) and the "of" meta, default unchanged; `DeletedTransactionUndo` on the detail.
 - **Refactor:** none.
 - **Docs:** `docs/features/budgets.md` (the detail, past periods, the daily pace, how itemised transactions count, unverified spend); `app/README.md`.
 - **Tier:** T2 (screen on existing blocks; one shared-component flag).
@@ -389,7 +390,7 @@ interface SpendingQueries {
   - `HomeFlowTest`: the card shows the meter and its words once a budget exists; the quick-action row shows four actions, Budgets last, and Budgets selects the Budgets tab; with no budget the meter is absent.
   - `QuickActionRowTest`: four actions fit at 320dp and 200% font, each ≥ 48dp.
   - Goldens: re-record only the Home goldens that gain the fourth action (check each `_compare.png` first, digest "Goldens").
-- **Green:** `HomeViewModel` (7th constructor parameter: `budgets: BudgetProgressService`), `HomeScreen.quickActions`, `HomeNavigation`.
+- **Green:** `HomeViewModel` keeps six constructor parameters (detekt, §2.2 item 27): `queries: TransactionQueries` becomes `reads: HomeReads`, a new plain `data class HomeReads(val transactions: TransactionQueries, val budgets: BudgetProgressService)` in `ui/home` (a holder, not an interface: no abstraction-bar cost), built in the factory at `HomeViewModel.kt:193`; `HomeScreen.quickActions`, `HomeNavigation`. Existing `HomeViewModelTest` construction sites change mechanically in the same commit.
 - **Refactor:** none.
 - **Docs:** `docs/features/budgets.md` (Home), `docs/features/transactions.md` (`:325-329` "no budget bar until budgets arrive" removed).
 - **Tier:** T2 (money on the card).
@@ -502,7 +503,7 @@ interface SpendingQueries {
 | Month-end anchors give off-by-one periods | wrong spent per period | property tests (exactly one period per date, contiguity, `previous(next(p)) == p`) plus named 28/29/30/31 cases |
 | Overflow in percentages with huge spends | crash or wrong state | states compare paise via `thresholdAmount`; `usedBps` capped before multiplying; `BigInteger` reference property test |
 | A lost join row widens a budget to everything | silent overcount | `scope_kind` column; mapper fails closed on mismatch |
-| `TooManyFunctions` / `LongParameterList` mid-PR | stalled D2b/D2c | the two-service split and `BudgetScopeCheck` are decided up front (BD4) |
+| `TooManyFunctions` / `LongParameterList` mid-PR | stalled D2b/D2c, D4d/D4e, D4f | the two-service split and `BudgetScopeCheck` are decided up front (BD4); `HomeReads` and `BudgetDetailReads` keep both ViewModels at six parameters (§2.2 item 27) |
 | A fifth tab label does not fit at 320dp | clipped tab | existing `activeLabelFits` rule; D4b test at 320dp and 200% |
 | Golden churn from the new symbol | noisy review | symbol in its own commit, re-record only the six `category-glyph-symbols-*` goldens |
 | Robolectric hang during `check` | lost session time | `check-retry.sh` in the background; tab-root ViewModels read once at start |
