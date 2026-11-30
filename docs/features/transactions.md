@@ -5,7 +5,7 @@ Status: **You can add, edit, split, view, verify, delete and search for a transa
 detail, from which you can edit it, split it into items, mark it verified, read its history or delete it (with
 Undo); the search icon in the Transactions tab's header finds a transaction by words in its title, description or an
 item's note, in any month; Home shows this month's spend, three shortcuts and your latest five. Filters (C5c) and
-sort (C5d) come in the next changes. PRD: L-1 (every transaction has items), L-5 (transfers are not
+sort (C5d) narrow and order the month. PRD: L-1 (every transaction has items), L-5 (transfers are not
 income or expense), L-9 (every transaction belongs to one account). Plan:
 [2026-11-18-m1a-slice-c-transactions.md](../plans/2026-11-18-m1a-slice-c-transactions.md), amended
 2026-11-25.
@@ -138,8 +138,7 @@ transfer, which cannot be split).
 ### What is not here yet
 
 There is no way to remove
-a category from a transaction once picked (switch the type, or pick another). Filters and sort arrive in
-C5c and C5d. The settings sheet for the banner (roadmap R-7) is deferred.
+a category from a transaction once picked (switch the type, or pick another). The settings sheet for the banner (roadmap R-7) is deferred.
 
 ## Detail and history
 
@@ -188,7 +187,7 @@ and the action ("transaction, delete").
 ## Filters
 
 The **More options** icon (three dots) beside Search in the Transactions tab's header opens a small menu with
-**Filters**. (Sort arrives in a later update.) Filters narrow the month you are looking at: the list, the totals
+**Filters** and **Sort**. Filters narrow the month you are looking at: the list, the totals
 banner and each day's total all follow them.
 
 - **The sheet.** It opens from the bottom. Nothing you choose in it changes the list until you tap **Apply**,
@@ -232,6 +231,33 @@ banner and each day's total all follow them.
 
 The words you type into the filter boxes are never written to the log or shown in an error, and the filter is kept
 only in the app's memory and its saved screen state, never in the database or in a navigation route.
+
+## Sort
+
+**Sort** in the same overflow menu opens a sheet from the bottom that sets the order of the month's rows. Nothing
+changes until you tap **Apply**, which applies the order and closes the sheet; **Clear** puts the sheet back to
+**Date, descending** (newest first, what the tab showed before) and keeps it open; closing it any other way throws
+your choice away.
+
+- **Sort by.** One of **Date** (when the payment happened), **Date added** (when you entered it), **Date updated**
+  (when it was last changed), **Amount** or **Title** (A to Z, ignoring case; entries without a title come last).
+  An itemised transaction is ranked by its total, a transfer by its amount.
+- **Direction.** **Ascending** or **Descending** (largest, newest or last-in-the-alphabet first).
+- **Day groups.** Only the **Date** sort groups the list under day headings. Any other sort is one flat list with no
+  day headings, because a day heading means nothing when the order is by amount, title or when you entered it.
+- **Totals.** The banner and the filters are unaffected by sort: only the order of the rows changes.
+- **Kept while you use the app.** The sort survives switching tabs and changing month; like the filter it is not
+  saved past closing the app.
+
+### For TalkBack
+
+- The five keys are one group of radio buttons; each speaks its name once and says whether it is selected. The
+  direction is a two-button control. Section titles are headings.
+
+### Privacy
+
+Sort has no typed text; nothing about it is written to the log. It is kept only in the app's memory and saved screen
+state, never in the database or in a navigation route.
 
 ## Search
 
