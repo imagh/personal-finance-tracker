@@ -350,6 +350,8 @@ Conventions are those of the M1a plan (line 196): core tests use Kotest under `c
 - **Green:** `AuditQueries.forTransaction` in core and Room (one parameterised query over `audit_entry` `(entity_type, entity_id)`, using the existing index, `data-model.md:38`), plus the detail screen and history labels.
 
 ### Later-slice deltas (no new PRs; each rides its slice's PR)
+**Amended for slice D (2026-11-30):** the D2/D3 deltas below are carried by [`2026-11-30-m1a-slice-d-budgets.md`](2026-11-30-m1a-slice-d-budgets.md) (D2a, D2c, D3). `spendingLinesBetween` is not built; budgets read whole transactions with their items through `SpendingQueries.spendingBetween` and count the in-scope share in `:core:budget`.
+
 - **D2:** in `BudgetCalculatorTest`:
   - a category budget counts only the in-scope line of an itemised transaction;
   - the overall budget counts the whole amount once;
