@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -33,15 +34,18 @@ import dev.imagh.pft.app.di.AppServices
 import dev.imagh.pft.app.ui.common.CollapsingHeaderScaffold
 import dev.imagh.pft.app.ui.common.DayGroup
 import dev.imagh.pft.app.ui.common.EmptyState
+import dev.imagh.pft.app.ui.common.GroupedSection
 import dev.imagh.pft.app.ui.common.HeaderIconButton
 import dev.imagh.pft.app.ui.common.HeaderPeriod
 import dev.imagh.pft.app.ui.common.HeaderStyle
 import dev.imagh.pft.app.ui.common.LocalTabBarClearance
 import dev.imagh.pft.app.ui.common.RowAction
+import dev.imagh.pft.app.ui.common.TransactionRow
 import dev.imagh.pft.app.ui.common.periodSwipe
 import dev.imagh.pft.app.ui.theme.PftSymbol
 import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.ledger.query.LedgerEntry
+import dev.imagh.pft.ledger.query.TransactionSort
 import java.time.Clock
 import java.time.YearMonth
 
@@ -73,8 +77,11 @@ import java.time.YearMonth
  * @param onOpen called with the entry whose row was tapped, or null for rows that are not tappable.
  * @param onSearch called for the header's Search button (C5b), or null for no button.
  * @param filters what the filter controls call (C5c), or null for none: with it the header has a "More options" button
- *   whose menu holds "Filters" (the sort item arrives with C5d), the sheet it opens, and the chips row under the strip;
+ *   whose menu holds "Filters", the sheet it opens, and the chips row under the strip;
  *   left null none of them is drawn, because a control with nowhere to go is never drawn.
+ * @param onSort called with the sheet's draft when Apply is tapped (C5d), or null for no Sort: with it the overflow
+ *   menu holds "Sort" and opens [SortSheet] on [TransactionsUiState.sort]. A sort other than by payment date draws
+ *   [TransactionsUiState.flat], one list with no day headers.
  * @param snackbarHost the host the route shows its messages on.
  */
 @Composable
@@ -88,6 +95,7 @@ internal fun TransactionsScreen(
     onOpen: ((LedgerEntry) -> Unit)? = null,
     onSearch: (() -> Unit)? = null,
     filters: FilterActions? = null,
+    onSort: ((TransactionSort) -> Unit)? = null,
     snackbarHost: @Composable () -> Unit = {},
 ) {
     val spacing = PftTheme.spacing
@@ -96,12 +104,15 @@ internal fun TransactionsScreen(
     val months = remember(state.span) { monthsIn(state.span) }
     val swipe = remember(onPreviousMonth, onNextMonth) { HeaderPeriod(onPreviousMonth, onNextMonth) }
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
+    var sortOpen by rememberSaveable { mutableStateOf(false) }
     Box {
         CollapsingHeaderScaffold(
             title = stringResource(R.string.transactions_title),
             modifier = modifier.periodSwipe(swipe),
             style = HeaderStyle.Standard,
-            actions = { HeaderActions(onSearch, filters) { sheetOpen = true } },
+            actions = {
+                HeaderActions(onSearch, filters, onSort != null, { sheetOpen = true }) { sortOpen = true }
+            },
             floatingActionButton = {
                 if (add != null) {
                     FloatingActionButton(onClick = add.onClick, modifier = Modifier.padding(bottom = barClearance)) {
@@ -115,18 +126,10 @@ internal fun TransactionsScreen(
             if (filters != null && state.filter.isActive) item(key = CHIPS_KEY) { FilterChipsRow(state, filters) }
             if (state.loaded) {
                 item(key = BANNER_KEY) { TotalsBanner(state.totals, Modifier.padding(top = spacing.sm)) }
-                if (state.days.isEmpty()) {
+                if (state.days.isEmpty() && state.flat.isEmpty()) {
                     item(key = EMPTY_KEY) { EmptyState(stringResource(emptyText(state.filter))) }
                 }
-                items(state.days, key = { it.day.toString() }) { day ->
-                    val rows =
-                        remember(day, state.names, texts, onOpen) {
-                            day.entries.map { entry ->
-                                TransactionRowMapper.toModel(entry, state.names, texts, onOpen?.let { { it(entry) } })
-                            }
-                        }
-                    DayGroup(day.day, state.today, rows, total = day.net)
-                }
+                entryRows(state, texts, onOpen)
             }
             // Room below the last row for the add button and the tab bar (zero, so no item, where neither is).
             val roomBelow = (if (add != null) spacing.huge + spacing.huge else 0.dp) + barClearance
@@ -141,6 +144,34 @@ internal fun TransactionsScreen(
                 onDismiss = { sheetOpen = false },
             )
         }
+        if (onSort != null && sortOpen) {
+            SortSheet(initial = state.sort, onApply = onSort, onDismiss = { sortOpen = false })
+        }
+    }
+}
+
+/**
+ * The month's rows: one [DayGroup] per day under a date sort, or one flat list with no day headers under any other (a
+ * day heading over a list ordered by amount or title would mean nothing and the rows would not fall under it).
+ */
+private fun LazyListScope.entryRows(
+    state: TransactionsUiState,
+    texts: RowTexts,
+    onOpen: ((LedgerEntry) -> Unit)?,
+) {
+    fun rowsOf(entries: List<LedgerEntry>) =
+        entries.map { entry -> TransactionRowMapper.toModel(entry, state.names, texts, onOpen?.let { { it(entry) } }) }
+    items(state.days, key = { it.day.toString() }) { day ->
+        val rows = remember(day, state.names, texts, onOpen) { rowsOf(day.entries) }
+        DayGroup(day.day, state.today, rows, total = day.net)
+    }
+    if (state.flat.isNotEmpty()) {
+        item(key = FLAT_KEY) {
+            val rows = remember(state.flat, state.names, texts, onOpen) { rowsOf(state.flat) }
+            GroupedSection(Modifier.padding(top = PftTheme.spacing.md)) {
+                rows.forEach { model -> row { TransactionRow(model) } }
+            }
+        }
     }
 }
 
@@ -148,28 +179,44 @@ internal fun TransactionsScreen(
 private fun emptyText(filter: FilterState): Int =
     if (filter.isActive) R.string.transactions_empty_filtered else R.string.transactions_empty
 
-/** The header's actions: Search (C5b) and the overflow menu with Filters (C5c), each only with somewhere to go. */
+/**
+ * The header's actions: Search (C5b) and the overflow menu with Filters (C5c) and Sort (C5d), each only with somewhere
+ * to go; the overflow button shows only when one of its items does.
+ */
 @Composable
 private fun RowScope.HeaderActions(
     onSearch: (() -> Unit)?,
     filters: FilterActions?,
+    canSort: Boolean,
     onOpenFilters: () -> Unit,
+    onOpenSort: () -> Unit,
 ) {
-    if (onSearch == null && filters == null) return
+    if (onSearch == null && filters == null && !canSort) return
     Spacer(Modifier.weight(1f))
     if (onSearch != null) HeaderIconButton(PftSymbol.SEARCH, stringResource(R.string.transactions_search), onSearch)
-    if (filters != null) {
+    if (filters != null || canSort) {
         var menuOpen by rememberSaveable { mutableStateOf(false) }
         Box {
             HeaderIconButton(PftSymbol.OVERFLOW, stringResource(R.string.transactions_more_options)) { menuOpen = true }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.filter_menu_filters)) },
-                    onClick = {
-                        menuOpen = false
-                        onOpenFilters()
-                    },
-                )
+                if (filters != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.filter_menu_filters)) },
+                        onClick = {
+                            menuOpen = false
+                            onOpenFilters()
+                        },
+                    )
+                }
+                if (canSort) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.sort_menu_sort)) },
+                        onClick = {
+                            menuOpen = false
+                            onOpenSort()
+                        },
+                    )
+                }
             }
         }
     }
@@ -211,6 +258,7 @@ internal class FilterActions(
 private const val STRIP_KEY = "transactions-strip"
 private const val BANNER_KEY = "transactions-banner"
 private const val CHIPS_KEY = "transactions-filter-chips"
+private const val FLAT_KEY = "transactions-flat"
 private const val EMPTY_KEY = "transactions-empty"
 private const val CLEARANCE_KEY = "transactions-clearance"
 
@@ -301,6 +349,7 @@ internal fun TransactionsRoute(
         onOpen = open,
         onSearch = { latest.onSearch() },
         filters = filters,
+        onSort = viewModel::applySort,
         snackbarHost = { SnackbarHost(snackbars) },
     )
 }
