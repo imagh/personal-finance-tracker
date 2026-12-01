@@ -57,6 +57,7 @@ extensions.configure<io.gitlab.arturbosch.detekt.extensions.DetektExtension> {
         "app/build.gradle.kts",
         "core/money/build.gradle.kts",
         "core/ledger/build.gradle.kts",
+        "core/budget/build.gradle.kts",
     )
 }
 
