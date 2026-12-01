@@ -92,3 +92,23 @@ value class TransactionLineId(
         require(value.isNotBlank()) { "TransactionLineId must not be blank" }
     }
 }
+
+/** Identifies a budget (slice D): a spending limit over a scope, for a period type. */
+@JvmInline
+value class BudgetId(
+    override val value: String,
+) : EntityId {
+    init {
+        require(value.isNotBlank()) { "BudgetId must not be blank" }
+    }
+}
+
+/** Identifies one revision of a budget's limit (slice D): the limit that applies from a date. */
+@JvmInline
+value class BudgetRevisionId(
+    override val value: String,
+) : EntityId {
+    init {
+        require(value.isNotBlank()) { "BudgetRevisionId must not be blank" }
+    }
+}

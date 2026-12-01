@@ -78,4 +78,54 @@ class TimeWindowTest :
         test("an extreme month is not clamped: its window fails loudly with an ArithmeticException") {
             shouldThrow<ArithmeticException> { TransactionFilter().window(ist, YearMonth.of(999_999_999, 6)) }
         }
+
+        /** Slice D D2a (BD2): the one place a date range becomes epoch milliseconds. */
+        context("ofDates") {
+            test("one date is one whole day in the zone, half open") {
+                val day = LocalDate.of(2026, 10, 10)
+
+                TimeWindow.ofDates(day, day, ist) shouldBe
+                    TimeWindow(ms("2026-10-09T18:30:00Z"), ms("2026-10-10T18:30:00Z"))
+            }
+
+            test("the last date is inclusive and the window runs from the start of the first date") {
+                TimeWindow.ofDates(LocalDate.of(2026, 10, 10), LocalDate.of(2026, 10, 20), ist) shouldBe
+                    TimeWindow(ms("2026-10-09T18:30:00Z"), ms("2026-10-20T18:30:00Z"))
+            }
+
+            test("across the spring change in Europe/London the day is 23 hours") {
+                val london = ZoneId.of("Europe/London")
+                val day = LocalDate.of(2026, 3, 29) // clocks went forward at 01:00 GMT
+
+                val window = TimeWindow.ofDates(day, day, london)
+
+                (window.endMs - window.startMs) shouldBe 23 * HOUR_MS
+            }
+
+            test("across the autumn change in Europe/London the day is 25 hours") {
+                val london = ZoneId.of("Europe/London")
+                val day = LocalDate.of(2026, 10, 25) // clocks went back at 02:00 BST
+
+                val window = TimeWindow.ofDates(day, day, london)
+
+                (window.endMs - window.startMs) shouldBe 25 * HOUR_MS
+            }
+
+            test("no last date means no upper bound, and an instant in year 9999 is inside") {
+                val window = TimeWindow.ofDates(LocalDate.of(2026, 10, 10), null, ist)
+
+                window.startMs shouldBe ms("2026-10-09T18:30:00Z")
+                window.endMs shouldBe Long.MAX_VALUE
+                window.contains("9999-12-31T23:59:59Z") shouldBe true
+                window.contains("2026-10-09T18:29:59Z") shouldBe false
+            }
+
+            test("a last date before the first leaves an empty window, not an error") {
+                val window = TimeWindow.ofDates(LocalDate.of(2026, 10, 10), LocalDate.of(2026, 10, 1), ist)
+
+                (window.startMs >= window.endMs) shouldBe true
+            }
+        }
     })
+
+private const val HOUR_MS = 3_600_000L

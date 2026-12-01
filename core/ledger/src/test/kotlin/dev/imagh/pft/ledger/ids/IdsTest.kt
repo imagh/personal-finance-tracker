@@ -29,6 +29,13 @@ class IdsTest :
             shouldThrow<IllegalArgumentException> { TransactionLineId("") }
         }
 
+        test("budget and budget revision ids keep their text and reject a blank one") {
+            BudgetId("b-1").value shouldBe "b-1"
+            BudgetRevisionId("r-1").value shouldBe "r-1"
+            shouldThrow<IllegalArgumentException> { BudgetId(" ") }
+            shouldThrow<IllegalArgumentException> { BudgetRevisionId("") }
+        }
+
         test("ids of different entities are distinct types with equal text") {
             (UserId("same") as EntityId).value shouldBe (DeviceId("same") as EntityId).value
             (UserId("same") as Any == DeviceId("same") as Any) shouldBe false
