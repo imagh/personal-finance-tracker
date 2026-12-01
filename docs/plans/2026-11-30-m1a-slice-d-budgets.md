@@ -4,7 +4,7 @@
 |-------------|-------|
 | Date        | 2026-11-30 |
 | Author      | architect |
-| Status      | Approved 2026-11-30 (every §12 default accepted). Amended 2026-11-30 at the owner's request, twice: (1) period types YEARLY and NONE (no period) beside WEEKLY, MONTHLY and CUSTOM (§2.2 item 28, BD2); (2) a counting mode per budget, AUTO (scope) or MANUAL (transactions assigned on the transaction form), with a transaction assignable to many budgets (§2.2 item 29, BD15, BD16, new steps D3b and D4g). §12 Q12 added for these amendments |
+| Status      | Approved 2026-11-30 (every §12 default accepted). Amended 2026-11-30 at the owner's request, twice: (1) period types YEARLY and NONE (no period) beside WEEKLY, MONTHLY and CUSTOM (§2.2 item 28, BD2); (2) a counting mode per budget, AUTO (scope) or MANUAL (transactions assigned on the transaction form), with a transaction assignable to many budgets (§2.2 item 29, BD15, BD16, new steps D3b and D4g). §12 Q12 added for these amendments. (3) Third owner amendment (2026-11-30): Q12 answered, so Home's balance card becomes a pager with "This month" first, then the budgets the owner pinned (§2.2 item 30, BD17, D4f, new D4h). |
 | Related ACs | PRD B-1, B-2, B-3, B-4, LN-1 (EMIs count), L-5 (transfers never count), L-11 (item portions), INT-2/L-8 (audit), INT-6 (derived totals) |
 | Plan owner  | akashg (repo owner) |
 
@@ -22,7 +22,7 @@ This plan reviews them against the code at `7fe1cf7` and makes **one** document 
 - **Replaced by this plan:** the step text and PR row for slice D in the M1a plan, and IT's D2/D3 deltas.
 - **Where they conflict, this plan wins.** §2.2 lists every change and why.
 
-Abbreviations: **M1a** = the M1a plan, **IT** = the itemised plan, **DS** = the design-system plan, **CR** = the Cobalt plan, **C** = the slice C plan. Decisions in §3 are **BD1..BD16** (so they never collide with step ids D1..D4f).
+Abbreviations: **M1a** = the M1a plan, **IT** = the itemised plan, **DS** = the design-system plan, **CR** = the Cobalt plan, **C** = the slice C plan. Decisions in §3 are **BD1..BD17** (so they never collide with step ids D1..D4f).
 
 ---
 
@@ -89,7 +89,7 @@ Abbreviations: **M1a** = the M1a plan, **IT** = the itemised plan, **DS** = the 
 | `HeaderPeriod(onPrevious, onNext)` | same file `:89-92` | past periods; has **no** "cannot step" state (BD11) |
 | `MoneySemantic.Budget(state)`, `BudgetState {UNDER, AT_THRESHOLD, OVER}`, `moneyTone` | `common/MoneyTone.kt:35-55,79-93` | the stub the KDoc says D maps core's progress onto |
 | `StatusChip` | `common/StatusChip.kt:29` | "81% · alert" / "Over" pill |
-| `BudgetMeter(fraction, label)` and `BalanceCardModel.budget` | `home/BalanceCard.kt:120-128,144,263` | Home's meter, already built and contrast-tested (`ColorContrastTest.kt:297-299`); D only feeds it |
+| `BudgetMeter(fraction, label)` and `BalanceCardModel.budget` | `home/BalanceCard.kt:120-128,144,263` | Home's meter, already built and contrast-tested (`ColorContrastTest.kt:297-299`); **retired in D4f**: budgets get their own pages in a Home pager instead (§2.2 item 30, BD17) |
 | `QuickActionRow` (Budgets "simply not passed until slice D") | `home/QuickActionRow.kt:76`; `home/HomeScreen.kt:125-134` | Budgets quick action |
 | `Tab`, `TAB_ORDER` | `nav/Tab.kt:18-48` | insert `BUDGETS` at index 2 |
 | `TransactionRow`, `DayGroup`, `TransactionRowMapper.toModel(entry, names, texts, onClick)` | `common/TransactionRow.kt`, `transactions/TransactionRowMapper.kt:54` | this period's transactions |
@@ -121,7 +121,7 @@ Abbreviations: **M1a** = the M1a plan, **IT** = the itemised plan, **DS** = the 
 | 15 | DS §5.5 list mockup: subtitle "October · 3 days left · 4 active" | Budgets have different periods; one "days left" is wrong for most of them | subtitle "n active"; each row says its own days left |
 | 16 | DS §5.5: "₹6,500/₹8,000" on a card | `EntityRow.trailing` is one figure | trailing = spent (`Budget(state)` semantic); "of ₹8,000.00 · ₹1,500.00 left" in the supporting line (BD10) |
 | 17 | M1a D4: "an archived budget is not listed" | B2's pattern lists archived records in a collapsed section; B-4 says history is kept, so it must stay reachable | Archived section, openable detail with Unarchive (§12 Q9) |
-| 18 | M1a D4: one UI PR | Several sessions' work (CLAUDE.md §8, one session per PR) | **D4a..D4f** (§6) |
+| 18 | M1a D4: one UI PR | Several sessions' work (CLAUDE.md §8, one session per PR) | **D4a..D4h** (§6) |
 | 19 | C amendment item 5: "Budget chip — slice D (D4)" | `TransactionFilter` is AND across dimensions while a scope is a union, and a period is not a month; a budget-aware filter would need `:core:ledger` to know budgets (a dependency cycle) | **not built**; the budget detail lists exactly what counts. Roadmap R-10 (§12 Q3) |
 | 20 | M1a §3.4: `AuditHistoryList` consumers include the budget detail; M1a D4 has no history test | INT-2 | **D4e**: `AuditQueries.forBudget` + `BudgetHistoryMapper` |
 | 21 | — | A transaction delete pops `transaction_deleted` to the screen it returns to, which must offer Undo (digest "Lists") | the budget detail shows `DeletedTransactionUndo` (D4d) |
@@ -129,11 +129,11 @@ Abbreviations: **M1a** = the M1a plan, **IT** = the itemised plan, **DS** = the 
 | 23 | M1a D2: `BudgetsViewModel → BudgetService.progress` | Tab roots that read twice at start caused `UncaughtExceptionsBeforeTest` (digest "Build", hang) | Budgets and detail ViewModels read once on creation and skip the first resume, like `HomeViewModel` (`home/HomeViewModel.kt:79-81`) |
 | 24 | M1a: period, scope and anchor editability not stated | Changing a monthly budget to weekly breaks every revision's alignment | period type, anchor and custom end are **fixed at creation** (§12 Q1); scope is not versioned (§12 Q2) |
 | 25 | M1a D2: "a mixed scope is the union (an OR, documented)" | IT §3.4: per line | union applied **per line**: a line counts once if its category is in scope **or** it carries a scoped tag |
-| 26 | CR D6: Budgets quick action, meter "x% of budget · n days left" | `QuickActionRow` and `BudgetMeter` exist; Home's single read is one `runner.inTransaction` | D4f feeds both from `BudgetProgressService.homeMeter` inside Home's one read |
+| 26 | CR D6: Budgets quick action, meter "x% of budget · n days left" | `QuickActionRow` and `BudgetMeter` exist; Home's single read is one `runner.inTransaction` | D4f feeds the budget pages from `BudgetProgressService.homeCards` inside Home's one read (the meter-in-card is replaced by the pager, item 30); the quick action moves to D4h |
 | 27 | This plan's first draft: D4f gives `HomeViewModel` a "7th constructor parameter" | `HomeViewModel` already takes six (`ui/home/HomeViewModel.kt:96-103`); detekt 1.23.7 `LongParameterList` flags a constructor at 7 (digest "Build": "a service tops out at 6") | D4f replaces `queries: TransactionQueries` with a plain holder **`HomeReads(transactions, budgets)`**; the budget detail ViewModel is capped at six up front (D4d) |
 | 28 | Every earlier plan: periods are WEEKLY, MONTHLY or CUSTOM | **Owner request (2026-11-30):** "I should be able to define recurring budget based on periods, like, monthly, yearly, or for a fixed period, or sometimes no period at all" | `PeriodType { WEEKLY, MONTHLY, YEARLY, CUSTOM, NONE }`. WEEKLY stays (the owner's "like" was not exhaustive). YEARLY is anchored like MONTHLY; NONE is one open-ended period from the anchor (BD2). CUSTOM and NONE are the two **single-period** types: no stepper, no past periods (BD11). Touches BD2, BD7, BD11, BD12, §4, D1, D2a, D2b, D2c, D3, D4b–D4d, D4f; Home's meter skips NONE (§12 Q12) |
 | 29 | Every earlier plan: a budget counts by scope (overall, categories, tags) only | **Owner request (2026-11-30):** "for the no period budget, we will manually add txns to the budget. in fact, we will assign budget to txns manually because there can be multiple budgets running during same period"; then "both kinds, but i should configure budget to use auto or manual"; assignment happens **on the transaction form only**, as a "Budgets" multi-select (no picker on the budget detail) | A counting mode per budget, **AUTO** (scope) or **MANUAL** (assigned transactions), fixed at creation and independent of the period (BD15). A transaction carries `budgetIds` (many budgets), audited on the transaction and stored in a new v7 join table `budget_transaction` (BD16, §4). `:core:ledger` validates through a one-method port so it never depends on `:core:budget` (BD14). New steps **D3b** (assignment, core + Room) and **D4g** (the form field); D2c, D3, D4b–D4d change |
-| 30 | This plan's Q4/Q12 defaults: the oldest qualifying overall budget drives Home's meter | **Owner answer to Q12 (2026-11-30):** "budget should be selectable" | The owner picks the Home budget. It is stored as the setting `home_budget_id` through the existing audited `SettingsService` (`app_setting`, no schema change), so a change is audited and attributed. Any active budget can be picked (any period, AUTO or MANUAL). With none picked, or if the picked budget is archived, deleted or unreadable, the card shows **no meter**: it fails closed and never silently falls back to another budget. Set and cleared from the budget detail (D4d), read by D4f |
+| 30 | This plan's Q4/Q12 defaults: the oldest qualifying overall budget drives one meter inside Home's balance card | **Owner answers (2026-11-30):** Q12 "budget should be selectable"; then, on Home, swipe through the budget cards "in place of balance card", with "This month" kept first | **Home's balance card becomes a pager** (BD17). Page 1 is always "This month" (today's card, unchanged). After it comes one full-size budget card per budget the owner pinned, in pin order. Pins are stored as the setting `home_budget_ids` (an ordered, comma-separated id list, at most 6, which fits `MAX_SETTING_VALUE_LENGTH` 256) through the existing audited `SettingsService`, so there is no schema change. Any active budget can be pinned (any period, AUTO or MANUAL). With no pins, Home looks as it does today: one card, no dots, no swipe. A pinned id that is unknown, archived, deleted or unparsable is skipped (fail closed). Home never picks a budget itself. The card-internal `BudgetMeter` slot is retired. Pinned and unpinned from the budget detail (D4d), drawn by D4f |
 
 ## 3. Design & decision
 
@@ -166,8 +166,8 @@ interface SpendingQueries {
 - **Shape change from IT.** IT's flat `SpendingLine(transactionId, occurredAt, amount, categoryId, tagIds, state)` is exactly what `Single(transaction, lines)` carries; returning the entry lets the detail list draw `TransactionRow` with no second read.
 
 **BD4 — Services: two concrete services and one internal check.**
-- **`BudgetService(runner, writer, budgets, revisions, scopeCheck, ids)`**: `create(draft)`, `edit(id, edit, today)`, `archive`, `unarchive`, `delete`, `restore`, `get(id): BudgetWithLimit?` (the budget and its current limit), `lists(): BudgetLists(active, archived)`, `assignable(date): List<Budget>` (the MANUAL budgets the transaction form offers, BD16), `setHomeBudget(id: BudgetId?)` (D4d, §12 Q12). Ten functions, under detekt's 11.
-- **`BudgetProgressService(runner, budgets, revisions, spending, categories)`**: `overview(today, zone): List<BudgetSummary>` (every active budget's shown period, for the tab), `detail(id, period, today, zone): BudgetDetail` (progress, counted entries, `canPrevious`/`canNext`), `history(id, before, count, zone): List<PeriodProgress>`, `homeMeter(homeBudgetId: BudgetId?, today, zone): BudgetSummary?` (the budget the owner picked, §12 Q12 and §2.2 item 30; null when no id is given, or the budget is missing, deleted or archived, so it never falls back to another budget). The caller reads the id from `SettingsService.get(BudgetSettingKeys.HOME_BUDGET_ID)` and parses it; text that does not parse means none. Each call is one `runner.inTransaction` and **one** `spendingBetween` over the union window of the periods it needs, bucketed in core.
+- **`BudgetService(runner, writer, budgets, revisions, scopeCheck, ids)`**: `create(draft)`, `edit(id, edit, today)`, `archive`, `unarchive`, `delete`, `restore`, `get(id): BudgetWithLimit?` (the budget and its current limit), `lists(): BudgetLists(active, archived)`, `assignable(date): List<Budget>` (the MANUAL budgets the transaction form offers, BD16), `setShownOnHome(id, shown)` (D4d, §12 Q12). Ten functions, under detekt's 11.
+- **`BudgetProgressService(runner, budgets, revisions, spending, categories)`**: `overview(today, zone): List<BudgetSummary>` (every active budget's shown period, for the tab), `detail(id, period, today, zone): BudgetDetail` (progress, counted entries, `canPrevious`/`canNext`), `history(id, before, count, zone): List<PeriodProgress>`, `homeCards(pinned: List<BudgetId>, today, zone): List<BudgetSummary>` (the pinned budgets in pin order, §12 Q12, §2.2 item 30, BD17; an id that is missing, deleted or archived is skipped, and nothing is ever added that was not pinned). The caller reads the list with `BudgetSettingKeys.parseHomeIds(SettingsService.get(HOME_BUDGET_IDS))`, which drops unparsable entries and duplicates and keeps at most 6. Each call is one `runner.inTransaction` and **one** `spendingBetween` over the union window of the periods it needs, bucketed in core.
 - **`internal class BudgetScopeCheck(categories, tags)`**: validates scope references **only where they change** (as `TransactionLines` does for lines): a new category must exist, be live, not archived, and be EXPENSE kind (`NotFound`/`Deleted`/`Archived`/`KindMismatch`); a new tag likewise. An archived or deleted reference already in the scope may stay. It is public with `internal` operations so a public constructor can take it (digest "Build").
 - **`BudgetAssignmentCheck(budgets) : AssignableBudgets`** (D3b): the budget side of the ledger port in BD16.
 - No interface on any of the services: one implementation each.
@@ -210,7 +210,7 @@ interface SpendingQueries {
 - `ProgressMeter` (new, shared, `ui/common`): a track, a verified fill in the status tone, a **hatched** unverified segment after it (B-3, never colour alone), and a threshold tick. Input `ProgressMeterModel(verifiedBps, unverifiedBps, thresholdBps, tone: MoneyTone, label: String)`; the bar is decorative and `label` is what TalkBack says. Named consumers: budget rows and detail (D), loan (F3), goal (G2), so it meets M1a §3.4.
 - `EntityRow` gains `progress: ProgressMeterModel? = null`, drawn under the supporting line. Default null: every other list and golden is unchanged.
 - A budget row: glyph (the single scoped category's glyph, else a budget symbol), title = name, supporting = "of ₹8,000.00 · ₹1,500.00 left · 9 days left" (or "Over by ₹1,200.00"; a NONE budget ends "· no end" instead of days left, a CUSTOM one that has ended "· ended 31 Dec"), trailing = `RowAmount(spent, MoneySemantic.Budget(state))`, progress = the meter. `BudgetRowMapper` maps core `BudgetStatus` → UI `BudgetState` with an exhaustive `when` (the stub's KDoc, `MoneyTone.kt:40-44`, planned exactly this) and passes magnitudes only (DS5 amount contract).
-- The card on Home keeps its own `BudgetMeter` (on-card colours, CR D4); D only feeds it.
+- Home's balance card becomes a pager (BD17). Each budget page reuses the card's surface and on-card colours (CR D4) with its own meter; the old `BudgetMeter` slot inside the month card is removed in D4f.
 
 **BD11 — The budget detail.**
 - `CollapsingHeaderScaffold(style = Dashboard)`: title = name, subtitle = the period ("1–30 Nov 2026"; YEARLY "1 Apr 2026 – 31 Mar 2027"; NONE "Since 1 Dec 2026"), hero = `MoneyText(spent, Budget(state), Hero)`, caption "of ₹8,000.00 · ₹1,500.00 left" / "of ₹3,000.00 · over by ₹1,200.00", `period = HeaderPeriod(onPrevious, onNext, canPrevious, canNext)` for a repeating budget.
@@ -243,6 +243,15 @@ interface SpendingQueries {
 - **Lifecycle.** Deleting a transaction drops it from every count (the spending read skips deleted rows); its `budget_transaction` rows stay, so a restore brings the assignments back. Restore does not check the budgets: a deleted or archived budget simply counts nothing new. Deleting a budget leaves its assignment rows (tombstone semantics); restoring it brings its counts back.
 - **Reads.** Every path that builds a `LedgerTransaction` fills `budgetIds`: `RoomTransactionRepository` (get, legs) and `RoomTransactionQueries.read` (a fourth bound-argument sub-query, `TransactionQuerySql.budgetLinks`, joined to the same match as lines and tags, digest "Data": never an `IN (:ids)` list). A missed path would let an edit drop assignments, so D3b tests each.
 
+
+**BD17 — Home's budget cards (owner, 2026-11-30).** Home's balance card becomes a horizontal pager.
+- **Page 1 is always "This month"**, today's card with spend, In and Out, unchanged except that it loses the unused meter slot.
+- **Pages 2..n are the pinned budgets**, in pin order. Each page has the same size and surface: the name and period (or "no end"), hero spent, "of" limit, a `ProgressMeter`, and "left · days left" or "Over by". Tapping a page opens the budget's detail.
+- **No pins means no pager**: the month card renders alone, with no indicator and no swipe.
+- **Pins** are the audited setting `home_budget_ids`: ordered, at most 6, set from the budget detail. It is runtime and per-user, so it belongs in the DB (CLAUDE.md §3.5), and `SettingsService` already audits it, so there is no schema change. Unknown, archived, deleted or unparsable ids are skipped, and Home never adds a budget the owner did not pin.
+- **Accessibility:** custom "Next card" and "Previous card" actions, a spoken position, and a decorative indicator.
+- **Why the setting holds ids, not a flag on `budget`:** order matters, and the list is one audited value; a flag per budget would need a separate order column.
+
 ## 4. Data model & schema
 
 **v7 (D3), `MIGRATION_6_7`.** SQL is copied from the exported `7.json`, never written from memory (digest "Data"). No `CHECK` constraints: rules live in core and the mappers.
@@ -273,7 +282,7 @@ interface SpendingQueries {
 
 **Edit the limit.** `edit(id, edit, today)` → validated → `runner.inTransaction { scope refs that changed; writer.update(budget); if limit changed: upsert revision(effectiveFrom = shown(today).start) }`. Last month keeps its limit (B-4).
 
-**Home.** `HomeViewModel.refresh()` adds `budgets.homeMeter(today, zone)` inside its existing single `runner.inTransaction` → `BalanceCardModel.budget = BudgetMeter(fraction, label)`.
+**Home.** `HomeViewModel.refresh()` reads `home_budget_ids` and calls `budgets.homeCards(pinned, today, zone)` inside its existing single `runner.inTransaction` → `HomeState.budgetCards: List<BudgetCardModel>`, drawn as pages 2..n after the month card (BD17).
 
 ## 6. Implementation steps (TDD-ordered)
 
@@ -387,7 +396,7 @@ interface SpendingQueries {
     - `BudgetEntry` list: newest first, zero-count entries absent, Σ counted == spent (property test over random scopes, modes and entries).
     - MANUAL: counts the whole amount of each assigned expense (a Rs 2,000 itemised one counts Rs 2,000), nothing unassigned, a transaction assigned to two budgets in both; **with no assignments it counts zero while 50 unassigned expenses sit in the window** (mutating the `Manual` branch to the overall branch fails this); scope ids on a MANUAL budget cannot exist (the type has none); verified and unverified split as for AUTO.
   - `DailyPaceTest`: remaining ÷ days left counting today, floored (Rs 100 over 3 days → Rs 33.33); last day = remaining; remaining ≤ 0 → null; a past or future period → null; a DST month in `Europe/London` gives the same days as the calendar; a YEARLY period on its last day equals remaining; NONE → null always.
-  - `BudgetProgressServiceTest` (`LedgerTestKit` + `InMemorySpendingQueries`, expenses written through `TransactionService`): `overview` returns each active budget's shown period with the right limit; a deleted transaction drops out; an income and a transfer never count; `detail(..., past period)` uses that period's revision limit after an edit (B-4) and its entries sum to its spent; `history(id, before, 6)` is newest first and stops at the first period; `homeMeter(id)` returns that budget's summary for any active budget, whatever its period or mode (§12 Q12); a NONE budget counts from its anchor on (an expense the day before is out, a future-dated one is in) with no pace and an empty `history`; a YEARLY budget's `history` steps a year at a time; a MANUAL budget counts only the expenses saved with its id through `TransactionService` and only inside its period; a MANUAL budget's assigned expense that is deleted drops out and comes back on restore; `homeMeter` is null for a null, unknown, deleted or archived id, and never falls back to another budget; a spending fake that counts calls proves `overview` and `history` each read **once**, including with one open-ended (NONE) budget among them.
+  - `BudgetProgressServiceTest` (`LedgerTestKit` + `InMemorySpendingQueries`, expenses written through `TransactionService`): `overview` returns each active budget's shown period with the right limit; a deleted transaction drops out; an income and a transfer never count; `detail(..., past period)` uses that period's revision limit after an edit (B-4) and its entries sum to its spent; `history(id, before, 6)` is newest first and stops at the first period; `homeCards(pinned)` returns the pinned budgets' summaries in pin order, for any active budget whatever its period or mode (§12 Q12, BD17); a NONE budget counts from its anchor on (an expense the day before is out, a future-dated one is in) with no pace and an empty `history`; a YEARLY budget's `history` steps a year at a time; a MANUAL budget counts only the expenses saved with its id through `TransactionService` and only inside its period; a MANUAL budget's assigned expense that is deleted drops out and comes back on restore; `homeCards` skips an unknown, deleted or archived id, keeps the others' order, returns an empty list for no pins, and never adds an unpinned budget; a spending fake that counts calls proves `overview` and `history` each read **once**, including with one open-ended (NONE) budget among them.
   - `RoomBudgetIntegrationTest` (moved here from D3; real Room through `AppServices`): create "Groceries Rs 8,000 monthly" and add expenses through `TransactionService`; `overview` reflects them; a deleted transaction drops out; one itemised expense counts its Groceries line only; an overall budget counts it whole; a transfer and an income do not count; a MANUAL NONE budget "Goa trip" counts exactly the two expenses assigned to it, whatever their categories; `breakdownMismatchCount() == 0`.
 - **Green:** `{BudgetCalculator,BudgetProgress,BudgetStatus,BudgetEntry,DailyPace,BudgetSummary,BudgetDetail,PeriodProgress,BudgetProgressService}.kt`; `AppServices.budgetProgress`.
 - **Refactor:** none.
@@ -437,11 +446,11 @@ interface SpendingQueries {
     - tapping a transaction opens its detail; deleting it there returns to the budget detail with Undo, and the hero drops; Undo restores it;
     - ‹ shows last month with **the old limit** after an edit this month (B-4) and its transactions; › returns; › is disabled on the current period; a past period from "Past periods" opens that period;
     - Archive from the detail returns to the list with the row in Archived; the archived detail offers Unarchive only.
-    - **Show on Home (Q12):** the detail's overflow offers "Show on Home" for an active budget. After choosing it, Home's card shows that budget's meter. On that budget the item reads "Remove from Home", and choosing it removes the meter. Picking another budget moves the meter to it (one setting, so only one budget is shown at a time). Each change writes one audited `app_setting` row. Archiving the Home budget clears the setting in the same transaction, and an archived budget does not offer the item.
+    - **Pin to Home (Q12, BD17):** the detail's overflow offers "Show on Home" for an active budget that is not pinned. Choosing it appends the budget to the end of the pin list. On a pinned budget the item reads "Remove from Home", and choosing it removes only that budget, keeping the others' order. When 6 budgets are pinned, "Show on Home" is disabled with the reason "Up to 6 budgets on Home". Each change writes one audited `app_setting` row. Archiving or deleting a pinned budget removes it from the list in the same transaction, and an archived budget does not offer the item.
     - a NONE budget's detail has no chevrons, no swipe (a sideways swipe changes nothing), no "Past periods" and no daily pace row; its subtitle reads "Since ..." and its Period fact "No end, since ..."; a CUSTOM budget has no stepper either; a YEARLY budget steps a year at a time;
     - a MANUAL budget's detail lists exactly the transactions assigned to it (seeded through `TransactionService` until D4g builds the field) at their whole amounts; with none, it shows the "Add transactions to this budget from the transaction form" text and no picker.
   - Goldens: `BudgetDetailScreenshotTest` (under, at threshold, over, past period, a NONE budget; light and dark).
-- **Green:** `ui/common/CollapsingHeaderScaffold.kt` (`HeaderPeriod.canPrevious/canNext`); `ui/budgets/{BudgetDetailScreen,BudgetDetailViewModel,BudgetDetailFacts,PastPeriods}.kt`; `BudgetSettingKeys.HOME_BUDGET_ID = "home_budget_id"` in `:core:budget`. `BudgetService.setHomeBudget(id?)` writes it through `SettingsService` (the service holds `settings` in place of a separate parameter if detekt's six-parameter limit is reached; record the choice). `archive` clears it in the same transaction when it names that budget. **`BudgetDetailViewModel` stays at ≤ 6 constructor parameters through D4e** (§2.2 item 27): take `savedState`, `reads: BudgetDetailReads(progress, budgets, names)`, `undo`, `clock`, so D4e adds `audit: AuditQueries` to `BudgetDetailReads` rather than to the constructor; `TransactionRowMapper` gains an optional `shown: Paise? = null` (the counted portion) and the "of" meta, default unchanged; `DeletedTransactionUndo` on the detail.
+- **Green:** `ui/common/CollapsingHeaderScaffold.kt` (`HeaderPeriod.canPrevious/canNext`); `ui/budgets/{BudgetDetailScreen,BudgetDetailViewModel,BudgetDetailFacts,PastPeriods}.kt`; `BudgetSettingKeys.HOME_BUDGET_IDS = "home_budget_ids"`, `MAX_HOME_BUDGETS = 6` and the pure `parseHomeIds`/`formatHomeIds` in `:core:budget`, unit-tested: order kept; duplicates, blanks and bad ids dropped; capped at 6. `BudgetService.setShownOnHome(id, shown: Boolean)` writes through `SettingsService`, refusing a 7th pin with `LedgerError.InvalidRange` (no new error, §2.2 item 11). If detekt's six-parameter limit is reached, the service holds `settings` in place of a separate parameter; record the choice. `archive` and `delete` drop the id from the list in the same transaction. **`BudgetDetailViewModel` stays at ≤ 6 constructor parameters through D4e** (§2.2 item 27): take `savedState`, `reads: BudgetDetailReads(progress, budgets, names)`, `undo`, `clock`, so D4e adds `audit: AuditQueries` to `BudgetDetailReads` rather than to the constructor; `TransactionRowMapper` gains an optional `shown: Paise? = null` (the counted portion) and the "of" meta, default unchanged; `DeletedTransactionUndo` on the detail.
 - **Refactor:** none.
 - **Docs:** `docs/features/budgets.md` (the detail, past periods, the daily pace, how itemised transactions count, unverified spend, single-period and MANUAL budgets); `app/README.md`.
 - **Tier:** T2 (screen on existing blocks; one shared-component flag).
@@ -456,16 +465,41 @@ interface SpendingQueries {
 - **Docs:** `core/ledger/README.md`, `docs/features/budgets.md` (History).
 - **Tier:** T3 (T2 work, bumped one tier because it touches `data/`, CLAUDE.md §8).
 
-### Step D4f — Home: meter and quick action. Uses BD7, BD13; CR D6
+### Step D4f — Home: the budget pager. Uses BD7, BD17; CR D4, D6
 - **Red:**
-  - `HomeViewModelTest` (§12 Q12): with `home_budget_id` set to an active budget, the state carries its meter (fraction from `usedBps`, label "64% of Rs 75,000.00 · 5 days left"; over: fraction 1 and "Over by ..."). A NONE budget's label has no days left, and a MANUAL budget works the same as an AUTO one. The meter is null in each of these cases, with no fallback to another budget even when other budgets exist: no setting; an id that does not parse; an unknown id; an archived budget; a deleted budget. The meter still comes from one read in one `runner.inTransaction`.
-  - `HomeFlowTest`: the card shows no meter while no budget is picked, even when budgets exist, and shows the meter once one is picked from its detail; the quick-action row shows four actions, Budgets last, and Budgets selects the Budgets tab; with no budget the meter is absent.
-  - `QuickActionRowTest`: four actions fit at 320dp and 200% font, each ≥ 48dp.
-  - Goldens: re-record only the Home goldens that gain the fourth action (check each `_compare.png` first, digest "Goldens").
-- **Green:** `HomeViewModel` keeps six constructor parameters (detekt, §2.2 item 27): `queries: TransactionQueries` becomes `reads: HomeReads`, a new plain `data class HomeReads(val transactions: TransactionQueries, val budgets: BudgetProgressService)` in `ui/home` (a holder, not an interface: no abstraction-bar cost), built in the factory at `HomeViewModel.kt:193`; `HomeScreen.quickActions`, `HomeNavigation`. Existing `HomeViewModelTest` construction sites change mechanically in the same commit.
+  - `HomeViewModelTest` (§12 Q12, BD17):
+    - pinned budgets become `budgetCards` in pin order, each with hero "₹5,100.00", "of ₹8,000.00", meter fraction from `usedBps`, and "₹2,900.00 left · 5 days left"; over budget gives fraction 1 and "Over by ₹1,200.00"; a NONE budget reads "no end, since …" with no days left; a MANUAL budget works the same as an AUTO one;
+    - no pins gives an empty list even when budgets exist; an unparsable, unknown, archived or deleted id is skipped and the rest keep their order;
+    - the whole state still comes from one read in one `runner.inTransaction`.
+  - `HomeFlowTest`:
+    - with no pins, Home shows the month card only, with no page indicator and no swipe (a sideways swipe changes nothing);
+    - after pinning "Groceries" and then "Goa trip" from their details, Home's first page is still "This month", a left swipe shows Groceries and another shows Goa trip; the indicator reads page 1 of 3;
+    - tapping a budget page opens that budget's detail;
+    - unpinning Groceries leaves "This month", Goa trip.
+  - `HomeCardPagerTest` (accessibility):
+    - each page is one merged node whose content description says what it shows ("Groceries, November: ₹5,100.00 of ₹8,000.00, 64%, 5 days left");
+    - the pager exposes custom actions "Next card" and "Previous card", so TalkBack users can move between pages without a swipe;
+    - at 320dp and 200% font each page keeps its hero and meter without clipping;
+    - the indicator is decorative (no semantics), and the position is spoken with the page ("Card 2 of 3").
+  - Contrast: `ColorContrastTest` covers the budget page meter fill against its track on the card surface (≥ 3:1, non-text), light and dark, including the at-threshold (amber) and over (red) states.
+  - Goldens: `HomeScreenshotTest` gains a budget page (under, at threshold, over, NONE; light and dark). The month card's goldens change only by losing the unused meter slot; check each `_compare.png` first (digest "Goldens").
+- **Green:**
+  - `ui/home/{HomeCardPager,BudgetHomeCard}.kt`: Compose foundation `HorizontalPager`, already on the classpath, so no new dependency. The pager is drawn only when there is at least one budget page; otherwise the month card renders alone, as today.
+  - `BalanceCardModel.budget` and `BudgetMeter` are removed, and `BalanceCard` loses the meter branch. The budget page draws its own meter with the shared `ProgressMeter` (D4a) in on-card colours.
+  - `HomeViewModel` keeps six constructor parameters (detekt, §2.2 item 27): `queries: TransactionQueries` becomes `reads: HomeReads`, a new plain `data class HomeReads(val transactions: TransactionQueries, val budgets: BudgetProgressService, val settings: SettingsService)` in `ui/home` (a holder, not an interface: no abstraction-bar cost), built in the factory at `HomeViewModel.kt:193`. Existing `HomeViewModelTest` construction sites change mechanically in the same commit.
+  - `HomeNavigation`: a budget page opens `BUDGET_DETAIL/{id}` in the Budgets tab.
 - **Refactor:** none.
-- **Docs:** `docs/features/budgets.md` (Home), `docs/features/transactions.md` (`:325-329` "no budget bar until budgets arrive" removed).
-- **Tier:** T2 (money on the card).
+- **Docs:** `docs/features/budgets.md` (Home cards, pinning), `docs/features/transactions.md` (`:325-329` "no budget bar until budgets arrive" replaced with the pager), `app/README.md` (Home section), `docs/architecture/` design notes if CR's card description lives there.
+- **Tier:** T2 (money on the card, a new pager with accessibility actions).
+
+### Step D4h — Home: the Budgets quick action. Uses BD13; CR D6
+- **Red:**
+  - `HomeFlowTest`: the quick-action row shows four actions with Budgets last, and Budgets selects the Budgets tab.
+  - `QuickActionRowTest`: four actions fit at 320dp and 200% font, each ≥ 48dp.
+  - Goldens: re-record only the Home goldens that gain the fourth action.
+- **Green:** `HomeScreen.quickActions`, `HomeNavigation`.
+- **Docs:** `docs/features/budgets.md` (Home), `app/README.md`.
+- **Tier:** T1 (follows the existing quick actions).
 
 ### Step D4g — "Budgets" on the transaction form. Uses BD16; owner request (new 2026-11-30)
 - **Red:**
@@ -504,16 +538,17 @@ interface SpendingQueries {
 | D4c | create/edit form | base | D4b | T2 forms, untrusted input | one form | M1a D4 part |
 | D4d | detail, past periods, `HeaderPeriod` flags | base | D4c | T2 screen | one screen | M1a D4 part |
 | D4e | budget history | base | D4d | T3 (T2 + `data/` bump) | one section + one query | M1a §3.4 |
-| D4f | Home meter and quick action | base | D4b (after D4e in order) | T2 money on the card | one screen's wiring | CR D6 |
+| D4f | Home budget pager ("This month" first, then pinned budgets) | base | D4a, D4d (after D4e in order) | T2 money on the card, pager a11y | one Home component | CR D6, amended (§2.2 item 30) |
+| D4h | Budgets quick action on Home | base | D4b (after D4g in order) | T1 existing pattern | one action | CR D6 |
 | D4g | "Budgets" field on the transaction form, detail fact, history label (new 2026-11-30) | base | D4c, D3b (after D4f in order) | T2 form state | one field on one form | new (owner request) |
 | D-final | slice D → `main` | `main` | D1–D4g | T0 merge | one capability | as planned |
 
-**Order (amended 2026-11-30):** P0 → D1 → D2a → D2b → D3 → D3b → D2c → D4a (any time after P0) → D4b → D4c → D4d → D4e → D4f → D4g → D-final. D2c keeps its id but now follows D3b.
+**Order (amended 2026-11-30):** P0 → D1 → D2a → D2b → D3 → D3b → D2c → D4a (any time after P0) → D4b → D4c → D4d → D4e → D4f → D4g → D4h → D-final. D2c keeps its id but now follows D3b.
 
 **Tier for the next session.**
 - P0 and D-final are T0 (Sonnet orchestrator).
 - D2a, D3, D3b, D2c and D4e are T3: start those sessions on Opus (the owner's standing choice of a Sonnet developer with an Opus reviewer applies, per memory).
-- D1, D2b, D4a–D4d, D4f and D4g are T2.
+- D1, D2b, D4a–D4d, D4f and D4g are T2; D4h is T1.
 - The owner can use AUTO budgets on the base once D4c merges, and MANUAL ones once D4g merges; they reach `main` at D-final.
 
 ## 7. Test plan
@@ -563,7 +598,7 @@ interface SpendingQueries {
 | D4c | every field validated at the boundary and in core; no exception text shown or logged |
 | D4d | `SavedStateHandle` period treated as untrusted; Undo path does not leak the deleted id |
 | D4e | one parameterised audit query; unknown values shown as "unknown", never raw |
-| D4f | Home's single read; meter label built from core figures only |
+| D4f | Home's single read; card text built from core figures only; pinned ids from a setting are untrusted text, parsed strictly (bad entries dropped, capped at 6) and never used to build a query |
 | D4g | the selection is validated again in core; a type change clears it; refusals show fixed text, nothing logged but enums |
 
 ## 9. Documentation updates (all required surfaces)
@@ -610,7 +645,7 @@ interface SpendingQueries {
 1. After each PR: `./gradlew check` green (background), coverage ≥ 90% on `:core:budget` and `:core:ledger`.
 2. After D3: `migrate6To7` on the JVM; `EncryptedMigrationTest` + `EncryptedDatabaseTest` on `pft35` against a v6 database holding real-shaped (redacted) data; the pre-migration backup is written.
 3. After D4d on `pft35` (debug build): create "Groceries Rs 8,000 monthly from the 1st" and "All spending Rs 60,000"; add a Rs 6,500 groceries expense and a Rs 2,000 payment split Rs 1,200 groceries / Rs 800 household; check Groceries shows Rs 7,700 (81%+, amber), All spending Rs 8,500; transfer Rs 10,000 between accounts and record an income: neither moves a budget; delete the Rs 6,500 expense from the budget detail and Undo; change the Groceries limit to Rs 9,000 and step ‹ to last month: the old limit shows.
-4. After D4f: Home shows the meter for "All spending" and four quick actions; a NONE overall budget does not take the meter.
+4. After D4f and D4h: Home opens on "This month"; with "All spending" and a NONE budget pinned, swiping shows each of them in pin order and tapping opens its detail; with nothing pinned, Home looks as before. Four quick actions.
 5. After D4g on `pft35`: create "Goa trip", No end, "I'll add them", Rs 40,000; add two expenses from the transaction form with "Goa trip" chosen (the AUTO "Groceries" budget is not offered in the field); the Goa trip detail lists exactly those two at their whole amounts with no stepper; change one expense's title: it stays; change it to income: the field disappears and the save removes the assignment; the transaction's history shows both changes. Create "FY 2026-27", every year from 1 Apr: its detail steps a year at a time.
 6. D-final: the feature doc matches the emulator; graph refreshed.
 7. **Rollback:** each PR reverts on the base; after D-final, reverting the merge leaves v7 tables unused (no destructive down-migration; Room never downgrades), so a forward fix is preferred.
@@ -632,4 +667,4 @@ interface SpendingQueries {
 | Q9 | Archived budgets: listed in a collapsed Archived section and openable (history kept, Unarchive), rather than hidden (M1a D4 text)? | **Listed**, as accounts are (B2) |
 | Q10 | Alert threshold entry: a whole percent from 1 to 100, default 80? | **Yes** |
 | Q11 | List order: overall budgets first, then by name? | **Yes** |
-| Q12 | (New with the 2026-11-30 amendments.) Which budgets can drive Home's meter? | **Answered 2026-11-30: "budget should be selectable."** The owner picks any active budget from its detail ("Show on Home"); it is stored as the audited setting `home_budget_id`. With none picked, the card has no meter. A picked budget that is archived or deleted shows no meter, and archiving it clears the setting in the same transaction. A NONE budget's label omits "days left" (§2.2 item 30) |
+| Q12 | (New with the 2026-11-30 amendments.) Which budgets can drive Home's meter? | **Answered 2026-11-30:** the owner picks them ("budget should be selectable"), and Home shows them as swipeable cards in place of the balance card, with "This month" always first ("yes, keep it first"). Up to 6 pinned budgets, in pin order, pinned from each budget's detail. With no pins, Home is unchanged. Archived or deleted budgets drop out. See §2.2 item 30 and BD17 |
