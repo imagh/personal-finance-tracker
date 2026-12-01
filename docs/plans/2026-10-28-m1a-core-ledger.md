@@ -171,7 +171,7 @@ Room DB `pft.db`, starting at v1. Each slice adds tables through its own migrati
 | v5 (C1) | `transaction_line` | meta columns; transaction_id FK RESTRICT, position > 0, amount INTEGER CHECK > 0, category_id NULL FK, note NULL; indexes on (transaction_id), (category_id). Live lines sum exactly to the transaction amount (enforced in core) |
 | v5 (C1) | `transaction_line_tag` | (line_id, tag_id) PK, index on (tag_id); replaces `transaction_tag` |
 | v6 (C3) | `transaction_fts`, `transaction_line_fts` | FTS4 content tables over title, description and over `transaction_line.note` |
-| v7 (D3) | `budget`, `budget_scope`, `budget_revision` | budget: name, period_type (WEEKLY/MONTHLY/CUSTOM), anchor_date, custom_end NULL, alert_threshold_pct, archived; scope rows: (budget_id, category_id or tag_id); revision: (budget_id, effective_from, limit_amount) |
+| v7 (D3) | `budget`, `budget_scope`, `budget_revision` (**amended 2026-11-30:** `budget_category` and `budget_tag` replace `budget_scope`, `budget.scope_kind` and `counting_mode` (AUTO/MANUAL) added, `budget_transaction` holds manual assignments, `period_type` adds YEARLY and NONE, `alert_threshold_pct` becomes `alert_threshold_bps`; see the slice D plan §4) | budget: name, period_type (WEEKLY/MONTHLY/CUSTOM), anchor_date, custom_end NULL, alert_threshold_pct, archived; scope rows: (budget_id, category_id or tag_id); revision: (budget_id, effective_from, limit_amount) |
 | v8 (E3) | `recurring_rule`, `recurring_occurrence` | rule: kind (RECURRING/SUBSCRIPTION/EMI), template fields (type, amount, account_id, to_account_id NULL, category_id, title, tag ids via `recurring_rule_tag`), frequency (DAILY/WEEKLY/MONTHLY/YEARLY), interval, start_date, end_date NULL, max_count NULL, mode (AUTO/CONFIRM), status (ACTIVE/PAUSED/CANCELLED), provider NULL, loan_id NULL; occurrence: (rule_id, due_date) **UNIQUE**, state (PENDING/CREATED/SKIPPED), transaction_id NULL |
 | v9 (F2) | `loan`; ALTER `ledger_transaction` ADD `loan_id`, `neutralised_by_loan_id` | loan: lender, account_fragment NULL, emi_amount, start_date, principal NULL, interest_rate_bps NULL (integer basis points, no float), tenure_months NULL, status |
 | v10 (G1) | `goal`; ALTER `ledger_transaction` ADD `goal_id` | goal: name, target_amount, target_date NULL, archived |
@@ -325,6 +325,8 @@ Conventions: package root `dev.imagh.pft` (**Open question Q4**). Core tests: `c
 
 ### Slice D — Budgets (`feat/m1a-budgets`)
 
+**Amendment (2026-11-30, slice D plan):** slice D is planned in [`2026-11-30-m1a-slice-d-budgets.md`](2026-11-30-m1a-slice-d-budgets.md), which reviewed the steps below and the itemised amendment against the code after slice C. Its §6 replaces the D1..D4 step text and the PR row (now D1, D2a..D2c, D3, D4a..D4f); §2.2 lists what changed. In short: spending is read through a new core `SpendingQueries.spendingBetween` (the planned `spendingLinesBetween` is not built), scopes use two join tables with a `scope_kind` column, the threshold is `alert_threshold_bps`, archived budgets stay listed in a collapsed section, and `BudgetService` splits into `BudgetService` and `BudgetProgressService`. Owner amendments (2026-11-30): YEARLY and NONE (no period) periods, and a per-budget AUTO (scope) or MANUAL (transactions assigned on the transaction form) counting mode.
+
 Adds `:core:budget` to settings.
 
 **D1 — Period maths (pure)**
@@ -381,7 +383,7 @@ Adds `:core:recurring`.
 - **Green:** `core/ledger/.../loan/{Loan,LoanRepository,LoanService,LoanProgress}.kt`. `LoanService` takes `RecurringService`? **No**: that would make ledger depend on recurring. Instead `LoanScheduleService` lives in `:core:recurring` (which already depends on ledger) and composes `LoanService` and `RecurringService`.
 - **Amendment (2026-11-10, itemised transactions):** an EMI is one `LOAN_EMI` line; `markConverted` on an itemised purchase removes all its lines from `spendingLinesBetween`.
 
-**F2 — Room (v9)**: `RoomLoanIntegrationTest` (loan plus linked EMIs give correct progress; a neutralised purchase is absent from budget spent end to end), `migrate8To9`.
+**F2 — Room (v9)**: (Forward note from the slice D plan, 2026-11-30: F2 also adds "not neutralised" to the `SpendingQueries.spendingBetween` condition, since the column only arrives here.) `RoomLoanIntegrationTest` (loan plus linked EMIs give correct progress; a neutralised purchase is absent from budget spent end to end), `migrate8To9`.
 
 **F3 — UI**: `LoansFlowTest`: create a loan with schedule, confirm an EMI, and the detail shows paid/remaining and the linked EMIs; in the transaction detail, "Converted to EMI" links a purchase.
 
@@ -443,7 +445,7 @@ Added 2026-11-01: the owner un-deferred PRD D-1 (decision 32, roadmap R-2). This
 | B-final | ledger setup | `main` | B1–B5 | |
 | C1a, C1b, C1c, C1d, C2, C3a, C3b, C4a, C4b, C4c, C5a, C5b, C6 | model; itemisation; Room v5; in-use refusals; transfers; reads; FTS v6; Home list; plain form; items editor; detail; search; keypad and motion (amended 2026-11-18, see [`2026-11-18-m1a-slice-c-transactions.md`](2026-11-18-m1a-slice-c-transactions.md) §6) | `feat/m1a-transactions` | B-final, P0 (2026-11-18), sequential | each is one behaviour |
 | C-final | transactions | `main` | C1a–C6 | **Owner can start daily manual entry here** |
-| D1, D2, D3, D4 | period maths; calculator+service; Room; UI | `feat/m1a-budgets` | C-final | |
+| D1, D2a, D2b, D2c, D3, D4a..D4f | period maths; spending read; model and service; calculator and progress; Room v7; UI (amended 2026-11-30, see [`2026-11-30-m1a-slice-d-budgets.md`](2026-11-30-m1a-slice-d-budgets.md) §6) | `feat/m1a-budgets` | C-final | |
 | E1, E2, E3, E4 | engine; service; Room; UI+trigger | `feat/m1a-recurring` | C-final (parallel with D allowed) | |
 | F1, F2, F3 | loan core (+schedule via recurring); Room; UI | `feat/m1a-loans` | E-final | needs recurring for LN-4 |
 | G1, G2 | goals core+Room; UI | `feat/m1a-goals` | C-final | |
