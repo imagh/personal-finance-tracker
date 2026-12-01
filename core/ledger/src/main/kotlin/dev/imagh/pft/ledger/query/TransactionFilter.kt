@@ -118,12 +118,17 @@ data class TransactionFilter(
         zone: ZoneId,
         month: YearMonth? = null,
     ): TimeWindow {
-        val starts = listOfNotNull(month?.atDay(1), from).map { it.startMs(zone) }
-        val ends = listOfNotNull(month?.plusMonths(1)?.atDay(1), to?.plusDays(1)).map { it.startMs(zone) }
-        return TimeWindow(starts.maxOrNull() ?: TimeWindow.ALL.startMs, ends.minOrNull() ?: TimeWindow.ALL.endMs)
+        val bounds =
+            listOfNotNull(
+                month?.let { TimeWindow.ofDates(it.atDay(1), it.atEndOfMonth(), zone) },
+                from?.let { TimeWindow.ofDates(it, null, zone) },
+                // Only the end of `to`'s day matters here, so its window's start is ignored.
+                to?.let { TimeWindow(TimeWindow.ALL.startMs, TimeWindow.ofDates(it, it, zone).endMs) },
+            )
+        return bounds.fold(TimeWindow.ALL) { overlap, bound ->
+            TimeWindow(maxOf(overlap.startMs, bound.startMs), minOf(overlap.endMs, bound.endMs))
+        }
     }
-
-    private fun LocalDate.startMs(zone: ZoneId): Long = atStartOfDay(zone).toInstant().toEpochMilli()
 
     private companion object {
         val YEAR_RANGE = 1..9999
