@@ -20,7 +20,8 @@ A private, offline-first Android app for tracking a household's expenses, budget
 | `app/` | Thin Android layer (Compose, encrypted Room database and core adapters, Keystore-wrapped key). See [app/README.md](app/README.md) |
 | `core/money/` | Pure Kotlin integer-paise money: `Paise`, strict `PaiseParser`, Indian-grouping `PaiseFormat`. See [core/money/README.md](core/money/README.md) |
 | `core/ledger/` | Pure Kotlin ledger: UUIDv7 ids, identity, the audit trail and `AuditedWriter`, `TransactionRunner`, validation, runtime settings, accounts, categories, tags, transactions (with items and transfers) and their reads, plus shared test fixtures. See [core/ledger/README.md](core/ledger/README.md) |
-| `core/<module>/` | Further pure-Kotlin modules (budget, recurring) are added by their slices |
+| `core/budget/` | Pure Kotlin budget logic; so far the period maths (weekly, monthly, yearly, custom and no-period schedules). See [core/budget/README.md](core/budget/README.md) |
+| `core/<module>/` | Further pure-Kotlin modules (recurring) are added by their slices |
 | `build-logic/` | Convention plugins `pft.kotlin-core` and `pft.lint`. See [build-logic/README.md](build-logic/README.md) |
 | `tools/redact/` | Local redaction tool (Python) |
 | `tools/material-symbols/` | Importer for the Material Symbols drawables (Python; see `docs/architecture/design-system.md`, "Adding an icon") |

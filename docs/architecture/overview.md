@@ -27,9 +27,10 @@ modules that have **no Android imports**, so they build and test on a plain JVM 
           money <- ledger <- budget ; ledger <- recurring
 ```
 
-`:app`, `:core:money` and `:core:ledger` exist today. `budget` and `recurring` are added in
-the slice that needs them (plan §3.1). There is no `core/shared` package yet; promote shared code
-to it the day a module that must not depend on `ledger` needs it (likely parsing in M1b).
+`:app`, `:core:money`, `:core:ledger` and `:core:budget` exist today (`budget` so far holds the pure
+period maths, slice D step D1). `recurring` is added in the slice that needs it (plan §3.1). There
+is no `core/shared` package yet; promote shared code to it the day a module that must not depend
+on `ledger` needs it (likely parsing in M1b).
 
 ## Call flow
 
