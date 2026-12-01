@@ -94,6 +94,9 @@ class RoomTestKit(
     /** The month list, search and balances. */
     val transactionQueries = services.transactionQueries
 
+    /** The live expenses in a window, for budgets. */
+    val spendingQueries = services.spendingQueries
+
     /** One transaction's audit history. */
     val auditQueries = services.auditQueries
 

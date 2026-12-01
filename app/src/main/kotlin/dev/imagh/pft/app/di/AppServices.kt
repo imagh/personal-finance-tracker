@@ -20,6 +20,7 @@ import dev.imagh.pft.ledger.category.CategoryService
 import dev.imagh.pft.ledger.identity.IdentityService
 import dev.imagh.pft.ledger.ids.Uuid7
 import dev.imagh.pft.ledger.query.RecordNames
+import dev.imagh.pft.ledger.query.SpendingQueries
 import dev.imagh.pft.ledger.settings.SettingsService
 import dev.imagh.pft.ledger.setup.FirstRunService
 import dev.imagh.pft.ledger.tag.TagService
@@ -144,6 +145,12 @@ class AppServices(
      */
     val transactionQueries =
         RoomTransactionQueries(database.transactionQueryDao(), accountRepository, categoryRepository, runner)
+
+    /**
+     * The live expenses in a window, uncapped, for budgets (slice D D2a). It is [transactionQueries] seen
+     * through core's [SpendingQueries], not a second object.
+     */
+    val spendingQueries: SpendingQueries = transactionQueries
 
     /** The audit history of one transaction and its lines, removed lines included. */
     val auditQueries = RoomAuditQueries(database.auditDao())
