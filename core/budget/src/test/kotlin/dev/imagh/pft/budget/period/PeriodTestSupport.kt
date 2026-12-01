@@ -14,3 +14,12 @@ internal fun period(
     start: LocalDate,
     end: LocalDate?,
 ): BudgetPeriod = BudgetPeriod(start, end)
+
+/** The first [count] periods of [schedule], each reached with `next` from the one before. */
+internal fun periodsFrom(
+    schedule: BudgetSchedule,
+    count: Int,
+): List<BudgetPeriod> =
+    generateSequence(PeriodCalculator.first(schedule)) { PeriodCalculator.next(schedule, it) }
+        .take(count)
+        .toList()
