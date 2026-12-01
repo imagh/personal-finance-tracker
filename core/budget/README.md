@@ -2,19 +2,21 @@
 
 ## Purpose
 
-The budget logic of the household ledger: what a budget's periods are, and (in later slice D steps)
-the budget model, its lifecycle, spending counts, progress and pace. Pure Kotlin/JVM, no Android
-imports, no zone, no third-party runtime dependency (only `:core:ledger` and, through it,
-`:core:money`).
+The budget logic of the household ledger: what a budget's periods are, the budget model with its dated
+limit revisions, and the budget lifecycle (and, in later slice D steps, spending counts, progress and
+pace). Pure Kotlin/JVM, no Android imports, no zone, no third-party runtime dependency (only
+`:core:ledger` and, through it, `:core:money`).
 
-**Built so far (step D1):** the period maths in `period/`. The budget model and services (D2b), the
-spending read (D2a), counting and progress (D2c) and the `scope/` package follow in later steps of
-slice D; this README grows with each.
+**Built so far:** the period maths in `period/` (D1) and the model, repositories and `BudgetService`
+(D2b). Counting and progress (D2c), Room (D3) and assigning transactions (D3b) follow; this README
+grows with each.
 
 ## Responsibilities & boundaries
 
-- **Owns:** `PeriodType`, `BudgetSchedule`, `BudgetPeriod` and `PeriodCalculator`: where a budget's
-  periods start and end, as calendar dates.
+- **Owns:** `PeriodType`, `BudgetSchedule`, `BudgetPeriod` and `PeriodCalculator` (where a budget's
+  periods start and end, as calendar dates); `Budget`, `BudgetRevision` and what they are made of; the
+  budget rules in `BudgetService`; the repository interfaces `BudgetRepository` and
+  `BudgetRevisionRepository`.
 - **Does not own:** persistence (Room implements the repository interfaces in `app`, from step D3),
   the conversion of a period to epoch milliseconds (a time-zone matter: `:core:ledger` gets
   `TimeWindow.ofDates` in D2a), UI, logging, money (`:core:money`), ids, audit and `LedgerError`
@@ -23,11 +25,52 @@ slice D; this README grows with each.
   on `app`, and `:core:ledger` never depends on it.
 - **Untrusted input:** `BudgetSchedule` is the boundary for the dates a user picks. It refuses a
   missing or stray end date, an end before the start, and any year outside 1 to 9999, with
-  `LedgerError.InvalidRange` (a fixed message; no date appears in an error).
+  `LedgerError.InvalidRange` (a fixed message; no date appears in an error). `BudgetDraft` and
+  `BudgetEdit` are the boundary for everything else a user types (see "Budgets" below): a name, a limit,
+  a threshold and a scope are checked before anything is written, and a refused call leaves no row and
+  no audit entry.
+- **No logging, no user text in errors.** Nothing here logs. `LedgerError.DuplicateName("budget")` names
+  the kind of record, never the name; no error carries an amount, a name or an id.
 
 ## Public interface
 
-Package `dev.imagh.pft.budget.period`. All pure functions over `java.time.LocalDate`.
+### Budgets (package `dev.imagh.pft.budget`)
+
+| API | Behaviour |
+|-----|-----------|
+| `BudgetService(runner, writer, budgets, revisions, scopeCheck, ids)` | The lifecycle, below. Concrete, no interface (one implementation). |
+| `create(draft): Budget` | Validates, then writes the budget and its revision 1 (effective from the anchor), both audited CREATE and attributed, in one transaction. |
+| `edit(id, edit, today): Budget` | Name, threshold, scope (AUTO only) and the limit. A changed limit is written as the revision for the start of the period shown on `today`. A name-only edit writes no revision; an edit that changes nothing writes nothing. |
+| `archive` / `unarchive` / `delete` / `restore(id): Budget` | Audited and idempotent. Delete is a tombstone and leaves every revision as it is; restore refuses a name a live budget has taken since. |
+| `get(id, today): BudgetWithLimit?` | The budget and its limit for the period shown on `today`; null if unknown or deleted (an archived one is returned). |
+| `lists(): BudgetLists(active, archived)` | Overall budgets first, then by name ignoring case, then by id. Deleted budgets are in neither. |
+| `assignable(date): List<Budget>` | The budgets the transaction form offers for a transaction dated `date`: active MANUAL budgets with a period containing `date`, in `lists()` order. A monthly or yearly budget anchored after `date` and a CUSTOM one that ended before it are absent; a NONE budget contains every date on or after its anchor. |
+| `Budget(meta, name, schedule, counting, alertThresholdBps)` | The entity. Stored as flat columns (`periodType`, `anchorDate`, `customEndDate`, `countingMode`, `scopeKind`, `categoryIds`, `tagIds`) because the audit check wants a property per column; `schedule`, `counting`, `scope` and `isOverall` read them back. Parts that disagree (a MANUAL budget with a scope, `OVERALL` with ids, `SELECTED` with none, AUTO with no kind) fail closed with `IllegalArgumentException`. |
+| `BudgetRevision(meta, budgetId, effectiveFrom, limitAmount)` | The limit from a date on. Its id is `NameBasedId.of("budget-revision", budgetId, effectiveFrom)`, so a second edit in the same period updates it. Never tombstoned. |
+| `BudgetCounting` (`Auto(scope)` / `Manual`), `CountingMode`, `BudgetScope`, `ScopeKind` | AUTO counts by scope (empty scope = overall); MANUAL has no scope. The mode is fixed at creation. |
+| `BudgetDraft(name, schedule, limit, counting, alertThresholdBps)`, `BudgetEdit(name, limit, scope, alertThresholdBps)` | Untrusted input. An edit has no period fields and no mode; its `scope` is null for a MANUAL budget and non-null for an AUTO one, else `InvalidRange`. |
+| `Revisions.limitFor(revisions, periodStart): Paise` | The live revision with the greatest `effectiveFrom` on or before the period start, whatever the list order; none is `IllegalStateException` (stored data is inconsistent). |
+| `BudgetRepository`, `BudgetRevisionRepository` | The persistence boundary Room implements in D3 (`allLive()`, `forBudget(id)`). |
+| `scope.BudgetScopeCheck(categories, tags)` | Public class with `internal` operations so the service's public constructor can take it (six parameters). Checks scope references only where they change. |
+
+**The rules, in one place.**
+
+- A name is trimmed, 1 to 100 characters, and unique among live budgets ignoring case
+  (`Validation.nameKey`); archived budgets hold their name, deleted ones free it, `restore` checks again.
+- The limit is positive and at most `LedgerLimits.MAX_AMOUNT`; the threshold is 1 to 10,000 basis points;
+  a scope names at most `BudgetLimits.MAX_SCOPE_ITEMS` (50) categories and tags in total.
+- An added category must be live, unarchived and an expense category (`NotFound`, `Deleted`, `Archived`,
+  `KindMismatch`); an added tag must be live and unarchived. A reference already in the scope may stay
+  however its state has since changed, so an edit of the name never fails on an old scope.
+- **Limit revisions (B-4).** Create writes revision 1 on the anchor. An edit that changes the limit writes
+  the revision for `PeriodCalculator.shown(schedule, today).start`: insert if none, **update** if that
+  period already has one (the id is deterministic), so earlier periods keep their limit. For CUSTOM and
+  NONE there is one period, so an edit always updates revision 1 and the previous limit stays visible
+  in the revision's UPDATE audit entry.
+
+### Periods (package `dev.imagh.pft.budget.period`)
+
+All pure functions over `java.time.LocalDate`.
 
 | API | Behaviour |
 |-----|-----------|
@@ -65,19 +108,38 @@ and `previous(next(p)) == p`.
 
 ## Data it owns
 
-None yet. Step D2b adds the budget model and its revisions, and D3 their Room schema (v7).
+Two audited entities, written only through `AuditedWriter` (audit types `budget` and `budget_revision`):
+
+| Entity | Audited fields |
+|--------|----------------|
+| `Budget` | `name`, `period_type`, `anchor_date`, `custom_end_date`, `counting_mode`, `scope_kind` (empty for MANUAL), `category_ids` and `tag_ids` (ids sorted and joined with `,`, empty when none), `alert_threshold_bps` |
+| `BudgetRevision` | `budget_id`, `effective_from`, `limit_amount` (paise) |
+
+Their Room tables arrive in D3 (schema v7). Money is `Paise`, percentages are basis points; there is no
+floating point.
 
 ## Configuration
 
-None yet. The period rules are fixed by design. The year limits (1 to 9999) are the same range
-`TransactionFilter` uses and are not configurable.
+Static values are typed constants in `BudgetLimits` (CLAUDE.md §3.5), not environment settings: they
+are not secrets and do not vary per install.
+
+| Constant | Value | Meaning |
+|----------|-------|---------|
+| `MAX_SCOPE_ITEMS` | 50 | Most categories and tags together in one budget's scope |
+| `DEFAULT_ALERT_THRESHOLD_BPS` | 8,000 | The alert threshold a new budget starts with (80%) |
+| `MIN_ALERT_THRESHOLD_BPS` / `MAX_ALERT_THRESHOLD_BPS` | 1 / 10,000 | The bounds of the per-budget threshold |
+
+The **per-budget alert threshold** itself is runtime, per-budget user data: a column on `budget`,
+audited when it changes (CLAUDE.md §3.5), set on create and changed with `edit`. The period rules are
+fixed by design, and the year limits (1 to 9999) are the same range `TransactionFilter` uses.
 
 ## Dependencies
 
-- `api(project(":core:ledger"))`: `LedgerError` today; budget ids, audit and validation in later steps.
-  `:core:money` comes with it.
-- Tests: `testFixtures(project(":core:ledger"))` (in-memory fakes, used from D2b), plus Kotest
-  (runner, assertions, property) from the `pft.kotlin-core` plugin.
+- `api(project(":core:ledger"))`: ids (`BudgetId`, `BudgetRevisionId`), `AuditedWriter`, `Validation`,
+  `LedgerError`, the category and tag repositories the scope check reads. `:core:money` comes with it.
+- Tests: `testFixtures(project(":core:ledger"))` (`LedgerTestKit`, the in-memory store and entity
+  repository, the audit matchers), plus Kotest (runner, assertions, property) from the
+  `pft.kotlin-core` plugin.
 
 ## How to run & test
 
@@ -85,7 +147,13 @@ None yet. The period rules are fixed by design. The year limits (1 to 9999) are 
 ./gradlew :core:budget:check    # tests, ktlint, detekt and the 90% JaCoCo line-coverage floor
 ```
 
-Tests are Kotest `FunSpec`s under `src/test/kotlin/dev/imagh/pft/budget/period/`. The calendar
+Tests are Kotest `FunSpec`s. The budget model and service tests are in `src/test/kotlin/dev/imagh/pft/budget/`
+over `BudgetFixture` (a `LedgerTestKit` plus the in-memory `InMemoryBudgetRepository` and
+`InMemoryBudgetRevisionRepository` in `.../fakes/`, whose `allLive()` and `forBudget()` return rows
+newest first so a service that relied on insertion order is exposed); every refusal test asserts no row
+and no audit entry, and a failing-store wrapper proves create and edit are all or nothing.
+
+The period tests are under `src/test/kotlin/dev/imagh/pft/budget/period/`. The calendar
 rules have example tests (the 31st, the leap year, year 9999) and property tests (`checkAll` over
 anchors in years 1900 to 2200, including generated 29 Feb and 28th to 31st anchors): every date from
 the anchor on is in exactly one period, `next` and `previous` undo each other, and a YEARLY start
