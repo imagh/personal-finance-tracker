@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -19,18 +20,21 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.imagh.pft.app.ui.HostedComposeRule
 import dev.imagh.pft.app.ui.theme.PftSymbol
 import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.app.ui.theme.ThemePrefs
+import dev.imagh.pft.money.Paise
 import io.kotest.matchers.shouldBe
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -84,12 +88,16 @@ class EntityListScreenTest {
         header: (@Composable () -> Unit)? = null,
         onBack: (() -> Unit)? = { invoked += "back" },
         tabBarClearance: Dp = 0.dp,
+        fontScale: Float = 1f,
     ) {
         compose.setContent {
             density = LocalDensity.current.density
             val snackbars = remember { SnackbarHostState() }
             PftTheme(ThemePrefs(dynamicColor = false)) {
-                CompositionLocalProvider(LocalTabBarClearance provides tabBarClearance) {
+                CompositionLocalProvider(
+                    LocalTabBarClearance provides tabBarClearance,
+                    LocalDensity provides Density(LocalDensity.current.density, fontScale),
+                ) {
                     EntityListScreen(
                         title = "Accounts",
                         active = active,
@@ -396,5 +404,114 @@ class EntityListScreenTest {
                 .flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
         assertEquals(listOf("Back"), images)
         compose.onNodeWithText("Groceries").assertIsDisplayed()
+    }
+
+    // --- the progress meter slot (D4a, BD10) ---------------------------------------------------
+
+    private val meterLabel = "64% used, 7% unverified, alert at 80%"
+
+    private fun meterRow(
+        title: String,
+        supporting: String? = "of ₹8,000.00 · ₹2,880.00 left",
+        trailing: RowAmount? = null,
+        onClick: (() -> Unit)? = null,
+        progress: ProgressMeterModel? = ProgressMeterModel(6_400, 700, 8_000, MoneyTone.Positive, meterLabel),
+    ) = EntityRow(
+        key = title,
+        title = title,
+        supporting = supporting,
+        onClick = onClick,
+        trailing = trailing,
+        progress = progress,
+    )
+
+    private fun meterBounds(): Rect = compose.onNodeWithTag(ProgressMeterTags.ROOT, true).bounds()
+
+    @Test
+    fun `a row with progress draws the meter under its supporting line`() {
+        show(active = listOf(meterRow("Groceries")))
+
+        val supporting = compose.onNodeWithText("of ₹8,000.00 · ₹2,880.00 left", useUnmergedTree = true).bounds()
+        val meter = meterBounds()
+        assertTrue(
+            "meter ${meter.top} is not under the supporting line's bottom ${supporting.bottom}",
+            meter.top >= supporting.bottom,
+        )
+        assertEquals("meter and supporting text share the start edge", supporting.left, meter.left, 1f)
+    }
+
+    @Test
+    fun `a row with progress speaks the label once, whether the row is tappable or not`() {
+        show(active = listOf(meterRow("Groceries"), meterRow("Dining", onClick = {})))
+
+        compose.onAllNodesWithContentDescription(meterLabel, useUnmergedTree = true).assertCountEquals(2)
+        val spoken =
+            compose
+                .onAllNodes(SemanticsMatcher("says the label") { it.contentDescriptions().contains(meterLabel) })
+                .fetchSemanticsNodes()
+        assertEquals("one merged node per row", 2, spoken.size)
+        spoken.forEach { node ->
+            assertEquals(1, node.contentDescriptions().count { it == meterLabel })
+        }
+    }
+
+    private fun SemanticsNode.contentDescriptions() = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+
+    @Test
+    fun `the row's own text does not repeat the label`() {
+        show(active = listOf(meterRow("Groceries", onClick = {})))
+
+        compose.onAllNodesWithText(meterLabel, substring = true, useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun `a row without progress is unchanged, with no meter, and shorter than the same row with one`() {
+        show(active = listOf(meterRow("Groceries", progress = null), meterRow("Dining")))
+
+        compose.onAllNodesWithTag(ProgressMeterTags.ROOT, useUnmergedTree = true).assertCountEquals(1)
+        val rows = compose.onAllNodesWithTag(GroupedSectionTags.ROW)
+        val without = rows[0].bounds().height
+        val with = rows[1].bounds().height
+        assertTrue("row with a meter ($with) is not taller than without ($without)", with > without)
+        assertTrue("the meter belongs to the second row", meterBounds().top >= rows[1].bounds().top)
+    }
+
+    @Test
+    fun `a row with progress but no supporting line still draws the meter`() {
+        show(active = listOf(meterRow("Groceries", supporting = null)))
+
+        compose.onAllNodesWithTag(ProgressMeterTags.ROOT, useUnmergedTree = true).assertCountEquals(1)
+        assertTrue(meterBounds().top >= compose.onNodeWithText("Groceries", useUnmergedTree = true).bounds().bottom)
+    }
+
+    @Test
+    fun `at 200 percent text the meter sits under the stacked figure`() {
+        show(
+            active =
+                listOf(
+                    meterRow(
+                        "Groceries",
+                        trailing = RowAmount(Paise(288_000), MoneySemantic.Budget(BudgetState.UNDER)),
+                    ),
+                ),
+            fontScale = 2f,
+        )
+
+        val figure = compose.onNodeWithContentDescription("Under budget, ₹2,880.00").bounds()
+        assertTrue(
+            "meter ${meterBounds().top} is above the figure's bottom ${figure.bottom}",
+            meterBounds().top >= figure.bottom,
+        )
+        compose.onAllNodesWithContentDescription(meterLabel, useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    @Test
+    fun `a progress meter fills the row's text column and never passes the row`() {
+        show(active = listOf(meterRow("Groceries")))
+
+        val row = compose.onAllNodesWithTag(GroupedSectionTags.ROW)[0].bounds()
+        val meter = meterBounds()
+        assertTrue("meter ${meter.right} passes the row's end ${row.right}", meter.right <= row.right)
+        assertTrue("meter starts at ${meter.left} before the row's ${row.left}", meter.left >= row.left)
     }
 }

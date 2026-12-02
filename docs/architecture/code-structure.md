@@ -25,15 +25,15 @@ app/                    # thin Android layer (Compose, Room/SQLCipher impls, Key
     ui/common/                           # shared components: CollapsingHeaderScaffold (+ HeaderStyle, HeaderPeriod), HeaderIconButton (the only control
                                          # allowed in the header's `actions`), DateField + SelectField (C4b), HeaderGlow (DS6d: the glow's pure rules and
                                          # `Modifier.headerGlow`), BottomActionBar
-                                         # (+ BottomBarAction), MoneyText (+ MoneySize, MoneySemantic/MoneyTone), StatusChip (+ ChipColors),
+                                         # (+ BottomBarAction), MoneyText (+ MoneySize, MoneySemantic/MoneyTone), StatusChip (+ ChipColors), ProgressMeter (+ ProgressMeterModel, MeterColors; D4a: the bar with a hatched unverified segment and a threshold tick),
                                          # GroupedSection, AuditHistoryList (+ HistoryEntry; C5a: resolved history in one island), TransactionRow (+ TransactionRowModel) and DayGroup (K5), EmptyState, CategoryGlyph + GlyphSource (the badge and the icon_key parser);
                                          # FieldState/FieldError/FieldCheck + LedgerErrorMapping (A5d), NameField, EditFormScaffold (A5d);
-                                         # EntityListScreen + EntityRow/RowGlyph/RowAction/RowAmount + UndoDeleteSnackbar (B2a: the one entity list screen; C4d: the optional trailing money figure),
+                                         # EntityListScreen + EntityRow/RowGlyph/RowAction/RowAmount + UndoDeleteSnackbar (B2a: the one entity list screen; C4d: the optional trailing money figure; D4a: the optional `progress` meter),
                                          # CategoryIconGlyph (B4a: CategoryIcon to GlyphSource), EntityActionText (the fixed failure strings);
                                          # PftBottomSheet (the one ModalBottomSheet opt-in), AccountPicker (B2c: stateless account sheet),
                                          # CategoryPicker (B4b: stateless category sheet), TagPicker (B5b: stateless multi-select tag sheet), TileGrid + selectionRing (the grids' shared layout and ring),
                                          # launchSave + SaveOutcome (B4b: the entity forms' save shape);
-                                         # *Samples.kt (HeaderSamples, MoneyTextSamples, StatusChipSamples, GroupedSectionSamples, TransactionRowSamples,
+                                         # *Samples.kt (HeaderSamples, MoneyTextSamples, StatusChipSamples, ProgressMeterSamples, GroupedSectionSamples, TransactionRowSamples,
                                          # EmptyStateSamples, CategoryGlyphSamples, FormSamples, EntityListSamples, AccountPickerSamples, CategoryPickerSamples, TagPickerSamples: previews, catalogue and goldens share them, R8 drops them)
     data/                                # Room persistence (package dev.imagh.pft.app.data)
       PftDatabase, Migrations, AuditTriggers   # the database (v5), its migration list, the audit_entry immutability triggers
@@ -173,6 +173,7 @@ One shared piece per layer, extracted only when the plan names at least two cons
 | app UI (`ui/common`) | `BottomActionBar` (`BottomBarAction`) | A5 `EditFormScaffold` (all forms) and setup, C5 detail | DS4 |
 | app UI (`ui/common`) | `MoneyText` (`MoneySemantic`, `MoneyTone`, `MoneySize`) on `:core:money` `PaiseFormat` | B2, C4, C5, D4, F3, G2 | DS5 |
 | app UI (`ui/common`) | `StatusChip` | C4, C5, D4, E4 | DS5 |
+| app UI (`ui/common`) | `ProgressMeter` + `ProgressMeterModel` (plain data in basis points; decorative bar, one spoken label) and `EntityRow.progress` | D4 budget rows, detail and Home pages, F3 loan rows, G2 goal rows | D4a |
 | app UI (`ui/common`) | `GroupedSection` | C4 accounts strip, C5 detail, D4 detail, AP1/H1 settings, H2 diagnostics | DS5 |
 | app UI (`ui/common`) | `TransactionRow` + `TransactionRowModel` (plain data; one node, one spoken description) and `DayGroup` (header with an injected `today`, optional `Net` total, one `GroupedSection` island) | C4a Transactions tab, C4d Home recent, C5b search results, D4 budget detail, F3 loan detail | K5 |
 | app UI (`ui/common`) | `EmptyState` | B2 `EntityListScreen` (all lists), C4 empty month, C5 no results | DS5 |

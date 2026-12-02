@@ -55,7 +55,8 @@ private val ROW_ICON_SIZE = 24.dp
  *   optional supporting line, an optional money figure ([EntityRow.trailing], the accounts' balance) and, when
  *   it has [EntityRow.actions], a trailing overflow button that opens a menu of exactly those actions. The figure
  *   ends the title's line, and from a font scale of `STACK_FONT_SCALE` (1.5) sits under the supporting line, so a
- *   large amount never squeezes the title away. An [EntityRow.indent] row is inset by one spacing step.
+ *   large amount never squeezes the title away. An optional [EntityRow.progress] meter is the last thing in the text
+ *   column, under the supporting line and the stacked figure. An [EntityRow.indent] row is inset by one spacing step.
  *   A row is tappable only when it has an [EntityRow.onClick].
  * - **Archived.** Shown only when there are archived rows, collapsed until the user taps the header
  *   (which says "Expanded" or "Collapsed" to TalkBack). The expanded state survives rotation.
@@ -141,9 +142,9 @@ private const val ARCHIVED_HEADER_KEY = "entity-list-archived-header"
 private const val ARCHIVED_KEY = "entity-list-archived"
 private const val FAB_CLEARANCE_KEY = "entity-list-fab-clearance"
 
-/** One [GroupedSection] island of [rows]. */
+/** One [GroupedSection] island of [rows]. Internal so the progress-meter samples and goldens draw the real section. */
 @Composable
-private fun EntitySection(
+internal fun EntitySection(
     rows: List<EntityRow>,
     modifier: Modifier = Modifier,
 ) {
@@ -164,7 +165,7 @@ private fun EntityRowContent(entity: EntityRow) {
         headlineContent = { RowHeadline(entity, showFigure = !figureBelow) },
         modifier = Modifier.padding(start = inset),
         supportingContent =
-            if (entity.supporting != null || figureBelow) {
+            if (entity.supporting != null || figureBelow || entity.progress != null) {
                 { RowSupporting(entity, figureBelow) }
             } else {
                 null
@@ -198,7 +199,10 @@ private fun RowHeadline(
     }
 }
 
-/** The supporting line and, when [figureBelow], the money figure under it. */
+/**
+ * The supporting line, then, when [figureBelow], the money figure under it, then the row's [ProgressMeter] (the last
+ * thing in the column, so it sits under everything the row says in words).
+ */
 @Composable
 private fun RowSupporting(
     entity: EntityRow,
@@ -207,6 +211,7 @@ private fun RowSupporting(
     Column {
         entity.supporting?.let { Text(it) }
         if (figureBelow) entity.trailing?.let { MoneyText(it.amount, it.semantic) }
+        entity.progress?.let { ProgressMeter(it, Modifier.padding(top = PftTheme.spacing.xs)) }
     }
 }
 

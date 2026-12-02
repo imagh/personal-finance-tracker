@@ -2,7 +2,7 @@
 
 Status: **DS1 (colour, `PftTheme`, window themes), DS2 (type, shape, spacing, bundled serif,
 screenshot harness, debug catalogue), DS3 (icons, category palette, `CategoryGlyph`, emoji policy), DS4 (motion tokens,
-`CollapsingHeaderScaffold`, `BottomActionBar`), DS5 (`MoneyText`, `StatusChip`, `GroupedSection`, `EmptyState`), DS6e
+`CollapsingHeaderScaffold`, `BottomActionBar`), DS5 (`MoneyText`, `StatusChip`, `GroupedSection`, `EmptyState`), D4a (`ProgressMeter`, the `EntityRow` progress slot), DS6e
 (`HeaderIconButton`, icon-only header actions) and DS6g (the type pairing and per-role optical size) are built.**
 
 The plan is the spec; this page records what is built and how to extend it.
@@ -595,6 +595,31 @@ onColor = Color.Unspecified, fadeDecimals = false)` is the only way an amount is
 only cue). Colours (`chipColors`): the money container pairs for Positive, Negative and Warning
 (`onXContainer` on `xContainer`, 4.5:1 pinned), and `surfaceContainerHighest` with `onSurface` for
 Neutral. `labelMedium`, `extraLarge` shape, one merged semantics node. Not interactive.
+
+### `ProgressMeter` (D4a)
+
+`ProgressMeter(model: ProgressMeterModel)`: a thin bar for "how much of a limit is used". `ProgressMeterModel(verifiedBps,
+unverifiedBps, thresholdBps, tone: MoneyTone, label)` is plain data in **basis points of the track** (10,000 is the whole
+bar); the model never throws for an out-of-range share, it exposes what is drawn: a negative share draws as 0, a verified
+share over 100% draws a full track, the unverified segment is trimmed to what the verified fill leaves (the two never pass
+the track), and the threshold is clamped to 0..10,000. A blank `label` is refused (the bar is not read aloud).
+
+- **Parts.** An 8dp track (`onSurface` at 14%, translucent so it reads on the island or the canvas), a solid **verified**
+  fill in the tone's colour, a **hatched** segment after it for the unverified part (diagonal 2dp stripes every 6dp in the
+  same tone, the track showing between them: B-3, never colour alone) and a 3dp rounded **tick** at the threshold that
+  overhangs the bar by 3dp each end, so it still shows over the fill. The tick is kept whole on the track at both ends.
+- **Colour** (`meterColors`, pure): Positive, Negative and Warning use the money tokens (the same green, red and amber the
+  amounts use), Neutral `onSurfaceVariant`, the tick `onSurface`. `ColorContrastTest` pins, for every palette, both
+  modes, both surface styles and on the canvas and the island: fill vs track >= 3:1, tick vs track and vs surface >= 3:1,
+  hatch stripe vs the track between the stripes >= 3:1.
+- **Accessibility.** The bar is decorative: no role, no range, its parts say nothing. The one node it adds is the root, whose
+  description is the model's `label`, so a row that merges its descendants speaks it once; the row's own text must not
+  repeat it. It is the same height at every font scale.
+- **In a row.** `EntityRow.progress` (null by default) draws it as the last thing in the text column, under the supporting
+  line and under the figure when that stacks below at 1.5x text and up. Named consumers: budget rows and detail (D),
+  the Home budget pages, loan (F3) and goal (G2) rows.
+- Tags for tests: `ProgressMeterTags` (root, track, verified, unverified, tick). Goldens: `progress-meter-*`
+  (`ProgressMeterScreenshotTest`).
 
 ### `GroupedSection`
 

@@ -33,6 +33,7 @@ import dev.imagh.pft.app.ui.common.EditFormSample
 import dev.imagh.pft.app.ui.common.EmptyStateSamples
 import dev.imagh.pft.app.ui.common.GroupedSectionSamples
 import dev.imagh.pft.app.ui.common.MoneyTextSamples
+import dev.imagh.pft.app.ui.common.ProgressMeterSamples
 import dev.imagh.pft.app.ui.common.StandardHeaderSample
 import dev.imagh.pft.app.ui.common.StatusChipSamples
 import dev.imagh.pft.app.ui.common.TransactionRowSamples
@@ -244,7 +245,11 @@ private fun SectionContent(section: CatalogSection) {
                             CategoryGlyphSamples()
                             CategoryGlyphSymbolSamples("teal")
                         }
-                    CatalogSection.CHIPS -> Box(Modifier.padding(16.dp)) { StatusChipSamples() }
+                    CatalogSection.CHIPS ->
+                        Column(Modifier.padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                            Box(Modifier.padding(horizontal = 16.dp)) { StatusChipSamples() }
+                            ProgressMeterSamples()
+                        }
                     CatalogSection.ACCENT -> AccentCheckSection()
                     CatalogSection.PALETTES ->
                         Column {
