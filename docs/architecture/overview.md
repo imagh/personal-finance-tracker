@@ -63,9 +63,12 @@ and `app/README.md` "`di` and startup".
 ### Navigation model (Cobalt K7)
 
 One `NavHost` in `PftNavHost` over nested graphs: the root graph holds `SETUP` and `MAIN`; `MAIN` holds one
-graph per tab (`home_tab`, `accounts_tab`, `more_tab`), each starting on its root screen and holding its own forms.
-The tabs and their order are `TAB_ORDER` (`ui/nav/Tab.kt`); the M1a end state is Home, Transactions, Budgets,
-Accounts, More, so later slices insert into that list instead of moving anything.
+graph per tab (`home_tab`, `transactions_tab`, `budgets_tab`, `accounts_tab`, `more_tab`), each starting on its root
+screen and holding its own forms. The tabs and their order are `TAB_ORDER` (`ui/nav/Tab.kt`); the M1a end state is
+Home, Transactions, Budgets, Accounts, More, and the bar has had all five since slice D's Budgets tab (D4b, icon
+`donut_small`): each was an insert into that list, never a move. The Budgets tab's graph (`ui/nav/BudgetRoutes.kt`)
+holds the list now and gains the budget form and detail in D4c and D4d; the detail will open the transaction detail,
+a direct child of `MAIN`.
 
 - **Switching.** A tap on the bar navigates to the tab's graph with `popUpTo(HOME) { saveState = true }`,
   `launchSingleTop` and `restoreState`, so each tab keeps its own stack. A tap on the active tab pops it to

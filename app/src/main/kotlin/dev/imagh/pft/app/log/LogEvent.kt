@@ -101,6 +101,9 @@ enum class EntityKind {
 
     /** A transaction: an expense, an income or a transfer (slice C). */
     TRANSACTION,
+
+    /** A budget (slice D, first emitted by the Budgets tab's list actions). */
+    BUDGET,
 }
 
 /**

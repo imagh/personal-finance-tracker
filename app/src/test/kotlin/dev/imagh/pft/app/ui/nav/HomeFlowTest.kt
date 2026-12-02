@@ -242,7 +242,7 @@ class HomeFlowTest {
         compose.tabCount() shouldBe 0
         compose.onNodeWithContentDescription("Back").performClick()
         awaitProbe()
-        compose.tabCount() shouldBe 4
+        compose.tabCount() shouldBe 5
     }
 
     @Test
@@ -293,7 +293,7 @@ class HomeFlowTest {
         compose.onAllNodesWithText("Today").fetchSemanticsNodes().size shouldBe 1
         count("No transactions yet") shouldBe 0
         database.rowCount("ledger_transaction") shouldBe 1
-        compose.tabCount() shouldBe 4
+        compose.tabCount() shouldBe 5
     }
 
     // --- Recent
@@ -427,7 +427,7 @@ class HomeFlowTest {
         awaitProbe()
 
         compose.onAllNodesWithText("That transaction no longer exists").fetchSemanticsNodes().size shouldBe 0
-        compose.tabCount() shouldBe 4
+        compose.tabCount() shouldBe 5
         database.rowCount("ledger_transaction") shouldBe 2
         database.rowCount("transaction_line") shouldBe 3
     }

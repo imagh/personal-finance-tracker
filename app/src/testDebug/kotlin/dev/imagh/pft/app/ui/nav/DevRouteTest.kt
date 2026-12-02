@@ -80,7 +80,7 @@ class DevRouteTest {
         compose.awaitHomeLoaded()
 
         compose.onNodeWithText(HOME_MARKER).assertIsDisplayed()
-        compose.tabCount() shouldBe 4
+        compose.tabCount() shouldBe 5
         compose.onAllNodesWithText("Type scale: display, headline").fetchSemanticsNodes().size shouldBe 0
         checkNotNull(activity).isFinishing shouldBe false
     }

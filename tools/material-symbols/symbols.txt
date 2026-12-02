@@ -39,6 +39,7 @@ south_west south_west
 north_east north_east
 more_horiz more_horiz
 backspace backspace
+donut_small donut_small
 
 # --- Food and drink ---
 restaurant restaurant

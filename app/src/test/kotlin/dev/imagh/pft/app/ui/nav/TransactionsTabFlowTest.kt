@@ -171,11 +171,11 @@ class TransactionsTabFlowTest {
     // --- The bar
 
     @Test
-    fun `the bar shows Home, Transactions, Accounts and More, in that order`() {
+    fun `the bar shows Home, Transactions, Budgets, Accounts and More, in that order`() {
         seed()
         showHost()
 
-        compose.tabLabels() shouldBe listOf("Home", "Transactions", "Accounts", "More")
+        compose.tabLabels() shouldBe listOf("Home", "Transactions", "Budgets", "Accounts", "More")
         compose.selectedTabs() shouldBe listOf("Home")
     }
 

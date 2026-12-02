@@ -23,6 +23,7 @@ delete
 diamond
 directions_bus
 directions_car
+donut_small
 download
 edit
 error
