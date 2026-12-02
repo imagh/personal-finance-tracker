@@ -48,14 +48,19 @@ class BudgetProgressService(
      * it, else the first), in the order of [BudgetService.lists]. For the Budgets tab.
      *
      * @param zone the zone the periods' dates are read in.
+     * @param includeArchived also lists the archived budgets (deleted ones never), each with its own figures, in
+     *   the same order and from the same single read: the Budgets tab shows them in its Archived section. The
+     *   caller tells them apart by [dev.imagh.pft.ledger.entity.EntityMeta.isArchived]. False by default.
      * @throws IllegalStateException if a budget has no limit revision for its shown period.
      */
     suspend fun overview(
         today: LocalDate,
         zone: ZoneId,
+        includeArchived: Boolean = false,
     ): List<BudgetSummary> =
         runner.inTransaction {
-            summaries(budgets.allLive().filter { it.meta.isActive }.sortedWith(BUDGET_ORDER), today, zone)
+            val listed = budgets.allLive().filter { includeArchived || it.meta.isActive }
+            summaries(listed.sortedWith(BUDGET_ORDER), today, zone)
         }
 
     /**

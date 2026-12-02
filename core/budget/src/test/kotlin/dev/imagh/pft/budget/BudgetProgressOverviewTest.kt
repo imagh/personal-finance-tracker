@@ -76,6 +76,29 @@ class BudgetProgressOverviewTest :
                 p.service.overview(p.today, utc).map { it.budget.meta.id } shouldBe listOf(kept.meta.id)
             }
 
+            test(
+                "with includeArchived an archived budget is listed with its figures in one read, a deleted one is not",
+            ) {
+                val p = ProgressFixture().start()
+                val kept = p.f.createMonthly("Kept")
+                val old = p.f.createMonthly("Alpha old")
+                p.expense(d(2026, 11, 3), 250_00)
+                p.f.archive(old)
+                p.f.service.delete(
+                    p.f
+                        .createMonthly("Deleted")
+                        .meta.id,
+                )
+
+                val summaries = p.service.overview(p.today, utc, includeArchived = true)
+
+                // "Alpha old" sorts before "Kept": the order is lists()', archived or not, never "active first".
+                summaries.map { it.budget.meta.id } shouldBe listOf(old.meta.id, kept.meta.id)
+                summaries.map { it.budget.meta.isArchived } shouldBe listOf(true, false)
+                summaries.first().progress.spent shouldBe Paise(250_00)
+                p.reads.windows.size shouldBe 1
+            }
+
             test("budgets are in the order of lists(): overall first, then by name ignoring case, then by id") {
                 val p = ProgressFixture().start()
                 val tag = p.f.tag()
