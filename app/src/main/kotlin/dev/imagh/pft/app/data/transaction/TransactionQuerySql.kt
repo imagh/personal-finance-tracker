@@ -10,7 +10,7 @@ import dev.imagh.pft.ledger.query.TransactionFilter
 import dev.imagh.pft.ledger.query.TransactionSort
 
 /**
- * Builds the filter queries of [TransactionQueryDao] (slice C D5).
+ * Builds the filter queries of [TransactionQueryDao] (slice C D5; the budget rows are D3b).
  *
  * **Every value is a bound argument.** The SQL is assembled from fixed fragments and `?` placeholders. Its
  * text varies only in how many placeholders an `IN (...)` list has (from a set's size, not its content) and
@@ -19,10 +19,10 @@ import dev.imagh.pft.ledger.query.TransactionSort
  *
  * One [Match] is the filter: live transactions in the window that pass the transaction-level filters
  * (account, amount, state, type, creator), that match each text filter, and, with a category or tag filter, that
- * have **one live line** meeting both. The three queries share it, so the transactions, their lines and their
- * tags are always the same set: the lines and tags are read by joining to the same matching sub-query (same
- * predicate, same order, same `LIMIT`), not by an `IN (:ids)` list of transaction ids, so no variable-count
- * limit applies.
+ * have **one live line** meeting both. The four queries share it, so the transactions, their lines, their tags and
+ * their budget rows are always the same set: the lines, tags and budget rows are read by joining to the same
+ * matching sub-query (same predicate, same order, same `LIMIT`), not by an `IN (:ids)` list of transaction ids, so
+ * no variable-count limit applies.
  *
  * Order: the [TransactionSort] key and direction ([orderBy]; the default is `occurred_at` newest first), then
  * the transfer group id (or the id) so a transfer's two legs are adjacent, then the id, which makes the order
@@ -65,7 +65,7 @@ internal object TransactionQuerySql {
                 .append(" AND ")
                 .append(column)
                 .append(" IN (")
-                .append(placeholders(values.size))
+                .append(List(values.size) { "?" }.joinToString(","))
                 .append(')')
             args.addAll(values)
         }
@@ -196,6 +196,21 @@ internal object TransactionQuerySql {
             (match.args + limit).toTypedArray(),
         )
 
+    /**
+     * The budget rows of the matching transactions (plan BD16): joined to the same sub-query as [lines] and
+     * [lineTags] (same predicate, order and `LIMIT`), never an `IN (:ids)` list of transaction ids. Tombstoned
+     * budgets are not filtered: a deleted budget stays on the transaction that was assigned to it.
+     */
+    fun budgetLinks(
+        match: Match,
+        sort: TransactionSort,
+        limit: Int,
+    ): SupportSQLiteQuery =
+        SimpleSQLiteQuery(
+            "SELECT b.* FROM budget_transaction b JOIN ${matched(match, sort)} ON m.id = b.transaction_id",
+            (match.args + limit).toTypedArray(),
+        )
+
     private fun matched(
         match: Match,
         sort: TransactionSort,
@@ -256,8 +271,6 @@ internal object TransactionQuerySql {
         aggregate: String,
     ) = "COALESCE((SELECT $aggregate(g.$column) FROM ledger_transaction g " +
         "WHERE g.transfer_group_id = t.transfer_group_id), t.$column)"
-
-    private fun placeholders(count: Int) = List(count) { "?" }.joinToString(",")
 
     private fun Collection<EntityId>.ids() = map { it.value }
 }

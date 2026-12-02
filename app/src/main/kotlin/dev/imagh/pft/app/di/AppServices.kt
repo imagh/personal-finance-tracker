@@ -87,7 +87,7 @@ class AppServices(
     val budgetRevisionRepository = RoomBudgetRevisionRepository(database.budgetRevisionDao())
 
     /** Transactions (payment facts). */
-    val transactionRepository = RoomTransactionRepository(database.transactionDao())
+    val transactionRepository = RoomTransactionRepository(database.transactionDao(), runner)
 
     /** Transaction lines (items) with their tags, written in one Room transaction each. */
     val transactionLineRepository = RoomTransactionLineRepository(database.transactionLineDao(), runner)
