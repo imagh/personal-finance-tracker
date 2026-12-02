@@ -108,6 +108,8 @@ dependencies {
 
     // Business logic and the repository interfaces this module implements (CLAUDE.md §3.1).
     implementation(project(":core:ledger"))
+    // Budgets: the models, services and repository interfaces this module persists with Room (slice D3).
+    implementation(project(":core:budget"))
     implementation(libs.room.runtime)
     // Encrypts pft.db (SEC-1); loaded by DatabaseFactory, keyed by DbKeyManager.
     implementation(libs.sqlcipher.android)

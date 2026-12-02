@@ -9,6 +9,13 @@ import dev.imagh.pft.app.data.account.AccountDao
 import dev.imagh.pft.app.data.account.AccountEntity
 import dev.imagh.pft.app.data.audit.AuditDao
 import dev.imagh.pft.app.data.audit.AuditEntryEntity
+import dev.imagh.pft.app.data.budget.BudgetCategoryEntity
+import dev.imagh.pft.app.data.budget.BudgetDao
+import dev.imagh.pft.app.data.budget.BudgetEntity
+import dev.imagh.pft.app.data.budget.BudgetRevisionDao
+import dev.imagh.pft.app.data.budget.BudgetRevisionEntity
+import dev.imagh.pft.app.data.budget.BudgetTagEntity
+import dev.imagh.pft.app.data.budget.BudgetTransactionEntity
 import dev.imagh.pft.app.data.category.CategoryDao
 import dev.imagh.pft.app.data.category.CategoryEntity
 import dev.imagh.pft.app.data.identity.DeviceEntity
@@ -31,8 +38,9 @@ import dev.imagh.pft.app.data.transaction.TransactionQueryDao
  * The app's Room database, `pft.db` (plan §4). Version 1 holds the identity, settings and audit
  * tables, version 2 adds `account` (slice B1), version 3 adds `category` (slice B3), version 4 adds `tag`
  * (slice B5) and version 5 adds `ledger_transaction`, `transaction_line` and `transaction_line_tag` (slice
- * C1c) and version 6 adds the full-text indexes `transaction_fts` and `transaction_line_fts` (slice C3b);
- * each later slice adds its tables through its own migration and a migration test.
+ * C1c), version 6 adds the full-text indexes `transaction_fts` and `transaction_line_fts` (slice C3b) and
+ * version 7 adds `budget`, `budget_category`, `budget_tag`, `budget_revision` and `budget_transaction`
+ * (slice D3); each later slice adds its tables through its own migration and a migration test.
  *
  * Schemas are exported to `app/schemas/` and committed. **Build it only with [create]** (production
  * and tests alike), which is `internal` to the app module: the only production caller is
@@ -56,14 +64,23 @@ import dev.imagh.pft.app.data.transaction.TransactionQueryDao
         TransactionLineTagEntity::class,
         TransactionFtsEntity::class,
         TransactionLineFtsEntity::class,
+        BudgetEntity::class,
+        BudgetCategoryEntity::class,
+        BudgetTagEntity::class,
+        BudgetRevisionEntity::class,
+        BudgetTransactionEntity::class,
     ],
     version = PftDatabase.VERSION,
     exportSchema = true,
 )
+// A Room @Database declares one abstract DAO accessor per DAO; with budgets (v7) that is 11, past
+// detekt's per-class function cap. This is a framework requirement, not a design smell: each accessor is
+// a one-line binding with no logic, so the rule is suppressed here (as Migrations suppresses MagicNumber).
+@Suppress("TooManyFunctions")
 abstract class PftDatabase : RoomDatabase() {
     companion object {
         /** The current schema version; bump it with a migration in [Migrations] and a migration test. */
-        const val VERSION = 6
+        const val VERSION = 7
 
         /** The database file name. */
         const val NAME = "pft.db"
@@ -129,4 +146,10 @@ abstract class PftDatabase : RoomDatabase() {
 
     /** The filter, month, search and balance reads over the transaction tables (no schema of its own). */
     abstract fun transactionQueryDao(): TransactionQueryDao
+
+    /** Budgets and their scope join rows (schema v7). */
+    abstract fun budgetDao(): BudgetDao
+
+    /** Budget limit revisions (schema v7). */
+    abstract fun budgetRevisionDao(): BudgetRevisionDao
 }
