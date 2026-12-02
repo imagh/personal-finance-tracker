@@ -2,6 +2,7 @@ package dev.imagh.pft.app.data
 
 import android.database.sqlite.SQLiteConstraintException
 import androidx.sqlite.db.SupportSQLiteDatabase
+import dev.imagh.pft.app.testing.AuditedTables
 import dev.imagh.pft.app.testing.MigrationTestSupport
 import dev.imagh.pft.app.testing.TestDatabase
 import io.kotest.assertions.throwables.shouldThrow
@@ -51,6 +52,11 @@ class MigrationTest {
         columnsOf(db, "transaction_line_tag").isNotEmpty() shouldBe true
         columnsOf(db, "transaction_fts").isNotEmpty() shouldBe true
         columnsOf(db, "transaction_line_fts").isNotEmpty() shouldBe true
+        columnsOf(db, "budget").isNotEmpty() shouldBe true
+        columnsOf(db, "budget_category").isNotEmpty() shouldBe true
+        columnsOf(db, "budget_tag").isNotEmpty() shouldBe true
+        columnsOf(db, "budget_revision").isNotEmpty() shouldBe true
+        columnsOf(db, "budget_transaction").isNotEmpty() shouldBe true
     }
 
     @Test
@@ -61,9 +67,9 @@ class MigrationTest {
     }
 
     @Test
-    fun `the migrations so far are 1 to 2, 2 to 3, 3 to 4, 4 to 5 and 5 to 6`() {
+    fun `the migrations so far are 1 to 2, 2 to 3, 3 to 4, 4 to 5, 5 to 6 and 6 to 7`() {
         Migrations.ALL.map { it.startVersion to it.endVersion } shouldBe
-            listOf(1 to 2, 2 to 3, 3 to 4, 4 to 5, 5 to 6)
+            listOf(1 to 2, 2 to 3, 3 to 4, 4 to 5, 5 to 6, 6 to 7)
     }
 
     @Test
@@ -466,6 +472,172 @@ class MigrationTest {
             fresh.close()
         }
     }
+
+    @Test
+    fun `migrate6To7 creates the five budget tables empty, keeping the old rows and the audit triggers`() {
+        support.createAt(6, seed = ::seedV6)
+
+        val db = support.migrateTo(7, Migrations.MIGRATION_6_7)
+
+        db.version shouldBe 7
+        // Room lists the embedded meta columns last; the order is not part of the contract, the set is.
+        columnsOf(db, "budget").toSet() shouldBe metaColumns + budgetColumns
+        columnsOf(db, "budget_revision").toSet() shouldBe metaColumns + revisionColumns
+        // The three join tables are not ledger entities: no meta columns.
+        columnsOf(db, "budget_category").toSet() shouldBe setOf("budget_id" to "TEXT", "category_id" to "TEXT")
+        columnsOf(db, "budget_tag").toSet() shouldBe setOf("budget_id" to "TEXT", "tag_id" to "TEXT")
+        columnsOf(db, "budget_transaction").toSet() shouldBe setOf("budget_id" to "TEXT", "transaction_id" to "TEXT")
+        for (table in listOf("budget", "budget_category", "budget_tag", "budget_revision", "budget_transaction")) {
+            db.query("SELECT COUNT(*) FROM $table").use {
+                it.moveToFirst() shouldBe true
+                it.getInt(0) shouldBe 0
+            }
+        }
+        // The rows that existed at v6 are intact.
+        db.query("SELECT name FROM account WHERE id = 'a1'").use {
+            it.moveToFirst() shouldBe true
+            it.getString(0) shouldBe "Cash"
+        }
+        db.query("SELECT title FROM ledger_transaction WHERE id = 'x1'").use {
+            it.moveToFirst() shouldBe true
+            it.getString(0) shouldBe "Swiggy order"
+        }
+        support.auditRowCount(db) shouldBe 1
+    }
+
+    @Test
+    fun `the migrated budget tables have the indexes and keys the entities declare`() {
+        support.createAt(6, seed = ::seedV6)
+        val db = support.migrateTo(7, Migrations.MIGRATION_6_7)
+
+        indexesOf(db, "budget") shouldBe emptySet()
+        indexesOf(db, "budget_category") shouldBe setOf("index_budget_category_category_id")
+        indexesOf(db, "budget_tag") shouldBe setOf("index_budget_tag_tag_id")
+        indexesOf(db, "budget_revision") shouldBe setOf("index_budget_revision_budget_id_effective_from")
+        indexesOf(db, "budget_transaction") shouldBe setOf("index_budget_transaction_transaction_id")
+        foreignKeysOf(db, "budget") shouldBe emptySet()
+        foreignKeysOf(db, "budget_category") shouldBe
+            setOf(Triple("budget_id", "budget", "id"), Triple("category_id", "category", "id"))
+        foreignKeysOf(db, "budget_tag") shouldBe
+            setOf(Triple("budget_id", "budget", "id"), Triple("tag_id", "tag", "id"))
+        foreignKeysOf(db, "budget_revision") shouldBe setOf(Triple("budget_id", "budget", "id"))
+        foreignKeysOf(db, "budget_transaction") shouldBe
+            setOf(Triple("budget_id", "budget", "id"), Triple("transaction_id", "ledger_transaction", "id"))
+    }
+
+    @Test
+    fun `the migrated budget tables refuse dangling references and accept a full budget with scope rows`() {
+        support.createAt(6, seed = ::seedV6)
+        val db = support.migrateTo(7, Migrations.MIGRATION_6_7)
+        db.execSQL("PRAGMA foreign_keys = ON")
+
+        fun insertBudget(id: String) =
+            db.execSQL(
+                "INSERT INTO budget (id, created_at, updated_at, created_by_user_id, created_on_device_id, " +
+                    "name, period_type, anchor_date, counting_mode, scope_kind, alert_threshold_bps) " +
+                    "VALUES (?, 1, 1, 'u1', 'd1', 'Food', 'MONTHLY', '2026-11-01', 'AUTO', 'SELECTED', 8000)",
+                arrayOf(id),
+            )
+
+        fun insertCategoryRow(
+            budgetId: String,
+            categoryId: String,
+        ) = db.execSQL(
+            "INSERT INTO budget_category (budget_id, category_id) VALUES (?, ?)",
+            arrayOf(budgetId, categoryId),
+        )
+
+        fun insertTagRow(
+            budgetId: String,
+            tagId: String,
+        ) = db.execSQL("INSERT INTO budget_tag (budget_id, tag_id) VALUES (?, ?)", arrayOf(budgetId, tagId))
+
+        fun insertRevision(
+            id: String,
+            budgetId: String,
+        ) = db.execSQL(
+            "INSERT INTO budget_revision (id, created_at, updated_at, created_by_user_id, created_on_device_id, " +
+                "budget_id, effective_from, limit_amount) VALUES (?, 1, 1, 'u1', 'd1', ?, '2026-11-01', 80000)",
+            arrayOf(id, budgetId),
+        )
+
+        fun insertAssignment(
+            budgetId: String,
+            transactionId: String,
+        ) = db.execSQL(
+            "INSERT INTO budget_transaction (budget_id, transaction_id) VALUES (?, ?)",
+            arrayOf(budgetId, transactionId),
+        )
+
+        insertBudget("b1")
+        shouldThrow<SQLiteConstraintException> { insertCategoryRow("missing", "c1") }
+        shouldThrow<SQLiteConstraintException> { insertCategoryRow("b1", "missing") }
+        insertCategoryRow("b1", "c1")
+        shouldThrow<SQLiteConstraintException> { insertTagRow("b1", "missing") }
+        insertTagRow("b1", "t1")
+        shouldThrow<SQLiteConstraintException> { insertRevision("r1", "missing") }
+        insertRevision("r1", "b1")
+        shouldThrow<SQLiteConstraintException> { insertAssignment("missing", "x1") }
+        shouldThrow<SQLiteConstraintException> { insertAssignment("b1", "missing") }
+        insertAssignment("b1", "x1")
+        // The primary key is the pair: the same transaction twice on one budget is refused.
+        shouldThrow<SQLiteConstraintException> { insertAssignment("b1", "x1") }
+    }
+
+    @Test
+    fun `migrate6To7 leaves the full-text content-sync triggers in place, so later writes are indexed`() {
+        support.createAt(6, seed = ::seedV6)
+
+        val db = support.migrateTo(7, Migrations.MIGRATION_6_7)
+
+        // The eight triggers seeded at v6 (migrate5To6 creates them in production) are not dropped by 6 to 7.
+        val triggers =
+            db
+                .query("SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'room_fts_content_sync_%'")
+                .use { cursor -> generateSequence { if (cursor.moveToNext()) cursor.getString(0) else null }.toSet() }
+        triggers shouldBe AuditedTables.ftsSyncTriggers
+    }
+
+    private fun seedV6(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "INSERT INTO account (id, created_at, updated_at, created_by_user_id, created_on_device_id, name, " +
+                "type, currency, opening_balance) VALUES ('a1', 1, 1, 'u1', 'd1', 'Cash', 'CASH', 'INR', 0)",
+        )
+        db.execSQL(
+            "INSERT INTO category (id, created_at, updated_at, created_by_user_id, created_on_device_id, " +
+                "parent_id, kind, name, colour, sort_order, system_key) " +
+                "VALUES ('c1', 1, 1, 'u1', 'd1', NULL, 'EXPENSE', 'Food', 'coral', 0, NULL)",
+        )
+        db.execSQL(
+            "INSERT INTO tag (id, created_at, updated_at, created_by_user_id, created_on_device_id, name) " +
+                "VALUES ('t1', 1, 1, 'u1', 'd1', 'Travel')",
+        )
+        db.execSQL(
+            "INSERT INTO ledger_transaction (id, created_at, updated_at, created_by_user_id, " +
+                "created_on_device_id, type, direction, amount, occurred_at, account_id, title, state, source) " +
+                "VALUES ('x1', 1, 1, 'u1', 'd1', 'EXPENSE', 'OUT', 500, 1, 'a1', 'Swiggy order', 'VERIFIED', 'MANUAL')",
+        )
+        // The helper builds the v6 database with Room's eight full-text content-sync triggers already in
+        // place, so migrate6To7 can prove the 6 to 7 migration does not drop them (no seeding needed here).
+    }
+
+    private val budgetColumns =
+        setOf(
+            "name" to "TEXT",
+            "period_type" to "TEXT",
+            "anchor_date" to "TEXT",
+            "custom_end_date" to "TEXT",
+            "counting_mode" to "TEXT",
+            "scope_kind" to "TEXT",
+            "alert_threshold_bps" to "INTEGER",
+        )
+
+    private val revisionColumns =
+        setOf(
+            "budget_id" to "TEXT",
+            "effective_from" to "TEXT",
+            "limit_amount" to "INTEGER",
+        )
 
     private fun seedV5(db: SupportSQLiteDatabase) {
         db.execSQL(

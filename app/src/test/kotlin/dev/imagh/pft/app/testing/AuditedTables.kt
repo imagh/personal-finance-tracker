@@ -1,5 +1,11 @@
 package dev.imagh.pft.app.testing
 
+import dev.imagh.pft.budget.Budget
+import dev.imagh.pft.budget.BudgetCounting
+import dev.imagh.pft.budget.BudgetRevision
+import dev.imagh.pft.budget.BudgetScope
+import dev.imagh.pft.budget.period.BudgetSchedule
+import dev.imagh.pft.budget.period.PeriodType
 import dev.imagh.pft.ledger.account.Account
 import dev.imagh.pft.ledger.account.AccountType
 import dev.imagh.pft.ledger.category.Category
@@ -12,6 +18,8 @@ import dev.imagh.pft.ledger.entity.EntityMeta
 import dev.imagh.pft.ledger.identity.Device
 import dev.imagh.pft.ledger.identity.UserProfile
 import dev.imagh.pft.ledger.ids.AccountId
+import dev.imagh.pft.ledger.ids.BudgetId
+import dev.imagh.pft.ledger.ids.BudgetRevisionId
 import dev.imagh.pft.ledger.ids.CategoryId
 import dev.imagh.pft.ledger.ids.DeviceId
 import dev.imagh.pft.ledger.ids.TagId
@@ -28,6 +36,7 @@ import dev.imagh.pft.ledger.transaction.TxnSource
 import dev.imagh.pft.ledger.transaction.TxnState
 import dev.imagh.pft.money.Paise
 import java.time.Instant
+import java.time.LocalDate
 
 /**
  * One table in the audit-columns check: the table, a **fully populated** sample entity of the
@@ -137,6 +146,39 @@ object AuditedTables {
                 ),
                 keysStoredIn = mapOf("tag_ids" to "transaction_line_tag"),
             ),
+            // `category_ids` and `tag_ids` have no column: a budget's scope is rows of `budget_category`
+            // and `budget_tag`, listed non-entity tables, audited as the sorted ids joined with `,` (plan §4,
+            // BD5). The sample is a CUSTOM AUTO SELECTED budget, so every optional column is set
+            // (`custom_end_date`, `scope_kind` and both scope sets), and a column audited only when set
+            // cannot hide.
+            AuditedTable(
+                "budget",
+                Budget(
+                    EntityMeta(BudgetId("bud-1"), at, at, UserId("user-1"), DeviceId("device-1")),
+                    name = "Trip to Goa",
+                    schedule =
+                        BudgetSchedule(
+                            PeriodType.CUSTOM,
+                            LocalDate.of(2026, 11, 1),
+                            LocalDate.of(2026, 12, 31),
+                        ),
+                    counting =
+                        BudgetCounting.Auto(
+                            BudgetScope(setOf(CategoryId("cat-b"), CategoryId("cat-a")), setOf(TagId("tag-a"))),
+                        ),
+                    alertThresholdBps = 8_000,
+                ),
+                keysStoredIn = mapOf("category_ids" to "budget_category", "tag_ids" to "budget_tag"),
+            ),
+            AuditedTable(
+                "budget_revision",
+                BudgetRevision(
+                    EntityMeta(BudgetRevisionId("rev-1"), at, at, UserId("user-1"), DeviceId("device-1")),
+                    budgetId = BudgetId("bud-1"),
+                    effectiveFrom = LocalDate.of(2026, 11, 1),
+                    limitAmount = Paise(800_00),
+                ),
+            ),
             AuditedTable("sample_thing", SampleThing(meta, "Chai", Paise(2_500), "hot")),
         )
 
@@ -153,6 +195,12 @@ object AuditedTables {
      * creates a shadow table per index for its segments: `_segments` (the index blocks), `_segdir` (their
      * directory), `_docsize` (document sizes) and `_stat` (statistics). They are listed one by one, with no
      * name pattern, so a table named like one cannot slip through unaccounted.
+     *
+     * The budget scope join tables (slice D D3) are the same shape as `transaction_line_tag`:
+     * `budget_category` and `budget_tag` hold a budget's scope, audited as the budget's `category_ids` and
+     * `tag_ids` (see [AuditedTable.keysStoredIn]); `budget_transaction` holds a transaction's manual budget
+     * assignments, audited as the transaction's `budget_ids` from D3b (no writer yet, so no column audits it
+     * in D3). None has meta columns or a row of its own to audit.
      */
     val notEntityTables: Set<String> =
         setOf(
@@ -161,6 +209,9 @@ object AuditedTables {
             "android_metadata",
             "sqlite_sequence",
             "transaction_line_tag",
+            "budget_category",
+            "budget_tag",
+            "budget_transaction",
             "transaction_fts",
             "transaction_fts_segments",
             "transaction_fts_segdir",

@@ -5,6 +5,8 @@ import dev.imagh.pft.app.data.RoomTransactionRunner
 import dev.imagh.pft.app.data.account.RoomAccountRepository
 import dev.imagh.pft.app.data.audit.RoomAuditLog
 import dev.imagh.pft.app.data.audit.RoomAuditQueries
+import dev.imagh.pft.app.data.budget.RoomBudgetRepository
+import dev.imagh.pft.app.data.budget.RoomBudgetRevisionRepository
 import dev.imagh.pft.app.data.category.RoomCategoryRepository
 import dev.imagh.pft.app.data.identity.RoomIdentityRepository
 import dev.imagh.pft.app.data.settings.RoomAppSettingsRepository
@@ -12,6 +14,8 @@ import dev.imagh.pft.app.data.tag.RoomTagRepository
 import dev.imagh.pft.app.data.transaction.RoomTransactionLineRepository
 import dev.imagh.pft.app.data.transaction.RoomTransactionQueries
 import dev.imagh.pft.app.data.transaction.RoomTransactionRepository
+import dev.imagh.pft.budget.BudgetService
+import dev.imagh.pft.budget.scope.BudgetScopeCheck
 import dev.imagh.pft.ledger.account.AccountService
 import dev.imagh.pft.ledger.audit.AuditLog
 import dev.imagh.pft.ledger.audit.AuditRecorder
@@ -75,6 +79,12 @@ class AppServices(
     /** Tags. */
     val tagRepository = RoomTagRepository(database.tagDao())
 
+    /** Budgets with their scope join rows, written in one Room transaction each. */
+    val budgetRepository = RoomBudgetRepository(database.budgetDao(), runner)
+
+    /** Budget limit revisions. */
+    val budgetRevisionRepository = RoomBudgetRevisionRepository(database.budgetRevisionDao())
+
     /** Transactions (payment facts). */
     val transactionRepository = RoomTransactionRepository(database.transactionDao())
 
@@ -104,6 +114,13 @@ class AppServices(
 
     /** First-run setup: the identity and the default categories in one transaction. */
     val firstRun = FirstRunService(runner, identity, categories)
+
+    /** Validates the categories and tags a budget's scope adds (slice D D2b). */
+    private val budgetScopeCheck = BudgetScopeCheck(categoryRepository, tagRepository)
+
+    /** Budgets: create, edit, archive, unarchive, delete, restore, read, list and the assignable list. */
+    val budgets =
+        BudgetService(runner, writer, budgetRepository, budgetRevisionRepository, budgetScopeCheck, ids)
 
     /** The line rules both transaction services share (slice C D3): one instance, so the sum check is in one place. */
     private val transactionLines =

@@ -256,6 +256,81 @@ object Migrations {
             }
         }
 
+    /**
+     * 6 to 7 (slice D3): adds `budget`, `budget_category`, `budget_tag`, `budget_revision` and
+     * `budget_transaction`, with their indexes and foreign keys, in that order (a child after its
+     * parent `budget`, which has none). The statements are Room's own for the five entities, copied
+     * from the exported `schemas/.../7.json` with the table names filled in, so a migrated database and
+     * a fresh one are identical (`MigrationTest` validates it against that schema). Embedded meta columns
+     * come last because Room lists them there.
+     *
+     * No `CHECK` constraint and no `ON DELETE` action: Room cannot declare a `CHECK` on an entity (plan
+     * §2), and rows are tombstoned, never removed. The scope-shape rule (the `scope_kind` must agree with
+     * the join rows), the CUSTOM-end rule, the positive limit and the threshold range live in core and in
+     * the mappers, not in the schema (data-model.md). `budget_transaction` is created here but has no
+     * writer yet: D3b (the transaction side) writes it. Nothing is seeded, and no old row changes.
+     *
+     * The migration writes no full-text content table, so it needs no `rebuild`; Room's eight
+     * content-sync triggers are recreated by `onPostMigrate` in production and are left untouched here.
+     */
+    val MIGRATION_6_7: Migration =
+        object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `budget` (`name` TEXT NOT NULL, `period_type` TEXT NOT NULL, " +
+                        "`anchor_date` TEXT NOT NULL, `custom_end_date` TEXT, `counting_mode` TEXT NOT NULL, " +
+                        "`scope_kind` TEXT, `alert_threshold_bps` INTEGER NOT NULL, `id` TEXT NOT NULL, " +
+                        "`created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, " +
+                        "`created_by_user_id` TEXT NOT NULL, `created_on_device_id` TEXT NOT NULL, " +
+                        "`deleted_at` INTEGER, `archived_at` INTEGER, PRIMARY KEY(`id`))",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `budget_category` (`budget_id` TEXT NOT NULL, " +
+                        "`category_id` TEXT NOT NULL, PRIMARY KEY(`budget_id`, `category_id`), " +
+                        "FOREIGN KEY(`budget_id`) REFERENCES `budget`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE NO ACTION , " +
+                        "FOREIGN KEY(`category_id`) REFERENCES `category`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE NO ACTION )",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_budget_category_category_id` ON `budget_category` " +
+                        "(`category_id`)",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `budget_tag` (`budget_id` TEXT NOT NULL, `tag_id` TEXT NOT NULL, " +
+                        "PRIMARY KEY(`budget_id`, `tag_id`), FOREIGN KEY(`budget_id`) REFERENCES `budget`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE NO ACTION , FOREIGN KEY(`tag_id`) REFERENCES `tag`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE NO ACTION )",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_budget_tag_tag_id` ON `budget_tag` (`tag_id`)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `budget_revision` (`budget_id` TEXT NOT NULL, " +
+                        "`effective_from` TEXT NOT NULL, `limit_amount` INTEGER NOT NULL, `id` TEXT NOT NULL, " +
+                        "`created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, " +
+                        "`created_by_user_id` TEXT NOT NULL, `created_on_device_id` TEXT NOT NULL, " +
+                        "`deleted_at` INTEGER, `archived_at` INTEGER, PRIMARY KEY(`id`), " +
+                        "FOREIGN KEY(`budget_id`) REFERENCES `budget`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_budget_revision_budget_id_effective_from` " +
+                        "ON `budget_revision` (`budget_id`, `effective_from`)",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `budget_transaction` (`budget_id` TEXT NOT NULL, " +
+                        "`transaction_id` TEXT NOT NULL, PRIMARY KEY(`budget_id`, `transaction_id`), " +
+                        "FOREIGN KEY(`budget_id`) REFERENCES `budget`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE NO ACTION , " +
+                        "FOREIGN KEY(`transaction_id`) REFERENCES `ledger_transaction`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE NO ACTION )",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_budget_transaction_transaction_id` ON `budget_transaction` " +
+                        "(`transaction_id`)",
+                )
+            }
+        }
+
     /** All migrations for `Room.databaseBuilder(...).addMigrations(*Migrations.ALL.toTypedArray())`. */
-    val ALL: List<Migration> = listOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+    val ALL: List<Migration> =
+        listOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
 }

@@ -8,6 +8,7 @@ import dev.imagh.pft.app.log.SafeLog
 import dev.imagh.pft.app.testing.RoomTestKit
 import dev.imagh.pft.app.testing.TestDatabase
 import dev.imagh.pft.app.testing.awaitMain
+import dev.imagh.pft.app.testing.closeWhenIdle
 import dev.imagh.pft.app.ui.transactions.NameLookups
 import dev.imagh.pft.app.ui.transactions.TransactionUndo
 import dev.imagh.pft.app.ui.transactions.UndoNotice
@@ -47,8 +48,11 @@ class SearchViewModelTest {
     private val now = Clock.fixed(ist(2026, 11, 15, 10), RoomTestKit.ZONE)
     private val queries = CountingQueries(kit.transactionQueries)
 
+    // closeWhenIdle, not close(): a debounced/resumed search runs on viewModelScope and reads through
+    // runner.inTransaction, so a plain close() can tear the database down with that read still in flight
+    // (its coroutine then throws "no current transaction", leaking into the next test's fork, digest 2026-11-28).
     @After
-    fun closeDatabase() = database.close()
+    fun closeDatabase() = database.closeWhenIdle()
 
     private fun <T> blocking(block: suspend () -> T): T = runBlocking { block() }
 
