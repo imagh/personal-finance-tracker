@@ -55,6 +55,12 @@ class RoomTestKit(
     /** Tags. */
     val tagRepository = services.tagRepository
 
+    /** Budgets with their scope join rows. */
+    val budgetRepository = services.budgetRepository
+
+    /** Budget limit revisions. */
+    val budgetRevisionRepository = services.budgetRevisionRepository
+
     /** Transactions. */
     val transactionRepository = services.transactionRepository
 
@@ -90,6 +96,9 @@ class RoomTestKit(
 
     /** First-run setup: the identity and the default categories in one transaction. */
     val firstRun = services.firstRun
+
+    /** Budgets: create, edit, archive, unarchive, delete, restore, read, list and the assignable list. */
+    val budgets = services.budgets
 
     /** The month list, search and balances. */
     val transactionQueries = services.transactionQueries
