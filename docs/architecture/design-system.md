@@ -617,7 +617,10 @@ the track), and the threshold is clamped to 0..10,000. A blank `label` is refuse
   repeat it. It is the same height at every font scale.
 - **In a row.** `EntityRow.progress` (null by default) draws it as the last thing in the text column, under the supporting
   line and under the figure when that stacks below at 1.5x text and up. Named consumers: budget rows and detail (D),
-  the Home budget pages, loan (F3) and goal (G2) rows.
+  the Home budget pages, loan (F3) and goal (G2) rows. Two more optional slots, both null by default (D4b):
+  `EntityRow.badge` (`RowBadge(label, tone)`: a `StatusChip` pill beside the title when both fit next to the figure, else under the
+  title (`TitleWithBadge`), so a state is a word and never colour alone and the pill never squeezes the title) and `EntityRow.progressNote` (a line of words under
+  the meter, such as "unverified"; visible text spoken with the row, so the meter's label leaves it out).
 - Tags for tests: `ProgressMeterTags` (root, track, verified, unverified, tick). Goldens: `progress-meter-*`
   (`ProgressMeterScreenshotTest`).
 
@@ -750,7 +753,7 @@ Permanent key (Material Symbols name when different). Chrome keys are semantic; 
 
 | Group | Keys |
 |---|---|
-| Chrome | `back` (arrow_back), `forward` (arrow_forward), `add`, `close`, `check`, `search`, `filter` (filter_list), `overflow` (more_vert), `chevron_left`, `chevron_right`, `expand_more`, `expand_less`, `edit`, `delete`, `undo`, `lock`, `settings`, `calendar` (calendar_month), `info`, `warning`, `error`, `visibility`, `visibility_off`, `download`, `upload`, `tune`, `sort`, `transfer` (swap_horiz), `tag` (label), `history`, `check_circle`, `south_west` (In, the Income quick action), `north_east` (Out), `more_horiz` (the More tab), `backspace` (the amount keypad) |
+| Chrome | `back` (arrow_back), `forward` (arrow_forward), `add`, `close`, `check`, `search`, `filter` (filter_list), `overflow` (more_vert), `chevron_left`, `chevron_right`, `expand_more`, `expand_less`, `edit`, `delete`, `undo`, `lock`, `settings`, `calendar` (calendar_month), `info`, `warning`, `error`, `visibility`, `visibility_off`, `download`, `upload`, `tune`, `sort`, `transfer` (swap_horiz), `tag` (label), `history`, `check_circle`, `south_west` (In, the Income quick action), `north_east` (Out), `more_horiz` (the More tab), `backspace` (the amount keypad), `donut_small` (the Budgets tab and a budget with no single category) |
 | Food and drink | `restaurant`, `local_cafe`, `fastfood`, `local_bar`, `bakery_dining`, `local_pizza`, `icecream` |
 | Shopping | `shopping_cart`, `shopping_bag`, `grocery`, `checkroom`, `redeem`, `diamond` |
 | Transport | `directions_car`, `directions_bus`, `train`, `local_taxi`, `two_wheeler`, `flight`, `local_gas_station` |
