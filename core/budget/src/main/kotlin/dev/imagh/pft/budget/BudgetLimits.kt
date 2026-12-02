@@ -17,4 +17,7 @@ object BudgetLimits {
 
     /** Largest alert threshold: 100%. */
     const val MAX_ALERT_THRESHOLD_BPS = 10_000
+
+    /** The most a "used" percentage ever reads: 1,000%, in basis points. A display cap (plan BD7). */
+    const val MAX_USED_BPS = 100_000
 }

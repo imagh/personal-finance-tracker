@@ -9,13 +9,17 @@ import dev.imagh.pft.ledger.validation.Validation
  * list `CategoryRepository.allLive()` returns (tombstoned categories are not in it). Pure and
  * without I/O, so they are unit-tested directly and their results never depend on the order the
  * repository returned the rows in. [CategoryService] builds on them.
+ *
+ * The object is public for **one** function, [withChildren], which `:core:budget` shares (and
+ * `TransactionFilter.categoryScope` uses) so the "a parent covers its children" rule is written once; every
+ * other member is `internal`.
  */
-internal object CategoryTree {
+object CategoryTree {
     /** The order siblings are shown in: `sort_order`, ties broken by id so it is total and stable. */
-    val ORDER: Comparator<Category> = compareBy<Category>({ it.sortOrder }, { it.meta.id.value })
+    internal val ORDER: Comparator<Category> = compareBy<Category>({ it.sortOrder }, { it.meta.id.value })
 
     /** The categories of [kind] under [parentId] (null for top level), in [ORDER]. */
-    fun siblings(
+    internal fun siblings(
         all: List<Category>,
         parentId: CategoryId?,
         kind: CategoryKind,
@@ -29,7 +33,7 @@ internal object CategoryTree {
      * @throws LedgerError.DepthExceeded if it is itself a sub-category.
      * @throws LedgerError.KindMismatch if its kind is not [kind].
      */
-    fun requireParent(
+    internal fun requireParent(
         parent: Category?,
         kind: CategoryKind,
     ): Category {
@@ -40,14 +44,14 @@ internal object CategoryTree {
     }
 
     /** The `sort_order` for a new category that goes after [siblings]: one past the largest, or 0. */
-    fun nextSortOrder(siblings: List<Category>): Int = (siblings.maxOfOrNull { it.sortOrder } ?: -1) + 1
+    internal fun nextSortOrder(siblings: List<Category>): Int = (siblings.maxOfOrNull { it.sortOrder } ?: -1) + 1
 
     /**
      * What the picker offers for [kind], depth-first: each top-level category that is not archived,
      * immediately followed by its own children that are not archived, both in [ORDER]. A child of an
      * archived or missing parent, or of a different kind than its parent, is left out.
      */
-    fun pickable(
+    internal fun pickable(
         all: List<Category>,
         kind: CategoryKind,
     ): List<Category> =
@@ -61,7 +65,7 @@ internal object CategoryTree {
      * archived or its parent is (the picker hides it either way); everything else is active. A child
      * of a parent that is not in [all], or of a different kind than its parent, is in neither list.
      */
-    fun lists(
+    internal fun lists(
         all: List<Category>,
         kind: CategoryKind,
     ): CategoryLists {
@@ -80,7 +84,8 @@ internal object CategoryTree {
      * [ids] plus every category in [all] whose parent is one of [ids]: what a filter on a parent category
      * means (the parent's own lines and its children's). Archived children are included, since their
      * transactions are history; an id that is not in [all] stays in the result. Two levels only, so one
-     * step reaches every descendant.
+     * step reaches every descendant. Shared with `:core:budget` (a budget's category scope) and
+     * `TransactionFilter.categoryScope`, so it is the one definition of "a parent covers its children".
      */
     fun withChildren(
         all: List<Category>,
@@ -88,7 +93,7 @@ internal object CategoryTree {
     ): Set<CategoryId> = ids + all.filter { it.parentId in ids }.map { it.meta.id }
 
     /** True if [ids] names every one of [siblings] exactly once and nothing else. */
-    fun isExactly(
+    internal fun isExactly(
         siblings: List<Category>,
         ids: List<CategoryId>,
     ): Boolean = ids.size == siblings.size && ids.toSet() == siblings.map { it.meta.id }.toSet()
@@ -97,7 +102,7 @@ internal object CategoryTree {
      * True if one of [siblings], other than the category [except] (the one being renamed), already
      * has [name] by [Validation.nameKey].
      */
-    fun isNameTaken(
+    internal fun isNameTaken(
         siblings: List<Category>,
         name: String,
         except: CategoryId? = null,

@@ -15,6 +15,7 @@ import dev.imagh.pft.app.data.transaction.RoomTransactionLineRepository
 import dev.imagh.pft.app.data.transaction.RoomTransactionQueries
 import dev.imagh.pft.app.data.transaction.RoomTransactionRepository
 import dev.imagh.pft.budget.BudgetAssignmentCheck
+import dev.imagh.pft.budget.BudgetProgressService
 import dev.imagh.pft.budget.BudgetService
 import dev.imagh.pft.budget.scope.BudgetScopeCheck
 import dev.imagh.pft.ledger.account.AccountService
@@ -176,6 +177,13 @@ class AppServices(
      * through core's [SpendingQueries], not a second object.
      */
     val spendingQueries: SpendingQueries = transactionQueries
+
+    /**
+     * How each budget stands: the tab's overview, a budget's detail and past periods, and Home's cards (slice D
+     * D2c). Counts in core over [spendingQueries], one read per call.
+     */
+    val budgetProgress =
+        BudgetProgressService(runner, budgetRepository, budgetRevisionRepository, spendingQueries, categoryRepository)
 
     /** The audit history of one transaction and its lines, removed lines included. */
     val auditQueries = RoomAuditQueries(database.auditDao())
