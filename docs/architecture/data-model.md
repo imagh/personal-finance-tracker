@@ -20,7 +20,7 @@ are mapped one-to-one to them, and core never sees them (CLAUDE.md §3.3).
 | Shared columns | `id`, `created_at`, `updated_at`, `created_by_user_id`, `created_on_device_id`, `deleted_at NULL`, `archived_at NULL` on every ledger entity table (`MetaColumns`, `@Embedded`). Entities declare `primaryKeys = ["id"]` themselves (Room does not count a key inside `@Embedded`) |
 | Delete | soft delete only (`deleted_at`), hard delete never happens (INT-3) |
 | Queries | Room DAOs only, every query parameterised, no `@RawQuery` |
-| Schema changes | a `Migration` plus a `MigrationTestSupport` test per version; exported JSON in `app/schemas/<db class>/<version>.json` is committed |
+| Schema changes | a `Migration` plus a `MigrationTestSupport` test per version; exported JSON in `app/schemas/<db class>/<version>.json` is committed; regenerate the [ER diagram](#entity-relationship-diagram) with `python3 tools/erdiagram/erdiagram.py` (the push hook `erdiagram-fresh` fails if it is stale) |
 
 Every column must be audited or named in an explicit, reviewed allowlist. The test
 `RoomAuditColumnsTest` enforces it by comparing `PRAGMA table_info` (minus the shared columns and the
@@ -38,6 +38,144 @@ missing column only when **the holder table exists in the database and is listed
 unlisted table or a stale entry each fails. Join tables are not ledger entities: no meta columns, no
 `AuditedTables.all` entry, and their rows are replaced rather than tombstoned (the audited diff of the
 owning entity is the record). E3's `recurring_rule.tag_ids` will use the same convention.
+
+## Entity-relationship diagram
+
+A quick visual of the current schema: every table, its columns (type, `PK`/`FK`, `nullable`) and the
+foreign keys between them. The block below is **generated** from the latest exported schema JSON by
+`tools/erdiagram`, so it never drifts from the real database — do not edit it by hand. Regenerate it
+after any schema change with `python3 tools/erdiagram/erdiagram.py` (the push hook fails if it is stale).
+
+<!-- BEGIN GENERATED: er-diagram (tools/erdiagram) -->
+
+_Generated from `6.json` (schema v6) by `tools/erdiagram`. Do not edit by hand — run `python3 tools/erdiagram/erdiagram.py` after a schema change._
+
+```mermaid
+erDiagram
+    user_profile {
+        TEXT id PK
+        TEXT display_name
+    }
+    device {
+        TEXT id PK
+        TEXT user_id FK
+        TEXT label
+    }
+    app_setting {
+        TEXT key PK
+        TEXT value
+        INTEGER updated_at
+    }
+    audit_entry {
+        TEXT id PK
+        TEXT entity_type
+        TEXT entity_id
+        TEXT action
+        TEXT changes_json
+        TEXT user_id
+        TEXT device_id
+        TEXT source
+        INTEGER at
+    }
+    account {
+        TEXT name
+        TEXT type
+        TEXT currency
+        INTEGER opening_balance
+        TEXT masked_identifier "nullable"
+        TEXT issuer "nullable"
+        TEXT id PK
+        INTEGER created_at
+        INTEGER updated_at
+        TEXT created_by_user_id
+        TEXT created_on_device_id
+        INTEGER deleted_at "nullable"
+        INTEGER archived_at "nullable"
+    }
+    category {
+        TEXT parent_id FK "nullable"
+        TEXT kind
+        TEXT name
+        TEXT colour
+        TEXT icon_key "nullable"
+        INTEGER sort_order
+        TEXT system_key "nullable"
+        TEXT id PK
+        INTEGER created_at
+        INTEGER updated_at
+        TEXT created_by_user_id
+        TEXT created_on_device_id
+        INTEGER deleted_at "nullable"
+        INTEGER archived_at "nullable"
+    }
+    tag {
+        TEXT name
+        TEXT id PK
+        INTEGER created_at
+        INTEGER updated_at
+        TEXT created_by_user_id
+        TEXT created_on_device_id
+        INTEGER deleted_at "nullable"
+        INTEGER archived_at "nullable"
+    }
+    ledger_transaction {
+        TEXT type
+        TEXT direction
+        INTEGER amount
+        INTEGER occurred_at
+        TEXT account_id FK
+        TEXT title "nullable"
+        TEXT description "nullable"
+        TEXT state
+        TEXT source
+        TEXT bank_ref "nullable"
+        TEXT source_message_id "nullable"
+        TEXT account_fragment "nullable"
+        TEXT transfer_group_id "nullable"
+        TEXT id PK
+        INTEGER created_at
+        INTEGER updated_at
+        TEXT created_by_user_id
+        TEXT created_on_device_id
+        INTEGER deleted_at "nullable"
+        INTEGER archived_at "nullable"
+    }
+    transaction_line {
+        TEXT transaction_id FK
+        INTEGER position
+        INTEGER amount
+        TEXT category_id FK "nullable"
+        TEXT note "nullable"
+        TEXT id PK
+        INTEGER created_at
+        INTEGER updated_at
+        TEXT created_by_user_id
+        TEXT created_on_device_id
+        INTEGER deleted_at "nullable"
+        INTEGER archived_at "nullable"
+    }
+    transaction_line_tag {
+        TEXT line_id PK,FK
+        TEXT tag_id PK,FK
+    }
+    transaction_fts {
+        TEXT title "nullable"
+        TEXT description "nullable"
+    }
+    transaction_line_fts {
+        TEXT note "nullable"
+    }
+
+    user_profile ||--o{ device : "user_id"
+    category ||--o{ category : "parent_id"
+    account ||--o{ ledger_transaction : "account_id"
+    ledger_transaction ||--o{ transaction_line : "transaction_id"
+    category ||--o{ transaction_line : "category_id"
+    transaction_line ||--o{ transaction_line_tag : "line_id"
+    tag ||--o{ transaction_line_tag : "tag_id"
+```
+
+<!-- END GENERATED: er-diagram -->
 
 ## Version 1 (A4a)
 
