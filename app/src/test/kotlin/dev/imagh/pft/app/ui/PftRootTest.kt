@@ -86,7 +86,7 @@ class PftRootTest {
         compose.awaitHomeLoaded()
 
         compose.onNodeWithText(HOME_MARKER).assertIsDisplayed()
-        compose.tabCount() shouldBe 4
+        compose.tabCount() shouldBe 5
         compose.onAllNodesWithText("Welcome").fetchSemanticsNodes().size shouldBe 0
         compose.onAllNodesWithText("Your data can't be opened").fetchSemanticsNodes().size shouldBe 0
     }

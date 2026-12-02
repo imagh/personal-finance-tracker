@@ -120,26 +120,32 @@ class TabNavigationFlowTest {
     // --- The bar: where it shows
 
     @Test
-    fun `the bar shows on Home, Transactions, Accounts and More, each time with that tab selected`() {
+    fun `the bar shows on Home, Transactions, Budgets, Accounts and More, each time with that tab selected`() {
         initialised()
         showApp(HOME_MARKER)
 
-        compose.tabCount() shouldBe 4
+        compose.tabCount() shouldBe 5
+        compose.tabLabels() shouldBe listOf("Home", "Transactions", "Budgets", "Accounts", "More")
         compose.selectedTabs() shouldBe listOf("Home")
 
         compose.tab("Transactions").performClick()
         awaitText("No transactions this month")
-        compose.tabCount() shouldBe 4
+        compose.tabCount() shouldBe 5
         compose.selectedTabs() shouldBe listOf("Transactions")
+
+        compose.tab("Budgets").performClick()
+        awaitText("No budgets yet")
+        compose.tabCount() shouldBe 5
+        compose.selectedTabs() shouldBe listOf("Budgets")
 
         compose.tab("Accounts").performClick()
         awaitText("No accounts yet")
-        compose.tabCount() shouldBe 4
+        compose.tabCount() shouldBe 5
         compose.selectedTabs() shouldBe listOf("Accounts")
 
         compose.openMore()
         awaitText("Categories")
-        compose.tabCount() shouldBe 4
+        compose.tabCount() shouldBe 5
         compose.selectedTabs() shouldBe listOf("More")
 
         compose.tab("Home").performClick()
@@ -160,7 +166,7 @@ class TabNavigationFlowTest {
 
         systemBack()
         awaitText("No accounts yet")
-        compose.tabCount() shouldBe 4
+        compose.tabCount() shouldBe 5
     }
 
     @Test
@@ -187,7 +193,7 @@ class TabNavigationFlowTest {
         compose.onNodeWithText("Continue").performClick()
         compose.awaitHomeLoaded()
 
-        compose.tabCount() shouldBe 4
+        compose.tabCount() shouldBe 5
         compose.selectedTabs() shouldBe listOf("Home")
     }
 
@@ -257,7 +263,7 @@ class TabNavigationFlowTest {
 
         compose.awaitMoreLoaded()
         awaitText("Categories")
-        compose.tabCount() shouldBe 4
+        compose.tabCount() shouldBe 5
         compose.onAllNodesWithText("New account").fetchSemanticsNodes().size shouldBe 0
 
         selectTab(Tab.ACCOUNTS)
@@ -300,7 +306,7 @@ class TabNavigationFlowTest {
 
         awaitGone("New account")
         currentRoute() shouldBe Routes.ACCOUNTS
-        compose.tabCount() shouldBe 4
+        compose.tabCount() shouldBe 5
         compose.selectedTabs() shouldBe listOf("Accounts")
     }
 
@@ -315,5 +321,24 @@ class TabNavigationFlowTest {
 
         currentRoute() shouldBe Routes.ACCOUNTS
         compose.onAllNodesWithText("No accounts yet").fetchSemanticsNodes().size shouldBe 1
+    }
+
+    @Test
+    fun `selecting the active Budgets tab at its root changes nothing, and Back from it goes to Home`() {
+        initialised()
+        showHost()
+        selectTab(Tab.BUDGETS)
+        awaitText("No budgets yet")
+        currentRoute() shouldBe Routes.BUDGETS
+
+        selectTab(Tab.BUDGETS)
+
+        currentRoute() shouldBe Routes.BUDGETS
+        compose.onAllNodesWithText("No budgets yet").fetchSemanticsNodes().size shouldBe 1
+        compose.selectedTabs() shouldBe listOf("Budgets")
+
+        systemBack()
+        compose.awaitHomeLoaded()
+        currentRoute() shouldBe Routes.HOME
     }
 }

@@ -32,6 +32,9 @@ internal enum class Tab(
         R.string.tab_transactions,
     ),
 
+    /** The budgets list (slice D): each budget's spending against its limit; its detail and form live in this tab. */
+    BUDGETS(Routes.BUDGETS_TAB, Routes.BUDGETS, PftSymbol.DONUT_SMALL, R.string.tab_budgets),
+
     /** The accounts list. */
     ACCOUNTS(Routes.ACCOUNTS_TAB, Routes.ACCOUNTS, PftSymbol.ACCOUNT_BALANCE_WALLET, R.string.tab_accounts),
 
@@ -41,8 +44,8 @@ internal enum class Tab(
 
 /**
  * The bar's tabs, left to right: the one place the order is written. The M1a end state is Home,
- * Transactions, Budgets, Accounts, More (plan D8): Transactions is at position 2 since slice C (C4a) and slice D
- * inserts Budgets at position 3, an insert here, never a move. [Tab.HOME] stays first, because Back from
+ * Transactions, Budgets, Accounts, More (plan D8): Transactions took position 2 in slice C (C4a) and Budgets took
+ * position 3 in slice D (D4b), each an insert here, never a move. [Tab.HOME] stays first, because Back from
  * another tab goes to the first tab's root and the graph starts there.
  */
-internal val TAB_ORDER: List<Tab> = listOf(Tab.HOME, Tab.TRANSACTIONS, Tab.ACCOUNTS, Tab.MORE)
+internal val TAB_ORDER: List<Tab> = listOf(Tab.HOME, Tab.TRANSACTIONS, Tab.BUDGETS, Tab.ACCOUNTS, Tab.MORE)

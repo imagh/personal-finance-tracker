@@ -376,7 +376,7 @@ class TransactionDetailFlowTest {
         tap("Delete")
         awaitText("Transaction deleted")
         awaitNoDescription(shoppingRow)
-        compose.tabCount() shouldBe 4
+        compose.tabCount() shouldBe 5
 
         tap("Undo")
         awaitDescription(shoppingRow)
@@ -440,7 +440,7 @@ class TransactionDetailFlowTest {
         awaitText("That transaction no longer exists")
         awaitDescription(probeRow)
 
-        compose.tabCount() shouldBe 4
+        compose.tabCount() shouldBe 5
         has("Delete") shouldBe false
     }
 }

@@ -57,7 +57,7 @@ class LaunchRoutingTest {
             compose.homeLoaded()
         }
 
-        compose.tabCount() shouldBe 4
+        compose.tabCount() shouldBe 5
         compose.selectedTabs() shouldBe listOf("Home")
         // The stored identity is the More tab's subtitle.
         compose.openMore()

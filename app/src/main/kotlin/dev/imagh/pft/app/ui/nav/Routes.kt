@@ -24,6 +24,9 @@ object Routes {
     /** The Transactions tab's graph: [TRANSACTIONS] (later the screens only this tab reaches). */
     const val TRANSACTIONS_TAB = "transactions_tab"
 
+    /** The Budgets tab's graph: [BUDGETS] (later its detail and form). */
+    const val BUDGETS_TAB = "budgets_tab"
+
     /** The Accounts tab's graph: [ACCOUNTS] and the account form. */
     const val ACCOUNTS_TAB = "accounts_tab"
 
@@ -41,6 +44,9 @@ object Routes {
 
     /** The month list with its month strip and totals, the Transactions tab's root. */
     const val TRANSACTIONS = "transactions"
+
+    /** The budgets list, the Budgets tab's root. */
+    const val BUDGETS = "budgets"
 
     /** The accounts list, the Accounts tab's root. */
     const val ACCOUNTS = "accounts"

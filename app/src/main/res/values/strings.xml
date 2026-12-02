@@ -156,6 +156,7 @@
     <!-- Tab bar (PftTabBar): the spoken name of every tab, and the active tab's label. -->
     <string name="tab_home">Home</string>
     <string name="tab_transactions">Transactions</string>
+    <string name="tab_budgets">Budgets</string>
     <string name="tab_accounts">Accounts</string>
     <string name="tab_more">More</string>
     <!-- More tab (MoreScreen): the entry point to the lists that are not tabs; the subtitle says who is using this phone. -->
