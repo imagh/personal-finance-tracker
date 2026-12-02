@@ -106,6 +106,9 @@ class RoomTestKit(
     /** The live expenses in a window, for budgets. */
     val spendingQueries = services.spendingQueries
 
+    /** How each budget stands: overview, detail, history and Home's cards. */
+    val budgetProgress = services.budgetProgress
+
     /** One transaction's audit history. */
     val auditQueries = services.auditQueries
 
