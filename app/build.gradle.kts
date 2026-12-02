@@ -175,6 +175,7 @@ val verifyReleaseShrink by tasks.registering {
     // B5b adds TagsSamplesKt (the tags list sample and the fake tags) and TagPickerSamplesKt.
     // K5 adds TransactionRowSamplesKt (the row and day-group samples and their previews).
     // K6 adds HomeSamplesKt (the balance card and quick action samples and their previews).
+    // D4a adds ProgressMeterSamplesKt (the budget-style meter rows and their preview).
     // Each prefix must match a class before shrinking, or the entry is stale and proves nothing.
     val mustBeRemoved =
         listOf(
@@ -212,6 +213,8 @@ val verifyReleaseShrink by tasks.registering {
             "dev.imagh.pft.app.ui.common.ComposableSingletons\$TransactionRowSamples",
             "dev.imagh.pft.app.ui.home.HomeSamples",
             "dev.imagh.pft.app.ui.home.ComposableSingletons\$HomeSamples",
+            "dev.imagh.pft.app.ui.common.ProgressMeterSamples",
+            "dev.imagh.pft.app.ui.common.ComposableSingletons\$ProgressMeterSamples",
         )
     doLast {
         val classesDir = preShrinkClasses.get().asFile

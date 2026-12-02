@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.luminance
 import dev.imagh.pft.app.ui.common.MoneyTone
 import dev.imagh.pft.app.ui.common.chipColors
 import dev.imagh.pft.app.ui.common.groupedSectionColors
+import dev.imagh.pft.app.ui.common.meterColors
 import dev.imagh.pft.app.ui.home.METER_TRACK_ALPHA
 import dev.imagh.pft.app.ui.home.MID_STOP
 import dev.imagh.pft.app.ui.home.RING_ALPHA
@@ -129,6 +130,42 @@ class ColorContrastTest {
                 }
                 assertAtLeast(textMin, "$case $style onSurface on the island", scheme(case).onSurface, island)
             }
+        }
+    }
+
+    /** One tone of the meter on [surface]: fill, tick and hatch stripe against the track composited over it. */
+    private fun assertMeterPairs(
+        where: String,
+        case: Case,
+        tone: MoneyTone,
+        surface: Color,
+    ) {
+        val colors = meterColors(tone, money(case), scheme(case))
+        val track = colors.track.compositeOver(surface)
+        assertAtLeast(nonTextMin, "$where fill vs track", colors.fill, track)
+        assertAtLeast(nonTextMin, "$where tick vs track", colors.tick, track)
+        assertAtLeast(nonTextMin, "$where tick vs surface", colors.tick, surface)
+        assertAtLeast(nonTextMin, "$where hatch stripe vs gap", colors.hatchStripe, track)
+    }
+
+    @Test
+    fun `every ProgressMeter tone clears 3 to 1 on its track, with its tick and hatch, on the canvas and the island`() {
+        // The meter is a graphic (WCAG 1.4.11): the fill must stand out from the track it sits in, the tick from the
+        // track and from the surface it overhangs, and the hatch's stripe from its gap (the track), or the unverified
+        // segment is unreadable. The track is translucent, so it is composited over the surface it is drawn on.
+        val meterSurfaces =
+            cases.flatMap { case ->
+                val dark = case.theme == Theme.DARK
+                BackgroundStyle.entries.flatMap { style ->
+                    val surfaces = pftSurfaces(case.palette.colors(dark), style, dark)
+                    listOf(
+                        Triple(case, "$case $style on canvas", surfaces.canvas),
+                        Triple(case, "$case $style on island", surfaces.island),
+                    )
+                }
+            }
+        for ((case, where, surface) in meterSurfaces) {
+            MoneyTone.entries.forEach { tone -> assertMeterPairs("$where $tone", case, tone, surface) }
         }
     }
 

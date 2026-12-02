@@ -47,6 +47,10 @@ data class RowAmount(
  * @property actions the entries of the row's overflow menu, in order; empty means no overflow button.
  * @property trailing an optional money figure at the end of the row, before the overflow button; null (the
  *   default) draws none, so every other list is unchanged.
+ * @property progress an optional [ProgressMeterModel], drawn as the last thing in the text column, under the
+ *   supporting line (and under the figure when that stacks below it at large text); null (the default) draws none, so
+ *   every other list and golden is unchanged. The bar is decorative: its [ProgressMeterModel.label] is spoken once
+ *   with the row, so the row's own text must not repeat it.
  */
 @Immutable
 data class EntityRow(
@@ -58,4 +62,5 @@ data class EntityRow(
     val onClick: (() -> Unit)? = null,
     val actions: List<RowAction> = emptyList(),
     val trailing: RowAmount? = null,
+    val progress: ProgressMeterModel? = null,
 )
