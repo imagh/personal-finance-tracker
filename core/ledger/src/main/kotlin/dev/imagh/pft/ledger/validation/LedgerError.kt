@@ -146,4 +146,10 @@ sealed class LedgerError(
      * `amountMin` above its `amountMax`, or a date outside years 1 to 9999. The message names no value.
      */
     class InvalidRange : LedgerError("The range is not valid")
+
+    /**
+     * A transaction was assigned to budgets it cannot be assigned to (plan BD16): an income, or a budget that
+     * counts by scope instead of by assignment. The message names no budget.
+     */
+    class NotAssignable : LedgerError("This cannot be assigned to a budget")
 }

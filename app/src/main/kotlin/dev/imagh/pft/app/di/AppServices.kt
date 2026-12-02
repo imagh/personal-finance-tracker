@@ -14,6 +14,7 @@ import dev.imagh.pft.app.data.tag.RoomTagRepository
 import dev.imagh.pft.app.data.transaction.RoomTransactionLineRepository
 import dev.imagh.pft.app.data.transaction.RoomTransactionQueries
 import dev.imagh.pft.app.data.transaction.RoomTransactionRepository
+import dev.imagh.pft.budget.BudgetAssignmentCheck
 import dev.imagh.pft.budget.BudgetService
 import dev.imagh.pft.budget.scope.BudgetScopeCheck
 import dev.imagh.pft.ledger.account.AccountService
@@ -124,7 +125,14 @@ class AppServices(
 
     /** The line rules both transaction services share (slice C D3): one instance, so the sum check is in one place. */
     private val transactionLines =
-        TransactionLines(writer, transactionLineRepository, categoryRepository, tagRepository, ids)
+        TransactionLines(
+            writer,
+            transactionLineRepository,
+            categoryRepository,
+            tagRepository,
+            ids,
+            BudgetAssignmentCheck(budgetRepository),
+        )
 
     /**
      * Transactions: create, edit, delete, restore, mark verified and read, each with its lines (items).

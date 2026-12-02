@@ -30,6 +30,12 @@ import dev.imagh.pft.ledger.validation.Validation
  *   with [IllegalStateException] (IT §3.3 rules 4 and 5);
  * - the account must be live when it is set or changed; a category must be live when it is set or
  *   changed, and of the transaction's kind always; an added tag must be live (IT §3.3 rule 3);
+ * - **budgets** (plan BD16, [TransactionLines.requireBudgets]): a non-empty set only on an expense
+ *   ([LedgerError.NotAssignable] otherwise, a change of type to income included), at most
+ *   [LedgerLimits.MAX_BUDGETS_PER_TRANSACTION] ([LedgerError.InvalidRange]), and only the **added** ids are looked
+ *   up through [AssignableBudgets]. A draft's `budgetIds` of **null leaves the stored set as it is** on an edit
+ *   (and none on create); an empty set clears it. The assignments are written with the transaction row and
+ *   audited on it as `budget_ids`, so a refusal writes nothing;
  * - a manual entry is [TxnSource.MANUAL] and [TxnState.VERIFIED] (L-6); the direction follows the type;
  * - an edit keeps the state, source and message facts, refuses a transfer leg ([LedgerError.IsTransfer]),
  *   and audits only the fields that changed (an edit that changes nothing writes nothing);
@@ -67,6 +73,8 @@ class TransactionService(
      * @throws LedgerError.NotFound / [LedgerError.Deleted] / [LedgerError.Archived] for the account,
      *   the category or a tag; [LedgerError.NotFound] (`transaction_line`) if a line names an id.
      * @throws LedgerError.KindMismatch if a line's category is not of the transaction's kind.
+     * @throws LedgerError.NotAssignable for budgets on an income, or a budget that counts by scope.
+     * @throws LedgerError.InvalidRange for more budgets than [LedgerLimits.MAX_BUDGETS_PER_TRANSACTION].
      * @throws LedgerError.NotInitialised before first-run setup.
      * @throws IllegalStateException if the stored lines do not add up to the amount (fails closed).
      */
@@ -74,6 +82,8 @@ class TransactionService(
         val valid = draft.validated()
         return runner.inTransaction {
             Validation.requireLive(accounts.get(valid.accountId), ACCOUNT)
+            val budgetIds = valid.budgetIds.orEmpty()
+            lines.requireBudgets(valid.type, budgetIds, stored = emptySet())
             val txn =
                 writer.create(transactions, TransactionId(ids.next())) { meta ->
                     LedgerTransaction(
@@ -91,6 +101,7 @@ class TransactionService(
                         sourceMessageId = null,
                         accountFragment = null,
                         transferGroupId = null,
+                        budgetIds = budgetIds,
                     )
                 }
             TransactionWithLines(txn, lines.create(txn, valid.lines))
@@ -106,7 +117,8 @@ class TransactionService(
      * @throws LedgerError.NotFound / [LedgerError.Deleted] for an unknown or deleted transaction.
      * @throws LedgerError.IsTransfer for a transfer leg, or a draft that would make one.
      * @throws LedgerError.NotFound (`transaction_line`) for a draft line id that is not one of its live lines.
-     * @throws LedgerError the validation and reference errors of [create], for what changed.
+     * @throws LedgerError the validation and reference errors of [create], for what changed (a budget is
+     *   checked only when it is added; the type check and the size limit apply to the resulting set).
      * @throws IllegalStateException if the stored lines do not add up to the amount (fails closed).
      */
     suspend fun edit(
@@ -119,6 +131,9 @@ class TransactionService(
                 writer.update(transactions, id) { old ->
                     if (old.type == TransactionType.TRANSFER) throw LedgerError.IsTransfer()
                     if (valid.accountId != old.accountId) Validation.requireLive(accounts.get(valid.accountId), ACCOUNT)
+                    // Null keeps what is stored (BD16); only the ids that are new are looked up.
+                    val budgetIds = valid.budgetIds ?: old.budgetIds
+                    lines.requireBudgets(valid.type, budgetIds, old.budgetIds)
                     old.copy(
                         type = valid.type,
                         direction = directionOf(valid.type),
@@ -128,6 +143,7 @@ class TransactionService(
                         title = valid.title,
                         description = valid.description,
                         bankRef = valid.bankRef,
+                        budgetIds = budgetIds,
                     )
                 }
             TransactionWithLines(txn, lines.reconcile(txn, valid.lines))

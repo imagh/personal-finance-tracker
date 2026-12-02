@@ -16,7 +16,8 @@ grows with each.
 - **Owns:** `PeriodType`, `BudgetSchedule`, `BudgetPeriod` and `PeriodCalculator` (where a budget's
   periods start and end, as calendar dates); `Budget`, `BudgetRevision` and what they are made of; the
   budget rules in `BudgetService`; the repository interfaces `BudgetRepository` and
-  `BudgetRevisionRepository`.
+  `BudgetRevisionRepository`; `BudgetAssignmentCheck`, the implementation of the ledger's
+  `AssignableBudgets` port (a transaction's `budgetIds` belong to `:core:ledger`).
 - **Does not own:** persistence (Room implements the repository interfaces in `app`, from step D3),
   the conversion of a period to epoch milliseconds (a time-zone matter: `:core:ledger` gets
   `TimeWindow.ofDates` in D2a), UI, logging, money (`:core:money`), ids, audit and `LedgerError`
@@ -51,6 +52,7 @@ grows with each.
 | `BudgetDraft(name, schedule, limit, counting, alertThresholdBps)`, `BudgetEdit(name, limit, scope, alertThresholdBps)` | Untrusted input. An edit has no period fields and no mode; its `scope` is null for a MANUAL budget and non-null for an AUTO one, else `InvalidRange`. |
 | `Revisions.limitFor(revisions, periodStart): Paise` | The live revision with the greatest `effectiveFrom` on or before the period start, whatever the list order; none is `IllegalStateException` (stored data is inconsistent). |
 | `BudgetRepository`, `BudgetRevisionRepository` | The persistence boundary Room implements in D3 (`allLive()`, `forBudget(id)`). |
+| `BudgetAssignmentCheck(budgets)` | The budget side of `:core:ledger`'s `AssignableBudgets` port (D3b, BD16): `requireAssignable(ids)` passes only live, unarchived MANUAL budgets and checks the ids in the order given (`NotFound`, `Deleted`, `Archived`, then `NotAssignable` for an AUTO budget). `TransactionLines` passes only the **added** ids, so a budget archived after it was assigned never blocks an edit. Errors name no budget. |
 | `scope.BudgetScopeCheck(categories, tags)` | Public class with `internal` operations so the service's public constructor can take it (six parameters). Checks scope references only where they change. |
 
 **The rules, in one place.**

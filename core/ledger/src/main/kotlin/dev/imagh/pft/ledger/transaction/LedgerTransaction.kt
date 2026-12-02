@@ -3,6 +3,7 @@ package dev.imagh.pft.ledger.transaction
 import dev.imagh.pft.ledger.entity.EntityMeta
 import dev.imagh.pft.ledger.entity.LedgerEntity
 import dev.imagh.pft.ledger.ids.AccountId
+import dev.imagh.pft.ledger.ids.BudgetId
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.money.Paise
 import java.time.Instant
@@ -34,6 +35,10 @@ import java.time.Instant
  * @param sourceMessageId the id of the SMS or email it was parsed from, or null (M1b).
  * @param accountFragment the account digits the message named, or null (M1b). Sensitive: never logged.
  * @param transferGroupId the id both legs of a transfer share, or null for an expense or income.
+ * @param budgetIds the budgets this expense is assigned to (plan BD16), in no order; empty for none, and
+ *   always empty for an income or a transfer leg. It belongs to the transaction, not its lines: a budget
+ *   that counts by assignment takes the whole amount. Audited as the single key `budget_ids` (the ids
+ *   sorted as text and joined with `,`, null for none) and stored in the join table `budget_transaction`.
  */
 data class LedgerTransaction(
     override val meta: EntityMeta<TransactionId>,
@@ -50,6 +55,7 @@ data class LedgerTransaction(
     val sourceMessageId: String?,
     val accountFragment: String?,
     val transferGroupId: String?,
+    val budgetIds: Set<BudgetId> = emptySet(),
 ) : LedgerEntity<TransactionId, LedgerTransaction> {
     override val auditType = "ledger_transaction"
 
@@ -68,6 +74,12 @@ data class LedgerTransaction(
             "source_message_id" to sourceMessageId,
             "account_fragment" to accountFragment,
             "transfer_group_id" to transferGroupId,
+            "budget_ids" to
+                budgetIds
+                    .map { it.value }
+                    .sorted()
+                    .joinToString(",")
+                    .ifEmpty { null },
         )
 
     override fun withMeta(meta: EntityMeta<TransactionId>) = copy(meta = meta)

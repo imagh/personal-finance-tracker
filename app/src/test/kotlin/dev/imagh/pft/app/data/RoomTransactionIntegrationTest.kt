@@ -5,6 +5,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import dev.imagh.pft.app.testing.RoomTestKit
 import dev.imagh.pft.app.testing.TestDatabase
 import dev.imagh.pft.app.testing.runSuspending
+import dev.imagh.pft.budget.BudgetAssignmentCheck
 import dev.imagh.pft.ledger.account.Account
 import dev.imagh.pft.ledger.account.AccountDraft
 import dev.imagh.pft.ledger.account.AccountType
@@ -333,6 +334,7 @@ class RoomTransactionIntegrationTest {
                 kit.categoryRepository,
                 GhostTags(kit.tagRepository, ghost, w.work),
                 kit.ids,
+                BudgetAssignmentCheck(kit.budgetRepository),
             )
         val service =
             TransactionService(kit.runner, kit.writer, kit.transactionRepository, lines, kit.accountRepository, kit.ids)
