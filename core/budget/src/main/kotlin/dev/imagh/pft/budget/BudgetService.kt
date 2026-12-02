@@ -174,7 +174,7 @@ class BudgetService(
      * then by id (a total order that never depends on what the repository returned, plan BD9).
      */
     suspend fun lists(): BudgetLists {
-        val (archived, active) = budgets.allLive().sortedWith(ORDER).partition { it.meta.isArchived }
+        val (archived, active) = budgets.allLive().sortedWith(BUDGET_ORDER).partition { it.meta.isArchived }
         return BudgetLists(active, archived)
     }
 
@@ -191,13 +191,7 @@ class BudgetService(
                 it.meta.isActive &&
                     it.countingMode == CountingMode.MANUAL &&
                     PeriodCalculator.containing(it.schedule, date) != null
-            }.sortedWith(ORDER)
-
-    private companion object {
-        /** Overall budgets first (false sorts first), then name ignoring case, then id (time-ordered). */
-        val ORDER: Comparator<Budget> =
-            compareBy<Budget>({ !it.isOverall }, { Validation.nameKey(it.name) }, { it.meta.id.value })
-    }
+            }.sortedWith(BUDGET_ORDER)
 }
 
 /** Refuses [name] if a budget in [live] other than [except] (the one being edited) has it by [Validation.nameKey]. */
