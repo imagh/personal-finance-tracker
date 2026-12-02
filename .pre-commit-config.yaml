@@ -74,3 +74,21 @@ repos:
         pass_filenames: false
         always_run: true
         stages: [pre-push]
+
+      - id: tests-erdiagram
+        name: tools/erdiagram unit tests
+        entry: python3 -I -m unittest discover -s tools/erdiagram
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+
+      # The committed ER diagram must match the latest exported schema JSON (it is generated,
+      # not hand-written). Fails closed if someone changes the schema without regenerating it.
+      - id: erdiagram-fresh
+        name: ER diagram matches the schema
+        entry: python3 -I tools/erdiagram/erdiagram.py --check
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
