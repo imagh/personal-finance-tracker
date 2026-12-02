@@ -111,7 +111,9 @@ object AuditedTables {
             ),
             // Every column of `ledger_transaction` is audited, none allowlisted. The sample sets every
             // optional field so a column that were audited only when set cannot hide. It has no category
-            // or tag column: classification lives on its lines.
+            // or tag column: classification lives on its lines. `budget_ids` has no column either: the
+            // assignments are rows of `budget_transaction`, a listed non-entity table, audited as the sorted
+            // ids joined with `,` (plan BD16).
             AuditedTable(
                 "ledger_transaction",
                 LedgerTransaction(
@@ -129,7 +131,9 @@ object AuditedTables {
                     sourceMessageId = "msg-9",
                     accountFragment = "4321",
                     transferGroupId = "group-1",
+                    budgetIds = setOf(BudgetId("bud-b"), BudgetId("bud-a")),
                 ),
+                keysStoredIn = mapOf("budget_ids" to "budget_transaction"),
             ),
             // `tag_ids` has no column: a line's tags are rows of `transaction_line_tag`, a listed non-entity
             // table, and the audit trail records them as the sorted ids joined with `,` (IT §4).
@@ -199,8 +203,8 @@ object AuditedTables {
      * The budget scope join tables (slice D D3) are the same shape as `transaction_line_tag`:
      * `budget_category` and `budget_tag` hold a budget's scope, audited as the budget's `category_ids` and
      * `tag_ids` (see [AuditedTable.keysStoredIn]); `budget_transaction` holds a transaction's manual budget
-     * assignments, audited as the transaction's `budget_ids` from D3b (no writer yet, so no column audits it
-     * in D3). None has meta columns or a row of its own to audit.
+     * assignments, audited as the transaction's `budget_ids` (written by `RoomTransactionRepository` since D3b).
+     * None has meta columns or a row of its own to audit.
      */
     val notEntityTables: Set<String> =
         setOf(

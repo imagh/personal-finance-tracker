@@ -7,9 +7,11 @@ import dev.imagh.pft.ledger.category.Category
 import dev.imagh.pft.ledger.category.CategoryColour
 import dev.imagh.pft.ledger.category.CategoryDraft
 import dev.imagh.pft.ledger.category.CategoryKind
+import dev.imagh.pft.ledger.fakes.InMemoryAssignableBudgets
 import dev.imagh.pft.ledger.fakes.LedgerTestKit
 import dev.imagh.pft.ledger.identity.Identity
 import dev.imagh.pft.ledger.ids.AccountId
+import dev.imagh.pft.ledger.ids.BudgetId
 import dev.imagh.pft.ledger.ids.CategoryId
 import dev.imagh.pft.ledger.ids.TagId
 import dev.imagh.pft.ledger.ids.TransactionId
@@ -59,7 +61,14 @@ internal class TransactionFixture(
         kit.store,
         kit.writer,
         transactionRepository,
-        TransactionLines(kit.writer, lineRepository, kit.categoryRepository, kit.tagRepository, ids),
+        TransactionLines(
+            kit.writer,
+            lineRepository,
+            kit.categoryRepository,
+            kit.tagRepository,
+            ids,
+            kit.assignableBudgets,
+        ),
         kit.accountRepository,
         ids,
     )
@@ -75,7 +84,14 @@ internal class TransactionFixture(
         kit.store,
         kit.writer,
         transactionRepository,
-        TransactionLines(kit.writer, lineRepository, kit.categoryRepository, kit.tagRepository, ids),
+        TransactionLines(
+            kit.writer,
+            lineRepository,
+            kit.categoryRepository,
+            kit.tagRepository,
+            ids,
+            kit.assignableBudgets,
+        ),
         kit.accountRepository,
         ids,
     )
@@ -118,6 +134,7 @@ internal class TransactionFixture(
         tagIds: Set<TagId> = emptySet(),
         lineId: TransactionLineId? = null,
         lineAmount: Long = amount,
+        budgetIds: Set<BudgetId>? = null,
     ) = TransactionDraft(
         type = type,
         amount = Paise(amount),
@@ -127,9 +144,19 @@ internal class TransactionFixture(
         description = description,
         bankRef = bankRef,
         lines = listOf(LineDraft(id = lineId, amount = Paise(lineAmount), categoryId = categoryId, tagIds = tagIds)),
+        budgetIds = budgetIds,
     )
 
-    /** The draft that saves [saved] again exactly as it is, line id included: the base of an edit. */
+    /** Declares a budget the kit's port will accept (or refuse, per [state]) and returns its id. */
+    fun budget(
+        id: String,
+        state: InMemoryAssignableBudgets.State = InMemoryAssignableBudgets.State.ASSIGNABLE,
+    ): BudgetId = BudgetId(id).also { kit.assignableBudgets.declare(it, state) }
+
+    /**
+     * The draft that saves [saved] again exactly as it is, line id included: the base of an edit. Its
+     * `budgetIds` is null ("leave as stored"), like a caller that knows nothing of budgets.
+     */
     fun draftOf(saved: TransactionWithLines): TransactionDraft {
         val txn = saved.transaction
         return TransactionDraft(

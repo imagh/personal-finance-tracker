@@ -2,6 +2,7 @@ package dev.imagh.pft.ledger.transaction
 
 import dev.imagh.pft.ledger.entity.EntityMeta
 import dev.imagh.pft.ledger.ids.AccountId
+import dev.imagh.pft.ledger.ids.BudgetId
 import dev.imagh.pft.ledger.ids.DeviceId
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.ledger.ids.UserId
@@ -32,6 +33,7 @@ class LedgerTransactionTest :
                 sourceMessageId = "m-1",
                 accountFragment = "1234",
                 transferGroupId = "g-1",
+                budgetIds = setOf(BudgetId("b-2"), BudgetId("b-10"), BudgetId("b-1")),
             )
 
         test("a fully populated transaction lists every persisted field in auditFields()") {
@@ -54,7 +56,23 @@ class LedgerTransactionTest :
                     "source_message_id" to "m-1",
                     "account_fragment" to "1234",
                     "transfer_group_id" to "g-1",
+                    "budget_ids" to "b-1,b-10,b-2",
                 )
+        }
+
+        test("budget_ids is the ids sorted as text and joined with commas, whatever order the set holds") {
+            val ascending = populated().copy(budgetIds = linkedSetOf(BudgetId("b-1"), BudgetId("b-2")))
+            val descending = populated().copy(budgetIds = linkedSetOf(BudgetId("b-2"), BudgetId("b-1")))
+
+            ascending.auditFields()["budget_ids"] shouldBe "b-1,b-2"
+            descending.auditFields()["budget_ids"] shouldBe "b-1,b-2"
+        }
+
+        test("a transaction with no budgets audits budget_ids as null, like any unset field") {
+            val none = populated().copy(budgetIds = emptySet())
+
+            none.auditFields()["budget_ids"] shouldBe null
+            none.shouldHaveCompleteAuditFields()
         }
 
         test("is audited as ledger_transaction under its id") {

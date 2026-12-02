@@ -126,6 +126,14 @@ only swap-boundary interfaces in M1a (CLAUDE.md abstraction bar). `:core:ledger`
 | `IdentityRepository` | users and devices | `RoomIdentityRepository` |
 | `AppSettingsRepository` | runtime settings | `RoomAppSettingsRepository` |
 
+One interface sits on the boundary **between two core modules** instead of between core and `app`: the
+ledger's `AssignableBudgets` port (slice D, plan BD14 and BD16). A transaction may be assigned to budgets, so the
+transaction save must refuse a deleted, archived, unknown or scope-counted budget inside its own atomic, audited
+write, but `:core:ledger` must not depend on `:core:budget` (`money <- ledger <- budget`). The port inverts the
+dependency: `:core:ledger` defines the one-method interface, `TransactionLines` asks it about the **added** budget
+ids, and `:core:budget`'s `BudgetAssignmentCheck` implements it; `AppServices` wires the two. Its second
+implementation is the in-memory fake in the ledger's test fixtures.
+
 Core tests use in-memory fakes of all of these (`:core:ledger` test fixtures); the in-memory runner
 snapshots and restores its state when a block throws, so atomicity is testable on a plain JVM.
 

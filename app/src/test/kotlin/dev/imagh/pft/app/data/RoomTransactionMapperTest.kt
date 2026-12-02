@@ -7,6 +7,7 @@ import dev.imagh.pft.app.data.transaction.TransactionLineEntity
 import dev.imagh.pft.app.data.transaction.TransactionLineMapper
 import dev.imagh.pft.ledger.entity.EntityMeta
 import dev.imagh.pft.ledger.ids.AccountId
+import dev.imagh.pft.ledger.ids.BudgetId
 import dev.imagh.pft.ledger.ids.CategoryId
 import dev.imagh.pft.ledger.ids.DeviceId
 import dev.imagh.pft.ledger.ids.TagId
@@ -82,6 +83,9 @@ class RoomTransactionMapperTest {
         transferGroupId = "group-1",
     )
 
+    /** A transaction row read with no budget rows: the budgets come from `budget_transaction`, not the row. */
+    private fun read(row: LedgerTransactionEntity) = LedgerTransactionMapper.toModel(row, emptySet())
+
     private fun failure(read: () -> Unit): String = shouldThrow<IllegalStateException> { read() }.message.orEmpty()
 
     // Transactions ------------------------------------------------------------------------------
@@ -89,7 +93,19 @@ class RoomTransactionMapperTest {
     @Test
     fun `a transaction maps to a row with the documented columns and back`() {
         LedgerTransactionMapper.toRow(transaction) shouldBe txnRow()
-        LedgerTransactionMapper.toModel(txnRow()) shouldBe transaction
+        read(txnRow()) shouldBe transaction
+    }
+
+    @Test
+    fun `the budgets a transaction is read with are the ids it is given, as a set, and the row holds none`() {
+        val budgets = setOf(BudgetId("b-2"), BudgetId("b-1"))
+
+        val model = LedgerTransactionMapper.toModel(txnRow(), budgets)
+
+        model.budgetIds shouldBe budgets
+        model shouldBe transaction.copy(budgetIds = budgets)
+        // `budget_ids` is audited but has no column: the join table holds it, so the row is the same.
+        LedgerTransactionMapper.toRow(transaction.copy(budgetIds = budgets)) shouldBe txnRow()
     }
 
     @Test
@@ -114,28 +130,28 @@ class RoomTransactionMapperTest {
             stored.accountFragment,
             stored.transferGroupId,
         ).all { it == null } shouldBe true
-        LedgerTransactionMapper.toModel(stored) shouldBe bare
+        read(stored) shouldBe bare
     }
 
     @Test
     fun `every type, direction, state and source this build knows round-trips`() {
         for (type in TransactionType.entries) {
-            LedgerTransactionMapper.toModel(txnRow(type = type.name)).type shouldBe type
+            read(txnRow(type = type.name)).type shouldBe type
         }
         for (direction in Direction.entries) {
-            LedgerTransactionMapper.toModel(txnRow(direction = direction.name)).direction shouldBe direction
+            read(txnRow(direction = direction.name)).direction shouldBe direction
         }
         for (state in TxnState.entries) {
-            LedgerTransactionMapper.toModel(txnRow(state = state.name)).state shouldBe state
+            read(txnRow(state = state.name)).state shouldBe state
         }
         for (source in TxnSource.entries) {
-            LedgerTransactionMapper.toModel(txnRow(source = source.name)).source shouldBe source
+            read(txnRow(source = source.name)).source shouldBe source
         }
     }
 
     @Test
     fun `an unknown type fails closed naming the column, not the value`() {
-        val message = failure { LedgerTransactionMapper.toModel(txnRow(type = "LOAN_SECRET")) }
+        val message = failure { read(txnRow(type = "LOAN_SECRET")) }
 
         message shouldContain "column type"
         message shouldNotContain "LOAN_SECRET"
@@ -143,7 +159,7 @@ class RoomTransactionMapperTest {
 
     @Test
     fun `an unknown direction fails closed naming the column, not the value`() {
-        val message = failure { LedgerTransactionMapper.toModel(txnRow(direction = "SIDEWAYS_SECRET")) }
+        val message = failure { read(txnRow(direction = "SIDEWAYS_SECRET")) }
 
         message shouldContain "column direction"
         message shouldNotContain "SIDEWAYS_SECRET"
@@ -151,7 +167,7 @@ class RoomTransactionMapperTest {
 
     @Test
     fun `an unknown state fails closed naming the column, not the value`() {
-        val message = failure { LedgerTransactionMapper.toModel(txnRow(state = "PENDING_SECRET")) }
+        val message = failure { read(txnRow(state = "PENDING_SECRET")) }
 
         message shouldContain "column state"
         message shouldNotContain "PENDING_SECRET"
@@ -159,7 +175,7 @@ class RoomTransactionMapperTest {
 
     @Test
     fun `an unknown source fails closed naming the column, not the value`() {
-        val message = failure { LedgerTransactionMapper.toModel(txnRow(source = "CARRIER_PIGEON_SECRET")) }
+        val message = failure { read(txnRow(source = "CARRIER_PIGEON_SECRET")) }
 
         message shouldContain "column source"
         message shouldNotContain "CARRIER_PIGEON_SECRET"
@@ -168,7 +184,7 @@ class RoomTransactionMapperTest {
     @Test
     fun `a stored amount of zero or less fails closed naming the column, not the value`() {
         for (stored in listOf(0L, -1L, -987_654L)) {
-            val message = failure { LedgerTransactionMapper.toModel(txnRow(amount = stored)) }
+            val message = failure { read(txnRow(amount = stored)) }
 
             message shouldContain "column amount"
             message shouldNotContain stored.toString()
@@ -177,7 +193,7 @@ class RoomTransactionMapperTest {
 
     @Test
     fun `the smallest positive amount is accepted`() {
-        LedgerTransactionMapper.toModel(txnRow(amount = 1)).amount shouldBe Paise(1)
+        read(txnRow(amount = 1)).amount shouldBe Paise(1)
     }
 
     // Lines -------------------------------------------------------------------------------------

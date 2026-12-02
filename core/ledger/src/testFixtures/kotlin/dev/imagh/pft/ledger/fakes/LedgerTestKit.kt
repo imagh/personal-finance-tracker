@@ -53,6 +53,9 @@ class LedgerTestKit {
     /** Transaction lines (items). */
     val transactionLineRepository = InMemoryTransactionLineRepository(store, transactionRepository)
 
+    /** The budgets a transaction may be assigned to; declare each one a test uses (plan BD14). */
+    val assignableBudgets = InMemoryAssignableBudgets()
+
     /** Builds audit entries into [InMemoryLedgerStore.auditLog]. */
     val recorder = AuditRecorder(store.auditLog, ids, clock)
 
@@ -76,7 +79,7 @@ class LedgerTestKit {
 
     /** The line rules both transaction services share (one instance, as in `AppServices`). */
     private val transactionLines =
-        TransactionLines(writer, transactionLineRepository, categoryRepository, tagRepository, ids)
+        TransactionLines(writer, transactionLineRepository, categoryRepository, tagRepository, ids, assignableBudgets)
 
     /** Transactions: create, edit, delete, restore, mark verified and read, with their lines. */
     val transactions =

@@ -3,6 +3,7 @@ package dev.imagh.pft.app.data.transaction
 import dev.imagh.pft.ledger.account.AccountRepository
 import dev.imagh.pft.ledger.category.CategoryRepository
 import dev.imagh.pft.ledger.ids.AccountId
+import dev.imagh.pft.ledger.ids.BudgetId
 import dev.imagh.pft.ledger.ids.CategoryId
 import dev.imagh.pft.ledger.ids.TagId
 import dev.imagh.pft.ledger.query.AccountBalances
@@ -32,8 +33,9 @@ import java.time.ZoneId
  * scope, the fold, the totals, the search cap ([SearchPage.capped]) and the balances ([AccountBalances]).
  * It only chooses how many rows to fetch ([SearchPage.FETCH_ROWS]).
  *
- * Each read runs in one [runner] block, so the transactions, their lines and their tags come from one
- * snapshot. Tombstoned transactions and lines are never read.
+ * Each read runs in one [runner] block, so the transactions, their budget assignments, their lines and their
+ * tags come from one snapshot. Every transaction it builds carries its `budgetIds` (plan BD16). Tombstoned
+ * transactions and lines are never read.
  *
  * It is also core's [SpendingQueries] (slice D D2a): [spendingBetween] reuses the same [read] with a fixed
  * expense-only filter, so it adds no SQL of its own.
@@ -124,8 +126,14 @@ class RoomTransactionQueries(
         limit: Int,
     ): List<LedgerEntry> {
         val match = TransactionQuerySql.match(window, filter, scope)
+        val budgetsOf =
+            dao
+                .budgetLinks(TransactionQuerySql.budgetLinks(match, sort, limit))
+                .groupBy({ it.transactionId }, { BudgetId(it.budgetId) })
         val transactions =
-            dao.transactions(TransactionQuerySql.transactions(match, sort, limit)).map(LedgerTransactionMapper::toModel)
+            dao
+                .transactions(TransactionQuerySql.transactions(match, sort, limit))
+                .map { LedgerTransactionMapper.toModel(it, budgetsOf[it.meta.id].orEmpty().toSet()) }
         val tagsOfLine =
             dao.lineTags(TransactionQuerySql.lineTags(match, sort, limit)).groupBy({ it.lineId }, { TagId(it.tagId) })
         val linesOf =

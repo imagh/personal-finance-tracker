@@ -1,6 +1,7 @@
 package dev.imagh.pft.ledger.transaction
 
 import dev.imagh.pft.ledger.ids.AccountId
+import dev.imagh.pft.ledger.ids.BudgetId
 import dev.imagh.pft.ledger.validation.LedgerError
 import dev.imagh.pft.ledger.validation.LedgerLimits
 import dev.imagh.pft.ledger.validation.Validation
@@ -24,6 +25,10 @@ import java.time.Instant
  * @param description a longer note; optional, trimmed, blank means none.
  * @param bankRef the bank's reference (PRD X-1); optional, trimmed, blank means none.
  * @param lines the lines (items) that split [amount].
+ * @param budgetIds the budgets to assign the expense to (plan BD16). **Null means "leave as stored"** (none on
+ *   create): a caller that knows nothing of budgets (the transfer service, M1b capture, recurring) can never
+ *   clear assignments by omission. An empty set clears them; the transaction form always passes the full set.
+ *   Checked by [TransactionService], not by [validated], because the rules need the stored set.
  */
 data class TransactionDraft(
     val type: TransactionType,
@@ -34,6 +39,7 @@ data class TransactionDraft(
     val description: String? = null,
     val bankRef: String? = null,
     val lines: List<LineDraft>,
+    val budgetIds: Set<BudgetId>? = null,
 )
 
 /**

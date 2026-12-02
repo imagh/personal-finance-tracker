@@ -5,6 +5,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import dev.imagh.pft.app.testing.RoomTestKit
 import dev.imagh.pft.app.testing.TestDatabase
 import dev.imagh.pft.app.testing.runSuspending
+import dev.imagh.pft.budget.BudgetAssignmentCheck
 import dev.imagh.pft.ledger.account.Account
 import dev.imagh.pft.ledger.account.AccountDraft
 import dev.imagh.pft.ledger.account.AccountRepository
@@ -206,7 +207,14 @@ class RoomTransferIntegrationTest {
             kit.runner,
             kit.writer,
             kit.transactionRepository,
-            TransactionLines(kit.writer, lines, kit.categoryRepository, kit.tagRepository, kit.ids),
+            TransactionLines(
+                kit.writer,
+                lines,
+                kit.categoryRepository,
+                kit.tagRepository,
+                kit.ids,
+                BudgetAssignmentCheck(kit.budgetRepository),
+            ),
             kit.accountRepository,
             kit.ids,
         )
@@ -261,6 +269,7 @@ class RoomTransferIntegrationTest {
                         kit.categoryRepository,
                         kit.tagRepository,
                         kit.ids,
+                        BudgetAssignmentCheck(kit.budgetRepository),
                     ),
                     GhostAccounts(kit.accountRepository, ghost, w.bank),
                     kit.ids,
