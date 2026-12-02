@@ -3,17 +3,18 @@
 ## Purpose
 
 The budget logic of the household ledger: what a budget's periods are, the budget model with its dated
-limit revisions, and the budget lifecycle (and, in later slice D steps, spending counts, progress and
-pace). Pure Kotlin/JVM, no Android imports, no zone, no third-party runtime dependency (only
+limit revisions, the budget lifecycle, and what a budget has spent, how it stands and how much it can
+spend per day. Pure Kotlin/JVM, no Android imports, no zone, no third-party runtime dependency (only
 `:core:ledger` and, through it, `:core:money`).
 
-**Built so far:** the period maths in `period/` (D1) and the model, repositories and `BudgetService`
-(D2b). Counting and progress (D2c), Room (D3) and assigning transactions (D3b) follow; this README
-grows with each.
+**Built so far:** the period maths in `period/` (D1), the model, repositories and `BudgetService` (D2b),
+Room (D3), assigning transactions (D3b), and counting, progress, pace and `BudgetProgressService` (D2c).
+The screens follow in D4a to D4h.
 
 ## Responsibilities & boundaries
 
-- **Owns:** `PeriodType`, `BudgetSchedule`, `BudgetPeriod` and `PeriodCalculator` (where a budget's
+- **Owns:** `BudgetCalculator`, `DailyPace` and `BudgetProgressService` (what each budget counted and how
+  it stands, below); `PeriodType`, `BudgetSchedule`, `BudgetPeriod` and `PeriodCalculator` (where a budget's
   periods start and end, as calendar dates); `Budget`, `BudgetRevision` and what they are made of; the
   budget rules in `BudgetService`; the repository interfaces `BudgetRepository` and
   `BudgetRevisionRepository`; `BudgetAssignmentCheck`, the implementation of the ledger's
@@ -54,6 +55,52 @@ grows with each.
 | `BudgetRepository`, `BudgetRevisionRepository` | The persistence boundary Room implements in D3 (`allLive()`, `forBudget(id)`). |
 | `BudgetAssignmentCheck(budgets)` | The budget side of `:core:ledger`'s `AssignableBudgets` port (D3b, BD16): `requireAssignable(ids)` passes only live, unarchived MANUAL budgets and checks the ids in the order given (`NotFound`, `Deleted`, `Archived`, then `NotAssignable` for an AUTO budget). `TransactionLines` passes only the **added** ids, so a budget archived after it was assigned never blocks an edit. Errors name no budget. |
 | `scope.BudgetScopeCheck(categories, tags)` | Public class with `internal` operations so the service's public constructor can take it (six parameters). Checks scope references only where they change. |
+
+### Progress (package `dev.imagh.pft.budget`, step D2c)
+
+| API | Behaviour |
+|-----|-----------|
+| `BudgetProgressService(runner, budgets, revisions, spending, categories)` | The read side. Concrete, no interface. **Each call is one `runner.inTransaction` and at most one `SpendingQueries.spendingBetween`** over the union window of the periods it needs, split into periods and counted in core. Nothing to measure (no budgets, no pins, a NONE budget's history) reads nothing. |
+| `overview(today, zone): List<BudgetSummary>` | Every **active** budget in its shown period, in `lists()` order (the shared `BUDGET_ORDER`). For the Budgets tab. |
+| `detail(id, period, today, zone): BudgetDetail` | One budget in one of its own periods: `progress`, the counted `entries` (newest first), `canPrevious` and `canNext` (`next` only once that period has started, so the stepper never passes the current one). An archived budget is shown; unknown or deleted is `NotFound`; a `period` that is not the schedule's own is `InvalidRange`. |
+| `history(id, before, count, zone): List<PeriodProgress>` | Up to `count` periods before `before`, newest first, each with **its own limit** (the revision that applied to it, B-4) and no daily pace; empty for CUSTOM and NONE. A negative `count` is `InvalidRange`. |
+| `homeCards(pinned, today, zone): List<BudgetSummary>` | The pinned budgets in pin order, whatever their period or mode. An unknown, deleted or archived id is skipped, a repeated id is one card, and a budget that was not pinned is never added. |
+| `BudgetCalculator.count(budget, categories, entries): List<BudgetEntry>` | What the budget counts of the entries it is given (already inside the period), newest first then by id. One exhaustive `when` over the counting mode, no `else`. |
+| `BudgetCalculator.progress(budget, period, limit, counted, today?): BudgetProgress` | The arithmetic below. A `today` of null means "no daily pace". A limit that is not above zero is `IllegalStateException`. |
+| `BudgetCalculator.usedBps(spent, limit)`, `.thresholdAmount(limit, bps)` | The two pieces of arithmetic that can overflow, public so they are property-tested against `BigInteger`. |
+| `DailyPace.of(period, remaining, today): Paise?` | See "Daily pace". |
+| `BudgetProgress`, `BudgetEntry`, `BudgetStatus`, `BudgetSummary`, `BudgetDetail`, `PeriodProgress` | The result types (plain data). |
+
+**Counting rules (BD8, BD15).** The service passes each budget only the entries whose instant is inside its
+period (dates become instants only through `TimeWindow.ofDates`, in the caller's zone, half open).
+
+- **AUTO, overall:** each expense's whole amount, once, uncategorised lines and an EMI included.
+- **AUTO, selected:** the sum of the expense's lines whose category is in the scope (a scoped parent also
+  covers its sub-categories, archived ones too) **or** that carry a scoped tag. A line counts at most
+  once, so a line matching both counts once; a Rs 2,000 expense with a Rs 1,200 Groceries line counts
+  Rs 1,200 in a Groceries budget and Rs 2,000 in an overall one.
+- **MANUAL:** the whole amount of each expense assigned to the budget, never line shares. It never reads a
+  scope (it has none), so a MANUAL budget with no assignments counts **nothing**, never everything.
+- Only live expenses are read (income, transfers and tombstones are not), and an entry that counts nothing
+  is left out. Σ `counted` = `spent`, in every mode, for the current and past periods.
+
+**Arithmetic (BD7).** Paise and basis points, never a float; every sum is `Paise.plus`, which throws
+rather than wraps.
+
+- `spent` = Σ counted, split into `verified` and `unverified` by the transaction's state; `remaining` =
+  `limit − spent` (negative when over).
+- `thresholdAmount` = `ceil(limit × thresholdBps / 10,000)` (limit Rs 0.99 at 80% is 80 paise, not 79).
+- `status`: **OVER** if `spent > limit`, else **AT_THRESHOLD** if `spent >= thresholdAmount`, else
+  **UNDER**; so exactly at the limit is AT_THRESHOLD, one paisa more is OVER. Paise are compared, never a
+  rounded percentage.
+- `usedBps` = `spent × 10,000 / limit`, floored, capped at `BudgetLimits.MAX_USED_BPS` (100,000). The cap is
+  taken when `spent / limit >= 10` **before** multiplying, so a huge spend cannot overflow; it is display
+  only (a bar), and nothing reads it to decide a status.
+
+**Daily pace.** `floor(remaining / daysLeft)` with `daysLeft = endInclusive − today + 1` over local dates (a
+clock change cannot move a day). It is null when nothing remains (`remaining <= 0`), when `today` is not in
+the period (a past or future period), and always for NONE (an open period has no days left to spread over).
+A small positive remainder floors to zero paise, which is a pace, not null.
 
 **The rules, in one place.**
 
@@ -108,6 +155,20 @@ Every period start is computed **from the anchor, never chained from the previou
 The periods of a repeating schedule are contiguous and never empty: `next(p).start == p.end + 1`
 and `previous(next(p)) == p`.
 
+### Behaviours worth knowing
+
+- **Fail closed on a missing limit.** A period with no live revision on or before its start is an
+  `IllegalStateException` ("A budget has no limit revision for the period"), in every read. There is no
+  zero limit and no fallback to the first revision.
+- **Window maths.** `overview` and `homeCards` read once over the union of the shown periods: from the
+  earliest start to the latest end, **open-ended as soon as one is a NONE budget** (its period has no end).
+  The read is wider than any one period, so each budget filters the result to its own period.
+- **The spending read is uncapped.** Nothing on this path takes a page: a test counts more expenses than
+  `SearchPage.FETCH_ROWS` through the service.
+- **A past period keeps its limit, not its scope.** The limit is the revision that applied then (B-4); the
+  scope and the mode are the budget's current ones (they are fixed or edited as a whole).
+- **A scoped parent category covers its sub-categories through `CategoryTree.withChildren`** in `:core:ledger`, the one definition (also used by `TransactionFilter.categoryScope`); archived sub-categories count, as their spending is history.
+
 ## Data it owns
 
 Two audited entities, written only through `AuditedWriter` (audit types `budget` and `budget_revision`):
@@ -117,7 +178,7 @@ Two audited entities, written only through `AuditedWriter` (audit types `budget`
 | `Budget` | `name`, `period_type`, `anchor_date`, `custom_end_date`, `counting_mode`, `scope_kind` (empty for MANUAL), `category_ids` and `tag_ids` (ids sorted and joined with `,`, empty when none), `alert_threshold_bps` |
 | `BudgetRevision` | `budget_id`, `effective_from`, `limit_amount` (paise) |
 
-Their Room tables arrive in D3 (schema v7). Money is `Paise`, percentages are basis points; there is no
+Their Room tables are in schema v7 (D3). Money is `Paise`, percentages are basis points; there is no
 floating point.
 
 ## Configuration
@@ -130,6 +191,7 @@ are not secrets and do not vary per install.
 | `MAX_SCOPE_ITEMS` | 50 | Most categories and tags together in one budget's scope |
 | `DEFAULT_ALERT_THRESHOLD_BPS` | 8,000 | The alert threshold a new budget starts with (80%) |
 | `MIN_ALERT_THRESHOLD_BPS` / `MAX_ALERT_THRESHOLD_BPS` | 1 / 10,000 | The bounds of the per-budget threshold |
+| `MAX_USED_BPS` | 100,000 | The display cap of `usedBps` (1,000%) |
 
 The **per-budget alert threshold** itself is runtime, per-budget user data: a column on `budget`,
 audited when it changes (CLAUDE.md §3.5), set on create and changed with `edit`. The period rules are
@@ -160,3 +222,12 @@ rules have example tests (the 31st, the leap year, year 9999) and property tests
 anchors in years 1900 to 2200, including generated 29 Feb and 28th to 31st anchors): every date from
 the anchor on is in exactly one period, `next` and `previous` undo each other, and a YEARLY start
 keeps the anchor's month and day.
+
+The counting and arithmetic tests are `BudgetCountingTest` (each mode, hand-built entries), its property
+test `BudgetCountingPropertyTest` (random scopes, modes and entries against a per-line reference: Σ counted =
+spent, verified + unverified = spent, order-independent), `BudgetArithmeticTest` (each status boundary, the
+rounding, and `usedBps` and `thresholdAmount` against `BigInteger` with `Paise.MAX_AMOUNT`-sized values) and
+`DailyPaceTest`. `BudgetProgressOverviewTest` and `BudgetProgressDetailTest` run the service over
+`ProgressFixture`: real `TransactionService` writes (the budget check is the real `BudgetAssignmentCheck`),
+the in-memory `SpendingQueries` behind a `RecordingSpending` that records each window, so "one read" is a
+count and the union window is asserted exactly.
