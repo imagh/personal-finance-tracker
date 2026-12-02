@@ -1,7 +1,7 @@
 # Data model
 
-The Room database `pft.db`: tables, conventions and the version table. Status: **schema v5 (plan
-slice C1c)**. Each later slice adds its tables through its own migration and a migration test and
+The Room database `pft.db`: tables, conventions and the version table. Status: **schema v7 (plan
+slice D3)**. Each later slice adds its tables through its own migration and a migration test and
 updates this file in the same PR. The full table plan is in
 `docs/plans/2026-10-28-m1a-core-ledger.md` §4; the encryption layer (SQLCipher, Keystore key) is
 A4b and is described in [persistence-and-security.md](persistence-and-security.md).
@@ -241,6 +241,40 @@ them.
   alone after a delete), compares the stored `sql` of the tables and triggers with a fresh v6 database's, and
   checks the backfill.
 
+## Version 7 (D3)
+
+| Table | Columns | Notes |
+|---|---|---|
+| `budget` | `MetaColumns`; `name`; `period_type` (WEEKLY/MONTHLY/YEARLY/CUSTOM/NONE, enum name); `anchor_date` (ISO `yyyy-MM-dd`); `custom_end_date` (ISO, null); `counting_mode` (AUTO/MANUAL); `scope_kind` (OVERALL/SELECTED for AUTO, null for MANUAL); `alert_threshold_bps` (INTEGER) | One row per budget, the Room twin of core's `Budget`. PK `id`, no foreign key. The scope ids are **not** here (see the join tables). **No `CHECK`**: the shape rules live in core and `BudgetMapper` |
+| `budget_category` | `budget_id`, `category_id` | An AUTO budget's scoped categories. **Join table, not a ledger entity** (no meta columns, listed in `AuditedTables.notEntityTables`), audited as the budget's `category_ids`. PK `(budget_id, category_id)`, foreign keys to `budget` and `category` (no `onDelete`), index on `category_id` |
+| `budget_tag` | `budget_id`, `tag_id` | An AUTO budget's scoped tags, the same shape, audited as `tag_ids`. PK `(budget_id, tag_id)`, foreign keys to `budget` and `tag`, index on `tag_id` |
+| `budget_revision` | `MetaColumns`; `budget_id`; `effective_from` (ISO date); `limit_amount` (INTEGER, positive paise) | One row per `(budget, effective date)`: the limit that applies from a date on (B-4). PK `id` (deterministic, BD6: a second edit in a period updates the same row), foreign key to `budget` (no `onDelete`: a deleted budget keeps its revisions), index `(budget_id, effective_from)`. The `> 0` rule lives in core and `BudgetRevisionMapper`, not a `CHECK` |
+| `budget_transaction` | `budget_id`, `transaction_id` | Which transactions are manually assigned to a budget (BD16). **Join table, not a ledger entity**, owned by the **transaction**: `RoomTransactionRepository` writes it in D3b (no writer yet in D3), audited as the transaction's `budget_ids`. PK `(budget_id, transaction_id)`, foreign keys to `budget` and `ledger_transaction`, index on `transaction_id` |
+
+- **Canonical schema.** The core models (`Budget`, `BudgetRevision`) are canonical; the Room entities are
+  persistence DTOs. The scope of an AUTO budget is one `BudgetScope` in core but two join tables in Room
+  (an either-or nullable pair would need a `CHECK` Room cannot declare, so two tables mirror
+  `transaction_line_tag`).
+- **No `CHECK`, no partial index: the rules live in core and the mappers.** `BudgetMapper.toModel(row,
+  categoryIds, tagIds)` and `BudgetRevisionMapper.toModel` **fail closed** (`IllegalStateException` naming
+  the **column**, never the value) on an unknown `period_type`/`counting_mode`/`scope_kind`, an unparsable
+  `anchor_date`/`effective_from`/`custom_end_date`, a `CUSTOM` budget without `custom_end_date` (or any
+  other type, NONE included, with one), a `scope_kind` that disagrees with the join rows (SELECTED with no
+  rows, OVERALL with rows, AUTO with a null kind, a MANUAL budget with a kind or any scope row), a
+  threshold outside `1..10_000` and a non-positive `limit_amount`. Each check is independent, so no one
+  masks another.
+- **The join write is atomic.** `RoomBudgetRepository` writes the budget row and its scope join rows in
+  one `runner.inTransaction` (it nests inside the service's), and `update` replaces the scope (delete, then
+  insert) because join rows are not entities; a bad scope id rolls the whole write back.
+- **FTS.** The migration writes no full-text content table (`budget_transaction` is a new table, not a
+  column on `ledger_transaction`), so it needs no `rebuild`. Room's eight content-sync triggers (v6) are
+  untouched by it; the migration test still expects them present after `6 -> 7`.
+- **Migration `6 -> 7`** is the five `CREATE TABLE` statements with their indexes and foreign keys (a child
+  after its parent), copied from the exported `schemas/.../7.json`. It seeds nothing and changes no old row.
+  `MigrationTest.migrate6To7` checks the column sets, the indexes and keys, that foreign keys refuse
+  dangling references, that the v6 rows and audit triggers survive, and that the FTS sync triggers are
+  still present.
+
 ## Version table
 
 | Version | Slice | Adds |
@@ -251,7 +285,7 @@ them.
 | 4 | B5a | `tag` (built) |
 | 5 | C1c | `ledger_transaction`, `transaction_line`, `transaction_line_tag` (built) |
 | 6 | C3b | `transaction_fts`, `transaction_line_fts` (built) |
-| 7 | D3 | `budget`, `budget_scope`, `budget_revision` |
+| 7 | D3 | `budget`, `budget_category`, `budget_tag`, `budget_revision`, `budget_transaction` (built) |
 | 8 | E3 | `recurring_rule`, `recurring_occurrence` |
 | 9 | F2 | `loan`; `ledger_transaction.loan_id`, `neutralised_by_loan_id` |
 | 10 | G1 | `goal`; `ledger_transaction.goal_id` |
