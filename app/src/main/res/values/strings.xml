@@ -163,6 +163,25 @@
     <string name="more_subtitle">%1$s · %2$s</string>
     <string name="more_categories">Categories</string>
     <string name="more_tags">Tags</string>
+    <!-- Budgets list (BudgetsScreen, BudgetRowMapper): the row words, the pills and the fixed messages. -->
+    <string name="budgets_title">Budgets</string>
+    <string name="budgets_empty">No budgets yet</string>
+    <string name="budgets_deleted">Budget deleted</string>
+    <string name="budgets_of">of %1$s</string>
+    <string name="budgets_left">%1$s left</string>
+    <string name="budgets_over_by">over by %1$s</string>
+    <plurals name="budgets_days_left">
+        <item quantity="one">%d day left</item>
+        <item quantity="other">%d days left</item>
+    </plurals>
+    <string name="budgets_no_end">no end</string>
+    <string name="budgets_ended">ended %1$s</string>
+    <string name="budgets_starts_on">starts on %1$s</string>
+    <string name="budgets_unverified">%1$s unverified</string>
+    <string name="budgets_pill_alert">Alert reached</string>
+    <string name="budgets_pill_over">Over</string>
+    <!-- What a screen reader says of a budget's meter: the percent used, then the alert percent. -->
+    <string name="budgets_meter_label">%1$d%% used · alert at %2$d%%</string>
     <!-- Accounts list (AccountsScreen): row actions, the fixed messages and the type names. -->
     <string name="accounts_title">Accounts</string>
     <string name="accounts_empty">No accounts yet</string>
