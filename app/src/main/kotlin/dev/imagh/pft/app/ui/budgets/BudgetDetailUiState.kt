@@ -9,6 +9,8 @@ import dev.imagh.pft.budget.PeriodProgress
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.money.Paise
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 /**
  * A category or tag a budget covers, named for the "Covers" fact.
@@ -51,6 +53,8 @@ internal sealed interface PeriodStep {
  * @property names the account, category and tag names the rows need.
  * @property covers the categories (by name) then the tags (by name) the scope names; empty for an overall or a
  *   manual budget.
+ * @property history the audit rows behind the History section and the names they need; null before the first read.
+ * @property zone the user's zone, for the history's times.
  * @property pinned whether the budget is on Home.
  * @property homeFull true when it is not on Home and six others are, so "Show on Home" is disabled.
  * @property left true after the budget was archived from here: the route returns to the list.
@@ -68,6 +72,8 @@ internal data class BudgetDetailUiState(
     val counted: Map<TransactionId, Paise> = emptyMap(),
     val names: NameLookups = NameLookups(emptyMap(), emptyMap(), emptyMap()),
     val covers: List<ScopeName> = emptyList(),
+    val history: BudgetHistoryRead? = null,
+    val zone: ZoneId = ZoneOffset.UTC,
     val pinned: Boolean = false,
     val homeFull: Boolean = false,
     val left: Boolean = false,

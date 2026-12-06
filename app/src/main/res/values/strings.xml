@@ -207,6 +207,14 @@
     <string name="budget_detail_deleted_name">%1$s (deleted)</string>
     <string name="budget_detail_unknown_name">Unknown</string>
     <string name="budget_detail_alert_value">%1$s%%</string>
+    <!-- The budget detail's History section (BudgetHistoryMapper); titles and phrases are the history_* ones. -->
+    <string name="budget_detail_history">History</string>
+    <string name="budget_history_archived">Archived</string>
+    <string name="budget_history_unarchived">Unarchived</string>
+    <!-- "Counts transactions you add": the value after the label "Counts", for a manual budget. -->
+    <string name="budget_history_counts_manual">transactions you add</string>
+    <!-- "Limit ₹8,000.00 → ₹9,000.00 from 1 Dec": %1$s is the limit line, %2$s the day it applies from. -->
+    <string name="budget_history_limit_from">%1$s from %2$s</string>
     <string name="budget_detail_pace_value">%1$s a day</string>
     <string name="budget_detail_title">Budget</string>
     <string name="budget_detail_details">Details</string>

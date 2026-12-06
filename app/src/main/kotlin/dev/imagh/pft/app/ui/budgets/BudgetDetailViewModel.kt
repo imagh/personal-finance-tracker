@@ -49,12 +49,12 @@ internal const val PERIOD_KEY = "period"
  *   **start of this budget's own periods** that is not in the future; anything else, and every value for a fixed
  *   range or a no-end budget (one period), shows the current period (`PeriodCalculator.shown`). Core's
  *   `BudgetProgressService.detail` refuses a period that is not the budget's own, so it is never handed one.
- * - **One read per refresh, at start and when asked.** The detail, the past periods, the names and the pin list
- *   are read on construction, after every step and action, and when the screen resumes ([onResume] skips only
- *   the first resume, which the read made on construction already covers: a second read at start queued behind
- *   it, and in tests outlived the database). "Now" and the zone come from [clock], asked once per read. A read
- *   that throws (a budget with no limit for its period, which core refuses) is **not** caught: it fails loudly
- *   rather than showing a made-up zero.
+ * - **One read per refresh, at start and when asked.** The detail, the past periods, the names, the pin list and
+ *   the history (the audit rows of the budget and its revisions) are read on construction, after every step and
+ *   action, and when the screen resumes ([onResume] skips only the first resume, which the read made on
+ *   construction already covers: a second read at start queued behind it, and in tests outlived the database).
+ *   "Now" and the zone come from [clock], asked once per read. A read that throws (a budget with no limit for its
+ *   period, which core refuses) is **not** caught: it fails loudly rather than showing a made-up zero.
  * - **One at a time.** Reads, steps and actions run one after another (a [Mutex]).
  * - **Stepping** ([show]) moves only inside the stepper's ends (`canPrevious`, `canNext`): at the first period
  *   there is nothing before, and the current period is the last. The shown start is kept in the saved state, so
@@ -226,6 +226,7 @@ internal class BudgetDetailViewModel(
         val pins = BudgetSettingKeys.parseHomeIds(reads.settings.get(BudgetSettingKeys.HOME_BUDGET_IDS))
         val pinned = budgetId in pins
         val covers = coverNames(detail.budget, names, reads.recordNames)
+        val history = reads.history.read(budgetId)
         mutableState.update {
             it.copy(
                 loaded = true,
@@ -237,6 +238,8 @@ internal class BudgetDetailViewModel(
                 counted = detail.entries.associate { counted -> counted.entry.transaction.meta.id to counted.counted },
                 names = names,
                 covers = covers,
+                history = history,
+                zone = now.zone,
                 pinned = pinned,
                 homeFull = !pinned && pins.size >= BudgetSettingKeys.MAX_HOME_BUDGETS,
             )
@@ -259,6 +262,8 @@ internal class BudgetDetailViewModel(
                             settings = services.settings,
                             names = { NameLookups.read(services.accounts, services.categories, services.tags) },
                             recordNames = services.recordNames,
+                            history =
+                                BudgetHistorySource(services.auditQueries, services.identity, services.recordNames),
                         ),
                         TransactionUndo(services.transactions),
                         clock,
