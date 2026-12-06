@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -41,9 +42,9 @@ import java.time.YearMonth
 /**
  * The stateless Home screen, rendered from fake state: the greeting header (the word the state names and the
  * user's name, nothing before the first read, no bell or gear, a decorative avatar), the caller's header
- * actions, the balance card (this month's spend as the hero, In and Out as words, no budget meter), the quick
- * actions (exactly Expense, Income and Transfer), and the empty recent list. Rows under day headers are
- * covered end to end by `HomeFlowTest`, with real data.
+ * actions, the balance card (this month's spend as the hero, In and Out as words; alone, with no pager, while no budget
+ * is pinned), the quick actions (exactly Expense, Income and Transfer), and the empty recent list. Rows under day
+ * headers are covered end to end by `HomeFlowTest`, with real data.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w393dp-h851dp-xxhdpi")
@@ -79,7 +80,7 @@ class HomeScreenTest {
             CompositionLocalProvider(LocalTabBarClearance provides clearance) {
                 HomeScreen(
                     state,
-                    HomeNavigation(onAdd = { added += it }, onOpen = {}, onSeeAll = { seeAll++ }),
+                    HomeNavigation(onAdd = { added += it }, onOpen = {}, onSeeAll = { seeAll++ }, onOpenBudget = {}),
                     actions = actions,
                 )
             }
@@ -182,11 +183,13 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `there is no budget meter or budget words until slice D`() {
+    fun `with no pinned budget the month card is alone, with no pager, no dots and no budget words`() {
         show()
 
         compose.onAllNodesWithText("budget", substring = true, ignoreCase = true).fetchSemanticsNodes().size shouldBe 0
         compose.onAllNodesWithText("days left", substring = true).fetchSemanticsNodes().size shouldBe 0
+        compose.onAllNodesWithTag(HomeCardTags.PAGER).fetchSemanticsNodes().size shouldBe 0
+        compose.onAllNodesWithTag(HomeCardTags.INDICATOR).fetchSemanticsNodes().size shouldBe 0
     }
 
     @Test
@@ -237,7 +240,7 @@ class HomeScreenTest {
             density = LocalDensity.current.density
             PftTheme(ThemePrefs(dynamicColor = false)) {
                 CompositionLocalProvider(LocalTabBarClearance provides BAR_CLEARANCE) {
-                    HomeScreen(LOADED, HomeNavigation(onAdd = {}, onOpen = {}, onSeeAll = {}))
+                    HomeScreen(LOADED, HomeNavigation(onAdd = {}, onOpen = {}, onSeeAll = {}, onOpenBudget = {}))
                 }
             }
         }
