@@ -70,4 +70,22 @@ class FieldErrorMessageTest {
         show(FieldError.SameAccount)
         compose.onNodeWithText("Choose a different account").assertIsDisplayed()
     }
+
+    @Test
+    fun `InvalidPercent asks for a whole number from 1 to 100`() {
+        show(FieldError.InvalidPercent)
+        compose.onNodeWithText("Enter a whole number from 1 to 100").assertIsDisplayed()
+    }
+
+    @Test
+    fun `EndsBeforeStart asks for a date on or after the start`() {
+        show(FieldError.EndsBeforeStart)
+        compose.onNodeWithText("Must be on or after the start date").assertIsDisplayed()
+    }
+
+    @Test
+    fun `TooMany names how many may be chosen`() {
+        show(FieldError.TooMany(50))
+        compose.onNodeWithText("Choose at most 50").assertIsDisplayed()
+    }
 }

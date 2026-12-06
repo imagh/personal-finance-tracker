@@ -171,7 +171,7 @@ private fun PftNavGraph(
                 transactionsTabRoot(navController, services, clock)
             }
             navigation(route = Tab.BUDGETS.graph, startDestination = Tab.BUDGETS.root) {
-                budgetRoutes(services, clock)
+                budgetRoutes(navController, services, clock)
             }
             navigation(route = Tab.ACCOUNTS.graph, startDestination = Tab.ACCOUNTS.root) {
                 accountRoutes(navController, services)

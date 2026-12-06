@@ -341,4 +341,46 @@ class TabNavigationFlowTest {
         compose.awaitHomeLoaded()
         currentRoute() shouldBe Routes.HOME
     }
+
+    @Test
+    fun `the bar is hidden on the budget form, and selecting the active Budgets tab pops it to its root`() {
+        initialised()
+        showHost()
+        selectTab(Tab.BUDGETS)
+        awaitText("No budgets yet")
+        compose.onNodeWithContentDescription("Add budget").performClick()
+        awaitText("New budget")
+        compose.tabCount() shouldBe 0
+
+        selectTab(Tab.BUDGETS)
+
+        awaitGone("New budget")
+        currentRoute() shouldBe Routes.BUDGETS
+        compose.tabCount() shouldBe 5
+        compose.selectedTabs() shouldBe listOf("Budgets")
+    }
+
+    @Test
+    fun `an open budget form is restored when the user leaves Budgets and comes back`() {
+        initialised()
+        showHost()
+        selectTab(Tab.BUDGETS)
+        awaitText("No budgets yet")
+        compose.onNodeWithContentDescription("Add budget").performClick()
+        awaitText("New budget")
+        awaitText("Name")
+        compose.onNode(hasSetTextAction() and hasText("Name")).performTextInput("Half typed")
+
+        selectTab(Tab.ACCOUNTS)
+        awaitText("No accounts yet")
+        compose.onAllNodesWithText("New budget").fetchSemanticsNodes().size shouldBe 0
+
+        selectTab(Tab.BUDGETS)
+        awaitText("New budget")
+
+        compose.onNodeWithText("Half typed").assertIsDisplayed()
+        compose.tabCount() shouldBe 0
+        systemBack()
+        awaitText("No budgets yet")
+    }
 }

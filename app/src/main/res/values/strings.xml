@@ -123,6 +123,9 @@
     <string name="field_invalid_amount">Enter a valid amount</string>
     <string name="field_duplicate">Already in use</string>
     <string name="field_same_account">Choose a different account</string>
+    <string name="field_invalid_percent">Enter a whole number from 1 to 100</string>
+    <string name="field_ends_before_start">Must be on or after the start date</string>
+    <string name="field_too_many">Choose at most %1$d</string>
     <!-- Date field (DateField): the dialog's two buttons. -->
     <string name="date_picker_ok">OK</string>
     <string name="date_picker_cancel">Cancel</string>
@@ -183,10 +186,48 @@
     <string name="budgets_pill_over">Over</string>
     <!-- What a screen reader says of a budget's meter: the percent used, then the alert percent. -->
     <string name="budgets_meter_label">%1$d%% used · alert at %2$d%%</string>
+    <string name="budgets_add">Add budget</string>
+    <string name="budgets_not_found">That budget no longer exists</string>
+    <!-- Budget form (BudgetEditScreen): the labels, the five period choices, the counting choice and its hints. -->
+    <string name="budget_new_title">New budget</string>
+    <string name="budget_edit_title">Edit budget</string>
+    <string name="budget_name_label">Name</string>
+    <string name="budget_limit_label">Limit</string>
+    <string name="budget_period_label">Period</string>
+    <string name="budget_period_sheet_title">Choose period</string>
+    <string name="budget_period_weekly">Every week</string>
+    <string name="budget_period_monthly">Every month</string>
+    <string name="budget_period_yearly">Every year</string>
+    <string name="budget_period_custom">Fixed dates</string>
+    <string name="budget_period_none">No end</string>
+    <string name="budget_starts_on_label">Starts on</string>
+    <string name="budget_ends_on_label">Ends on</string>
+    <string name="budget_counting_label">Counts</string>
+    <string name="budget_counting_auto">By category</string>
+    <string name="budget_counting_manual">I\'ll add them</string>
+    <string name="budget_counting_auto_hint">Adds up spending in the categories and tags you choose.</string>
+    <string name="budget_counting_manual_hint">Counts only the transactions you add to it when you record them.</string>
+    <string name="budget_scope_label">What it counts</string>
+    <string name="budget_scope_all">All spending</string>
+    <string name="budget_scope_choose">Choose</string>
+    <string name="budget_scope_categories_label">Categories</string>
+    <string name="budget_scope_tags_label">Tags</string>
+    <plurals name="budget_scope_n_categories">
+        <item quantity="one">%d category</item>
+        <item quantity="other">%d categories</item>
+    </plurals>
+    <plurals name="budget_scope_n_tags">
+        <item quantity="one">%d tag</item>
+        <item quantity="other">%d tags</item>
+    </plurals>
+    <string name="budget_alert_label">Alert at</string>
+    <string name="budget_alert_suffix" formatted="false">%</string>
+    <string name="budget_alert_hint">Warns when spending reaches this share of the limit</string>
     <!-- Accounts list (AccountsScreen): row actions, the fixed messages and the type names. -->
     <string name="accounts_title">Accounts</string>
     <string name="accounts_empty">No accounts yet</string>
     <string name="accounts_deleted">Account deleted</string>
+    <string name="entity_action_edit">Edit</string>
     <string name="entity_action_archive">Archive</string>
     <string name="entity_action_unarchive">Unarchive</string>
     <string name="entity_action_delete">Delete</string>
@@ -263,6 +304,10 @@
     <string name="tag_new_title">New tag</string>
     <string name="tag_edit_title">Edit tag</string>
     <string name="tag_name_label">Name</string>
+    <!-- Category scope picker (CategoryScopePicker, the budget form): a multi-select sheet. -->
+    <string name="category_scope_title">Choose categories</string>
+    <string name="category_scope_done">Done</string>
+    <string name="category_scope_archived">Archived</string>
     <!-- Tag picker sheet (TagPicker): multi-select with Done. "Archived" marks a chosen tag that is archived. -->
     <string name="tag_picker_title">Choose tags</string>
     <string name="tag_picker_done">Done</string>

@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -26,9 +27,10 @@ import java.time.Clock
  * The Budgets tab's root, drawn from [state] alone: the shared `EntityListScreen` over budget rows
  * ([BudgetRowMapper]). Each row is a glyph, the name (with an "Alert reached" or "Over" pill when the budget needs
  * attention), what was spent in the status tone, one supporting line, the meter and, when some spending is not yet
- * verified, its amount under the meter. Active budgets offer Archive; archived ones offer Unarchive and Delete (a
- * budget is archived before it can be deleted). A row is not tappable and there is no add button yet: the detail and
- * the form arrive with their own screens, and a control that does nothing is never drawn.
+ * verified, its amount under the meter. Every row offers Edit (when [BudgetsActions.edit] is set); active budgets also
+ * offer Archive; archived ones offer Unarchive and Delete (a budget is archived before it can be deleted). The add
+ * button (and the empty state's "Add budget") opens the create form when [BudgetsActions.add] is set. A row is not
+ * tappable yet: the detail arrives with its own screen, and a control that does nothing is never drawn.
  *
  * @param state what to show; nothing is listed, and "No budgets yet" is not said, until [BudgetsUiState.loaded].
  * @param actions what each row action does.
@@ -46,9 +48,14 @@ fun BudgetsScreen(
     val archive = stringResource(R.string.entity_action_archive)
     val unarchive = stringResource(R.string.entity_action_unarchive)
     val delete = stringResource(R.string.entity_action_delete)
+    val edit = stringResource(R.string.entity_action_edit)
+    val addLabel = stringResource(R.string.budgets_add)
     val today = state.today
+    val editAction = actions.edit
+    // Edit comes first in every row's menu; a screen that cannot navigate offers none.
+    val editEntry = listOfNotNull(editAction?.let { run -> edit to run })
 
-    fun BudgetSummary.row(vararg menu: Pair<String, (BudgetId) -> Unit>): EntityRow? =
+    fun BudgetSummary.row(menu: List<Pair<String, (BudgetId) -> Unit>>): EntityRow? =
         today?.let {
             val category = BudgetRowMapper.singleCategoryId(budget)?.let(state.categories::get)
             toRow(
@@ -62,12 +69,16 @@ fun BudgetsScreen(
 
     EntityListScreen(
         title = stringResource(R.string.budgets_title),
-        active = state.active.mapNotNull { it.row(archive to actions.archive) },
-        archived = state.archived.mapNotNull { it.row(unarchive to actions.unarchive, delete to actions.delete) },
+        active = state.active.mapNotNull { it.row(editEntry + (archive to actions.archive)) },
+        archived =
+            state.archived.mapNotNull {
+                it.row(editEntry + listOf(unarchive to actions.unarchive, delete to actions.delete))
+            },
         emptyMessage = stringResource(R.string.budgets_empty),
         snackbarHost = { SnackbarHost(snackbars) },
         onBack = null,
         modifier = modifier,
+        add = actions.add?.let { RowAction(addLabel, it) },
         loaded = state.loaded,
     )
 }
@@ -82,13 +93,22 @@ fun BudgetsScreen(
  *   offer ends, and the delete stands, when the snackbar times out or the screen is paused or left.
  * - **Failures** show a fixed "Couldn't ... Try again." snackbar and are then cleared.
  *
+ * - **Not found.** When the edit form was opened for a budget that no longer exists, the caller sets [notFound] and
+ *   this shows "That budget no longer exists", then calls [onNotFoundShown].
+ *
  * @param services the open object graph the budget services are taken from.
  * @param clock gives the clock for each read: its instant is "now" and its zone is the user's.
+ * @param navigation where the add button and a row's Edit go.
+ * @param notFound true while a "no longer exists" message is waiting to be shown.
+ * @param onNotFoundShown the message was shown; the caller clears [notFound].
  */
 @Composable
 fun BudgetsRoute(
     services: AppServices,
     clock: () -> Clock,
+    navigation: BudgetsNavigation,
+    notFound: Boolean,
+    onNotFoundShown: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val factory = remember(services) { BudgetsViewModel.factory(services, clock) }
@@ -116,12 +136,23 @@ fun BudgetsRoute(
         }
     }
 
+    val notFoundText = stringResource(R.string.budgets_not_found)
+    LaunchedEffect(notFound) {
+        if (notFound) {
+            snackbars.showSnackbar(notFoundText)
+            onNotFoundShown()
+        }
+    }
+
+    val latestNavigation by rememberUpdatedState(navigation)
     val actions =
         remember(viewModel) {
             BudgetsActions(
                 archive = viewModel::archive,
                 unarchive = viewModel::unarchive,
                 delete = viewModel::delete,
+                add = { latestNavigation.add() },
+                edit = { latestNavigation.edit(it) },
             )
         }
     BudgetsScreen(state, actions, snackbars, modifier)

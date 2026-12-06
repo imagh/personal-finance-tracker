@@ -24,7 +24,7 @@ object Routes {
     /** The Transactions tab's graph: [TRANSACTIONS] (later the screens only this tab reaches). */
     const val TRANSACTIONS_TAB = "transactions_tab"
 
-    /** The Budgets tab's graph: [BUDGETS] (later its detail and form). */
+    /** The Budgets tab's graph: [BUDGETS], the budget form (and later its detail). */
     const val BUDGETS_TAB = "budgets_tab"
 
     /** The Accounts tab's graph: [ACCOUNTS] and the account form. */
@@ -71,6 +71,9 @@ object Routes {
 
     /** The argument name of a new category's kind (an enum name) in the category form's route. */
     const val ARG_KIND = "kind"
+
+    /** The budget form: create when no id is given, edit when `id` is a budget's id. Build it with [budgetEdit]. */
+    const val BUDGET_EDIT = "$BUDGET_EDIT_BASE?$ARG_ID={$ARG_ID}"
 
     /** The account form: create when no id is given, edit when `id` is an account's id. Build it with [accountEdit]. */
     const val ACCOUNT_EDIT = "$ACCOUNT_EDIT_BASE?$ARG_ID={$ARG_ID}"
@@ -142,6 +145,10 @@ object Routes {
         return arguments.joinToString("&", "$CATEGORY_EDIT_BASE?") { (name, value) -> "$name=${Uri.encode(value)}" }
     }
 
+    /** The route that opens the budget form: for a new budget when [id] is null, else for budget [id]. */
+    fun budgetEdit(id: String? = null): String =
+        if (id == null) BUDGET_EDIT_BASE else "$BUDGET_EDIT_BASE?$ARG_ID=${Uri.encode(id)}"
+
     /** The route that opens the account form: for a new account when [id] is null, else for account [id]. */
     fun accountEdit(id: String? = null): String =
         if (id == null) ACCOUNT_EDIT_BASE else "$ACCOUNT_EDIT_BASE?$ARG_ID=${Uri.encode(id)}"
@@ -150,6 +157,9 @@ object Routes {
     fun tagEdit(id: String? = null): String =
         if (id == null) TAG_EDIT_BASE else "$TAG_EDIT_BASE?$ARG_ID=${Uri.encode(id)}"
 }
+
+/** The budget form's path without its argument; the one place it is written. */
+private const val BUDGET_EDIT_BASE = "budgets/edit"
 
 /** The account form's path without its argument; the one place it is written. */
 private const val ACCOUNT_EDIT_BASE = "accounts/edit"

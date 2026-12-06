@@ -61,8 +61,11 @@ app/                    # thin Android layer (Compose, Room/SQLCipher impls, Key
     ui/home/                             # A5f/K8/C4d: HomeScreen (stateless dashboard: GreetingHeader, BalanceCard, QuickActionRow, recent DayGroups), HomeRoute, HomeViewModel (+ HomeUiState), HomeNavigation, Greeting, Initials, GreetingHeader
                                          # K6: BalanceCard (+ BalanceCardModel, BudgetMeter), QuickActionRow (+ QuickAction), HomeSamples (catalogue only)
     ui/more/                             # B2a: MoreScreen (stateless; K7: the Categories and Tags rows, the attribution subtitle, no Back), MoreViewModel (+ MoreUiState), MoreRoute
-    ui/budgets/                          # D4b: BudgetsViewModel (+ BudgetsUiState), BudgetsScreen (+ BudgetsActions), BudgetsRoute (reload on resume, Undo),
-                                         # BudgetRowMapper (state, pill, supporting line, meter, glyph; the only budget-specific drawing logic), BudgetTexts
+    ui/budgets/                          # D4b: BudgetsViewModel (+ BudgetsUiState), BudgetsScreen (+ BudgetsActions, BudgetsNavigation), BudgetsRoute (reload on resume, Undo),
+                                         # BudgetRowMapper (state, pill, supporting line, meter, glyph; the only budget-specific drawing logic), BudgetTexts;
+                                         # D4c: BudgetEditViewModel (+ BudgetEditUiState, BudgetEditChange, BudgetEditRules, BudgetEditValidation), BudgetEditScreen
+                                         # (+ BudgetEditActions, BudgetEditNavigation, BudgetEditFields: PeriodSheet, SegmentedChoice, AlertAtField), BudgetEditRoute,
+                                         # CategoryScopePicker (multi-select, local: one consumer)
     ui/accounts/                         # B2a: AccountsViewModel (+ AccountsUiState), AccountsScreen (+ AccountsActions), AccountsRoute (reload on resume, Undo),
                                          # AccountRowMapper (type badge, supporting line; the only account-specific drawing logic);
                                          # B2b: AccountEditViewModel (+ AccountEditUiState), AccountEditScreen (+ AccountEditActions), AccountEditRoute

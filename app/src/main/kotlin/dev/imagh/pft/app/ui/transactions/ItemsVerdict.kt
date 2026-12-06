@@ -2,6 +2,7 @@ package dev.imagh.pft.app.ui.transactions
 
 import dev.imagh.pft.app.ui.common.FieldState
 import dev.imagh.pft.app.ui.common.checkAmount
+import dev.imagh.pft.app.ui.common.positive
 import dev.imagh.pft.ledger.transaction.LineDraft
 import dev.imagh.pft.ledger.transaction.TransactionLine
 import dev.imagh.pft.ledger.validation.LedgerLimits

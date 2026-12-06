@@ -32,6 +32,17 @@ sealed interface FieldError {
 
     /** Another record of the same kind already has this name (ignoring case); see `LedgerError.DuplicateName`. */
     data object Duplicate : FieldError
+
+    /** A percentage field's text is not a whole number from 1 to 100 (ASCII digits only). */
+    data object InvalidPercent : FieldError
+
+    /** A range's end date is before its start date. */
+    data object EndsBeforeStart : FieldError
+
+    /** More than [max] things were chosen where at most [max] may be. */
+    data class TooMany(
+        val max: Int,
+    ) : FieldError
 }
 
 /** The text the user reads for this error, from string resources (never from typed content). */
@@ -44,4 +55,7 @@ internal fun FieldError.message(): String =
         FieldError.InvalidAmount -> stringResource(R.string.field_invalid_amount)
         FieldError.Duplicate -> stringResource(R.string.field_duplicate)
         FieldError.SameAccount -> stringResource(R.string.field_same_account)
+        FieldError.InvalidPercent -> stringResource(R.string.field_invalid_percent)
+        FieldError.EndsBeforeStart -> stringResource(R.string.field_ends_before_start)
+        is FieldError.TooMany -> stringResource(R.string.field_too_many, max)
     }
