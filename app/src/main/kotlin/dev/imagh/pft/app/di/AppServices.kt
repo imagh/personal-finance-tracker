@@ -17,6 +17,7 @@ import dev.imagh.pft.app.data.transaction.RoomTransactionRepository
 import dev.imagh.pft.budget.BudgetAssignmentCheck
 import dev.imagh.pft.budget.BudgetProgressService
 import dev.imagh.pft.budget.BudgetService
+import dev.imagh.pft.budget.BudgetStores
 import dev.imagh.pft.budget.scope.BudgetScopeCheck
 import dev.imagh.pft.ledger.account.AccountService
 import dev.imagh.pft.ledger.audit.AuditLog
@@ -122,7 +123,14 @@ class AppServices(
 
     /** Budgets: create, edit, archive, unarchive, delete, restore, read, list and the assignable list. */
     val budgets =
-        BudgetService(runner, writer, budgetRepository, budgetRevisionRepository, budgetScopeCheck, ids)
+        BudgetService(
+            runner,
+            writer,
+            BudgetStores(budgetRepository, budgetRevisionRepository),
+            budgetScopeCheck,
+            settings,
+            ids,
+        )
 
     /** The line rules both transaction services share (slice C D3): one instance, so the sum check is in one place. */
     private val transactionLines =
