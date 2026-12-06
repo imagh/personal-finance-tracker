@@ -266,6 +266,10 @@
     <string name="tag_new_title">New tag</string>
     <string name="tag_edit_title">Edit tag</string>
     <string name="tag_name_label">Name</string>
+    <!-- Category scope picker (CategoryScopePicker, the budget form): a multi-select sheet. -->
+    <string name="category_scope_title">Choose categories</string>
+    <string name="category_scope_done">Done</string>
+    <string name="category_scope_archived">Archived</string>
     <!-- Tag picker sheet (TagPicker): multi-select with Done. "Archived" marks a chosen tag that is archived. -->
     <string name="tag_picker_title">Choose tags</string>
     <string name="tag_picker_done">Done</string>
