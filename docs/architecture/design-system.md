@@ -420,7 +420,7 @@ primary action.
   subtitle and lower band fade out (three times faster than the collapse). While fully expanded
   only the large title exists in the tree, and while fully collapsed only the bar title, so
   assistive technology never reads the title twice.
-- **`HeaderIconButton(symbol: PftSymbol, label: String, onClick)`** (`ui/common`) is the only
+- **`HeaderIconButton(symbol: PftSymbol, label: String, onClick, enabled = true)`** (`ui/common`) is the only
   control a header's `actions` row holds: an M3 `IconButton` around a 24dp `Icon` of a registry
   symbol, tinted `onSurfaceVariant`, announced as a button named `label`. A blank `label` throws
   `IllegalArgumentException`, so an unlabelled icon cannot ship. Compose gives it a touch target of at
@@ -429,10 +429,13 @@ primary action.
   wrapper because it enforces the owner's contract (no text, mandatory label, registry symbol) and
   has many named consumers: Home search and filter, list and settings back, budget-detail overflow,
   and the period stepper below.
-- **Period.** `period: HeaderPeriod(onPrevious, onNext)` (Dashboard only) draws the chevron stepper
+- **Period.** `period: HeaderPeriod(onPrevious, onNext, canPrevious = true, canNext = true)` (Dashboard only) draws the chevron stepper
   (`CHEVRON_LEFT` / `CHEVRON_RIGHT` through `HeaderIconButton`; "Previous period" / "Next period" for TalkBack) and makes a horizontal swipe of more than 48dp on
   the *expanded* header step the period: toward the end of the line is previous. Vertical drags stay
-  with the scroll. C4's `PeriodSwitcher` adds the directional slide on top of this.
+  with the scroll. C4's `PeriodSwitcher` adds the directional slide on top of this. `canPrevious` / `canNext` false (D4d: a
+  budget's first and current period) draw that chevron **disabled** (`HeaderIconButton(enabled = false)`: dimmed to 38%, spoken as
+  disabled) and make the swipe that way do nothing: a boundary of the stepper, not a hidden control. A screen with a single
+  period passes `period = null` (no chevrons, no swipe), never a stepper with both sides disabled.
 - **Insets.** Edge-to-edge with `WindowInsets.safeDrawing`. `bottomBar` (nullable) sits in
   `imePadding()` and `BottomActionBar` pads by `safeDrawing` at the bottom and sides, so Save rides
   above the keyboard. With **no** bottom bar the list and the FAB are padded by the bottom inset:

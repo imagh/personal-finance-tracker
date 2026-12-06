@@ -22,7 +22,7 @@ app/                    # thin Android layer (Compose, Room/SQLCipher impls, Key
                                          # the glow tint and LocalPftSurfaces, DS6c, DS6d), WindowBackground (SyncWindowBackground), MoneyColors, PftTypography (the type roles, DS6g `newsreader(weight, size)`, DS6h `sansFamily(SansFont)`), PftShapes,
                                          # PftSpacing, PftMotion (design-system tokens); PftSymbol (icon registry, permanent keys),
                                          # CategoryPalette (+ CategoryColors), GlyphSize (DS3); TokenSheet* (token sheet: preview, catalogue, goldens)
-    ui/common/                           # shared components: CollapsingHeaderScaffold (+ HeaderStyle, HeaderPeriod), HeaderIconButton (the only control
+    ui/common/                           # shared components: CollapsingHeaderScaffold (+ HeaderStyle, HeaderPeriod with canPrevious/canNext), HeaderIconButton (the only control
                                          # allowed in the header's `actions`), DateField + SelectField (C4b), HeaderGlow (DS6d: the glow's pure rules and
                                          # `Modifier.headerGlow`), BottomActionBar
                                          # (+ BottomBarAction), MoneyText (+ MoneySize, MoneySemantic/MoneyTone), StatusChip (+ ChipColors), ProgressMeter (+ ProgressMeterModel, MeterColors; D4a: the bar with a hatched unverified segment and a threshold tick),
@@ -66,6 +66,9 @@ app/                    # thin Android layer (Compose, Room/SQLCipher impls, Key
                                          # D4c: BudgetEditViewModel (+ BudgetEditUiState, BudgetEditChange, BudgetEditRules, BudgetEditValidation), BudgetEditScreen
                                          # (+ BudgetEditActions, BudgetEditNavigation, BudgetEditFields: PeriodSheet, SegmentedChoice, AlertAtField), BudgetEditRoute,
                                          # CategoryScopePicker (multi-select, local: one consumer)
+                                         # D4d: BudgetDetailViewModel (+ BudgetDetailUiState, BudgetDetailReads, PeriodStep), BudgetDetailScreen (+ BudgetDetailActions,
+                                         # BudgetDetailBody, BudgetDetailFacts, BudgetDetailMapper, BudgetDetailTexts), BudgetDetailRoute (+ BudgetDetailNavigation),
+                                         # PastPeriods (rows over the shared EntitySection)
     ui/accounts/                         # B2a: AccountsViewModel (+ AccountsUiState), AccountsScreen (+ AccountsActions), AccountsRoute (reload on resume, Undo),
                                          # AccountRowMapper (type badge, supporting line; the only account-specific drawing logic);
                                          # B2b: AccountEditViewModel (+ AccountEditUiState), AccountEditScreen (+ AccountEditActions), AccountEditRoute

@@ -1,16 +1,15 @@
 # Budgets
 
-Status: **The Budgets tab, its list and the create/edit form are built** (plan slice D, steps D4b and D4c), with every
-budget read from the stored transactions. A budget's detail with its past periods (D4d), its history (D4e),
-Home's budget cards (D4f), assigning transactions to a budget from the transaction form (D4g) and Home's Budgets
-quick action (D4h) arrive in the later steps of the slice; this page grows with each. PRD: M1a §4 (budgets), B-3
-(unverified spending), B-4 (limit history). Plan:
-[2026-11-30-m1a-slice-d-budgets.md](../plans/2026-11-30-m1a-slice-d-budgets.md); the owner-approved look is
-[2026-12-02-budgets-cobalt-mockup.html](../plans/2026-12-02-budgets-cobalt-mockup.html).
+Status: **The Budgets tab, its list, the create/edit form and the budget detail are built** (plan slice D, steps D4b,
+D4c and D4d), with every budget read from the stored transactions. A budget's history (D4e), Home's budget cards
+(D4f), assigning transactions to a budget from the transaction form (D4g) and Home's Budgets quick action (D4h) arrive
+in the later steps of the slice; this page grows with each. PRD: M1a §4 (budgets), B-3 (unverified spending), B-4
+(limit history). Plan: [2026-11-30-m1a-slice-d-budgets.md](../plans/2026-11-30-m1a-slice-d-budgets.md); the
+owner-approved look is [2026-12-02-budgets-cobalt-mockup.html](../plans/2026-12-02-budgets-cobalt-mockup.html).
 
-This page describes what a budget is, how the list reads, creating and editing a budget, and archiving and deleting.
-A row does not open anything yet (the detail is D4d), because a control that does nothing is never drawn; to change a
-budget, use **Edit** in the row's menu.
+This page describes what a budget is, how the list reads, creating and editing a budget, the detail with its past
+periods, and archiving and deleting. Tap a row to open the budget's detail; its menu still has **Edit**, **Archive**
+and so on.
 
 ## What a budget is
 
@@ -102,6 +101,64 @@ If the budget was deleted while its form was open (or the link was bad), the for
 budget no longer exists"**. If saving fails unexpectedly, "Couldn't save. Try again." appears, what you typed is
 kept, and one line naming only the kind of record (never a name or an amount) goes to the local log.
 
+### The budget detail
+
+Tap a budget's row to open it. The screen is one budget in **one period**, with a **Back** arrow and, for an active
+budget, a three-dots **More options** button at the top.
+
+- **The header** is on the plain canvas (no tint): the budget's **name**, the **period** under it ("Nov 1 – Nov 30,
+  2026", in your phone's date order; a budget with no end reads "Since Dec 1, 2026"), then, low on the screen where
+  your thumb is, **how much was spent** as the big figure (green under the alert level, amber from it, red over the
+  limit) and under it **"of ₹8,000.00 · ₹1,500.00 left"** (or **"over by ₹1,200.00"**, a plain amount, never a
+  negative one; a period that has not started says "starts on Dec 1").
+- **The period stepper.** A budget that repeats (every week, month or year) has **‹** and **›** at the end of that
+  caption line, and swiping the header sideways does the same. **‹** shows the period before: the old limit shows
+  there (a limit you changed this month still reads as it was last month, B-4), with that period's own spending and
+  transactions. **›** goes forward again. **› is dimmed on the current period** (you cannot look into the future) and
+  **‹ is dimmed on the first period**; they are dimmed, not hidden, and TalkBack says they are disabled. A swipe
+  toward a dimmed side does nothing. A **fixed-dates** or **no-end** budget has only one period, so it has **no
+  arrows, no swipe, no "Past periods"**.
+- **The meter** under the header fills with what was spent, with a tick at the alert level and a hatched stretch for
+  spending not yet verified. A budget at or past its alert level carries an **"Alert reached"** or **"Over"** pill
+  (status is never colour alone) and, when some spending is not yet verified, **"₹560.00 unverified"** in words
+  beside it.
+- **Details.** *Period* ("Monthly, from the 1st", "Weekly, from Nov 2, 2026", "Yearly, from Apr 1", "Nov 1 – Dec 31,
+  2026", "No end, since Dec 1, 2026"), *Covers* (the categories, then the tags, by name, with "(deleted)" after a
+  deleted one that the budget still lists; "All spending"; or "Transactions you add to it" for a budget you fill by
+  hand), *Alert at* (a percentage) and *Daily pace*, the most you can spend each remaining day, today included, to
+  stay within the limit ("₹166.66 a day"). The daily pace row is **left out** when there is none: a period that is
+  not the current one, a budget that is already over, and **always for a no-end budget** (there is no last day to
+  spread it over).
+- **Past periods** (repeating budgets, when there are earlier periods): up to six periods before the one shown,
+  newest first, each with its dates, what was spent, what was left (or "over by"), its meter and pill; tap one to open
+  it. They always show the limit that period had.
+- **The transactions** ("This period · 3 transactions", or "That period ·" for a past one) are the expenses that
+  count, in day groups, newest first. Each is shown at the amount **that counts toward this budget**: an expense split
+  into items of which only some match the budget shows that part with **"of ₹2,000.00"** (the whole) in its second line,
+  so the amounts add up to the big figure. A manual budget lists exactly the transactions you assigned to it, each at
+  its whole amount. Tap a row to open that transaction.
+- **A budget with nothing counted** says "No transactions in this period"; a manual one says **"Add transactions to
+  this budget from the transaction form"** and has no picker (you assign a transaction to a budget on the
+  transaction's own form).
+- **Deleting a transaction from here.** Open a transaction, delete it, and you land back on the budget with
+  **"Transaction deleted"** and **Undo**: the big figure drops, and Undo brings the transaction back (the figure
+  rises again). The Undo offer, like the list's, ends after a few seconds or when you leave the screen.
+
+**Actions.** An **active** budget has **Archive** and **Edit** at the bottom. **Archive** moves the budget to the
+list's Archived section and returns you there. An **archived** budget's detail (open it from the Archived section)
+offers **Unarchive** only, and no Edit, no Archive and no menu: it is history, kept as it was.
+
+**Show on Home (More options).** Pins the budget to **Home**'s budget cards (those cards arrive in a later step; the
+pin is stored now). **"Show on Home"** adds it at the end of your pins; on a pinned budget the item reads **"Remove
+from Home"** and removes only that budget, leaving the others in order. You can pin **up to six**; with six pinned,
+"Show on Home" is dimmed and says **"Up to 6 budgets on Home"**. Archiving or deleting a budget takes it off Home at
+the same moment; restoring or unarchiving it does **not** put it back (you pin on purpose). Each change is recorded in
+the audit trail (the setting `home_budget_ids`) with who made it. An archived budget does not offer the item.
+
+If the budget was deleted or does not exist (a stale link), the detail closes and the list says **"That budget no
+longer exists"**. A failed action shows a fixed "Couldn't ... Try again." message (nothing changes) and logs only a
+kind and an action, never a name, an amount or an id.
+
 ### Archive and delete
 
 Each row has a three-dots button ("Actions for Groceries" for TalkBack) that opens a menu. **Edit** is its first entry.
@@ -120,7 +177,10 @@ Each row has a three-dots button ("Actions for Groceries" for TalkBack) that ope
 
 - **Overspend is a plain amount.** The figure at the end of an over budget is what you spent (₹4,200.00 of
   ₹3,000.00), never a negative number; the "over by" words and the red tone say it is over.
-- **A budget with no limit on record** (inconsistent stored data) stops the list from drawing rather than showing a
-  made-up figure.
+- **A budget with no limit on record** (inconsistent stored data) stops the list and the detail from drawing rather than
+  showing a made-up figure.
+- **The period is checked.** The detail only ever shows a period that really is one of the budget's own (a start date
+  that is not, or is in the future, falls back to the current period), so a stale or tampered link cannot show made-up
+  figures.
 - **Where the arithmetic lives.** Counting, the alert level, the days and the percentages are decided in the budget
   module (`core/budget`); the screen only maps its answer to words and colours.
