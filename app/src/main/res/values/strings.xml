@@ -374,6 +374,7 @@
     <string name="transaction_detail_verify">Mark verified</string>
     <string name="transaction_detail_category">Category</string>
     <string name="transaction_detail_tags">Tags</string>
+    <string name="transaction_detail_budgets">Budgets</string>
     <string name="transaction_detail_note">Note</string>
     <string name="transaction_detail_item_note">Item note</string>
     <string name="transaction_detail_bank_ref">Bank reference</string>

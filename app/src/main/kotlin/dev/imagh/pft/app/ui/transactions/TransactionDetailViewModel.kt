@@ -198,7 +198,12 @@ internal class TransactionDetailViewModel(
                             services.transfers,
                             services.runner,
                             { NameLookups.read(services.accounts, services.categories, services.tags) },
-                            HistorySource(services.auditQueries, services.identity, services.recordNames),
+                            HistorySource(
+                                services.auditQueries,
+                                services.identity,
+                                services.recordNames,
+                                services.budgetNames,
+                            ),
                         )
                     TransactionDetailViewModel(store, clock, rawId)
                 }
