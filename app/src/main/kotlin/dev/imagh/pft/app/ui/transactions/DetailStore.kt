@@ -1,5 +1,7 @@
 package dev.imagh.pft.app.ui.transactions
 
+import dev.imagh.pft.app.ui.common.HistoryNames
+import dev.imagh.pft.app.ui.common.named
 import dev.imagh.pft.ledger.audit.AuditEntry
 import dev.imagh.pft.ledger.audit.AuditQueries
 import dev.imagh.pft.ledger.identity.IdentityService
@@ -102,10 +104,6 @@ internal class HistorySource(
             devices = devices.mapNotNull { id -> identity.device(id)?.let { id to it.label } }.toMap(),
         )
     }
-
-    /** The name of each id in this set that has one; a blank id (never stored) is skipped, not looked up. */
-    private suspend fun Set<String>.named(lookup: suspend (String) -> String?): Map<String, String> =
-        filter { it.isNotBlank() }.mapNotNull { id -> lookup(id)?.let { id to it } }.toMap()
 }
 
 /**

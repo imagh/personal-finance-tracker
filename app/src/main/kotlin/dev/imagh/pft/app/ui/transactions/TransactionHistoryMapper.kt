@@ -1,6 +1,10 @@
 package dev.imagh.pft.app.ui.transactions
 
 import dev.imagh.pft.app.ui.common.HistoryEntry
+import dev.imagh.pft.app.ui.common.HistoryNames
+import dev.imagh.pft.app.ui.common.HistoryRefs
+import dev.imagh.pft.app.ui.common.OLDEST_FIRST
+import dev.imagh.pft.app.ui.common.entryOf
 import dev.imagh.pft.ledger.audit.AuditAction
 import dev.imagh.pft.ledger.audit.AuditEntry
 import dev.imagh.pft.ledger.audit.FieldChange
@@ -57,9 +61,6 @@ private val ITEM_COLUMNS =
         Column("tag_ids", HistoryField.TAGS, Kind.TAGS),
         Column("note", HistoryField.NOTE, Kind.TEXT),
     )
-
-/** Entries oldest first, ties broken by the entry's own id (a UUIDv7, so creation order): a total order. */
-private val OLDEST_FIRST: Comparator<AuditEntry> = compareBy({ it.at }, { it.id.value })
 
 /**
  * Turns the audit rows of one transaction and its items into labelled history (slice C D10): a pure function of
@@ -153,16 +154,7 @@ private class Rendering(
                 else -> null
             }
         return shown?.let { (title, changes) ->
-            HistoryEntry(
-                title = title,
-                changes = changes,
-                byline =
-                    texts.moment.byline(
-                        names.users[row.userId] ?: texts.values.unknown,
-                        names.devices[row.deviceId] ?: texts.values.unknown,
-                    ),
-                time = texts.moment.time(row.at),
-            )
+            names.entryOf(row, title, changes, texts.moment, texts.values.unknown)
         }
     }
 

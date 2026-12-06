@@ -1,5 +1,7 @@
 package dev.imagh.pft.app.ui.transactions
 
+import dev.imagh.pft.app.ui.common.HistoryNames
+import dev.imagh.pft.app.ui.common.MomentWords
 import dev.imagh.pft.ledger.audit.AuditAction
 import dev.imagh.pft.ledger.audit.AuditEntry
 import dev.imagh.pft.ledger.audit.AuditSource

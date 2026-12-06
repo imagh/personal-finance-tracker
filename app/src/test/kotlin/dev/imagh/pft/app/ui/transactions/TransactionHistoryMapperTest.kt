@@ -1,6 +1,7 @@
 package dev.imagh.pft.app.ui.transactions
 
 import dev.imagh.pft.app.ui.common.HistoryEntry
+import dev.imagh.pft.app.ui.common.HistoryNames
 import dev.imagh.pft.app.ui.transactions.HistoryFixtures.IN_LEG
 import dev.imagh.pft.app.ui.transactions.HistoryFixtures.TXN
 import dev.imagh.pft.app.ui.transactions.HistoryFixtures.akash
