@@ -37,9 +37,15 @@ class TransactionRowMapperTest {
             typeLabel = { type -> type.name.lowercase().replaceFirstChar(Char::uppercase) },
             uncategorised = "Uncategorised",
             unknown = "Unknown",
+            partOf = { "of $it" },
         )
 
     private fun map(entry: LedgerEntry) = TransactionRowMapper.toModel(entry, names, texts)
+
+    private fun mapShown(
+        entry: LedgerEntry,
+        shown: Paise,
+    ) = TransactionRowMapper.toModel(entry, names, texts, shown = shown)
 
     @Test
     fun `one line shows its category glyph and name, then the account, and the title`() {
@@ -250,5 +256,55 @@ class TransactionRowMapperTest {
             ).map { TransactionRowMapper.toModel(single(txn(it)), names, texts) {}.sharedKey }
 
         keys.toSet().size shouldBe 3
+    }
+    // --- shown: the part of an expense a budget counts (slice D, D4d) -----------------------------------------
+
+    @Test
+    fun `a counted part of an expense shows that part as the amount and the whole as the of note`() {
+        val entry =
+            single(txn(amount = 2_000_00), line(position = 1, amount = 1_200_00), line(position = 2, amount = 800_00))
+
+        val row = mapShown(entry, Paise(1_200_00))
+
+        row.amount shouldBe Paise(1_200_00)
+        row.partOf shouldBe "of ₹2,000.00"
+        row.semantic shouldBe MoneySemantic.Expense
+    }
+
+    @Test
+    fun `a counted part equal to the whole is just the amount, with no of note`() {
+        val row = mapShown(single(txn(amount = 486_00)), Paise(486_00))
+
+        row.amount shouldBe Paise(486_00)
+        row.partOf shouldBe null
+    }
+
+    @Test
+    fun `without a shown part the row is exactly what it was`() {
+        val entry =
+            single(txn(amount = 2_000_00), line(position = 1, amount = 1_200_00), line(position = 2, amount = 800_00))
+
+        val row = map(entry)
+
+        row.amount shouldBe Paise(2_000_00)
+        row.partOf shouldBe null
+        row shouldBe TransactionRowMapper.toModel(entry, names, texts, null, null)
+    }
+
+    @Test
+    fun `a shown part larger than the whole, or not above zero, is refused`() {
+        val entry = single(txn(amount = 100_00))
+
+        listOf(Paise(100_01), Paise.ZERO).forEach { bad ->
+            val refused = runCatching { mapShown(entry, bad) }.exceptionOrNull()
+            (refused is IllegalArgumentException) shouldBe true
+        }
+    }
+
+    @Test
+    fun `a transfer never counts toward a budget, so a shown part on it is refused`() {
+        val refused = runCatching { mapShown(transfer(), Paise(1_00)) }.exceptionOrNull()
+
+        (refused is IllegalArgumentException) shouldBe true
     }
 }

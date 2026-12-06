@@ -30,5 +30,5 @@ fun NavGraphBuilder.devRoutes() {
 @Composable
 fun RowScope.DevHeaderActions(navigate: (String) -> Unit) {
     Spacer(Modifier.weight(1f))
-    HeaderIconButton(PftSymbol.SETTINGS, "Design catalogue") { navigate(DEV_CATALOG) }
+    HeaderIconButton(PftSymbol.SETTINGS, "Design catalogue", onClick = { navigate(DEV_CATALOG) })
 }

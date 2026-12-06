@@ -3,6 +3,8 @@ package dev.imagh.pft.app.ui.budgets
 import dev.imagh.pft.budget.Budget
 import dev.imagh.pft.budget.BudgetCalculator
 import dev.imagh.pft.budget.BudgetCounting
+import dev.imagh.pft.budget.BudgetDetail
+import dev.imagh.pft.budget.BudgetEntry
 import dev.imagh.pft.budget.BudgetProgress
 import dev.imagh.pft.budget.BudgetStatus
 import dev.imagh.pft.budget.BudgetSummary
@@ -41,6 +43,7 @@ internal object BudgetFixtures {
         counting: BudgetCounting = BudgetCounting.Auto(),
         archived: Boolean = false,
         alertBps: Int = 8_000,
+        paceRupees: Long? = null,
     ): BudgetSummary {
         val meta =
             EntityMeta(
@@ -74,8 +77,16 @@ internal object BudgetFixtures {
                 usedBps = BudgetCalculator.usedBps(spent, limit),
                 thresholdAmount = threshold,
                 status = status,
-                dailyPace = null,
+                dailyPace = paceRupees?.let { Paise(it * 100) },
             )
         return BudgetSummary(budget, progress)
     }
+
+    /** [summary] as a detail: its figures, [entries] and the stepper's ends. */
+    fun detail(
+        summary: BudgetSummary,
+        canPrevious: Boolean = false,
+        canNext: Boolean = false,
+        entries: List<BudgetEntry> = emptyList(),
+    ) = BudgetDetail(summary.budget, summary.progress, entries, canPrevious, canNext)
 }

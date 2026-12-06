@@ -85,10 +85,17 @@ enum class HeaderStyle {
  *
  * @property onPrevious show the previous period (swipe right in a left-to-right layout, or the left chevron).
  * @property onNext show the next period (swipe left in a left-to-right layout, or the right chevron).
+ * @property canPrevious false at the first period: the left chevron is drawn disabled (spoken as disabled) and a
+ *   swipe that way does nothing. This is the end of the stepper, not a hidden destination. Default true, so the
+ *   Transactions tab, whose months never end, is unchanged.
+ * @property canNext false at the last period (a budget's current one): the right chevron is drawn disabled and a
+ *   swipe that way does nothing. Default true.
  */
 class HeaderPeriod(
     val onPrevious: () -> Unit,
     val onNext: () -> Unit,
+    val canPrevious: Boolean = true,
+    val canNext: Boolean = true,
 )
 
 /** Test hooks: stable tags on the header's parts (semantics only; they change nothing visually). */
@@ -433,8 +440,8 @@ internal fun Modifier.periodSwipe(period: HeaderPeriod?): Modifier {
             onDragEnd = {
                 val towardEnd = if (rtl) -travelled else travelled
                 when {
-                    towardEnd >= thresholdPx -> current.onPrevious()
-                    towardEnd <= -thresholdPx -> current.onNext()
+                    towardEnd >= thresholdPx -> if (current.canPrevious) current.onPrevious()
+                    towardEnd <= -thresholdPx -> if (current.canNext) current.onNext()
                 }
             },
             onHorizontalDrag = { _, delta -> travelled += delta },
@@ -620,7 +627,17 @@ private fun HeaderTitle(
 @Composable
 private fun PeriodStepper(period: HeaderPeriod) {
     Row(Modifier.testTag(HeaderTags.PERIOD_STEPPER)) {
-        HeaderIconButton(PftSymbol.CHEVRON_LEFT, stringResource(R.string.header_period_previous), period.onPrevious)
-        HeaderIconButton(PftSymbol.CHEVRON_RIGHT, stringResource(R.string.header_period_next), period.onNext)
+        HeaderIconButton(
+            PftSymbol.CHEVRON_LEFT,
+            stringResource(R.string.header_period_previous),
+            onClick = period.onPrevious,
+            enabled = period.canPrevious,
+        )
+        HeaderIconButton(
+            PftSymbol.CHEVRON_RIGHT,
+            stringResource(R.string.header_period_next),
+            onClick = period.onNext,
+            enabled = period.canNext,
+        )
     }
 }

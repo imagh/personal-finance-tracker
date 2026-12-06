@@ -128,6 +128,9 @@ enum class EntityAction {
 
     /** Mark a transaction as confirmed by the user (slice C C5a). */
     VERIFY,
+
+    /** Show a budget on Home, or remove it from there (slice D D4d). */
+    PIN_TO_HOME,
 }
 
 /**

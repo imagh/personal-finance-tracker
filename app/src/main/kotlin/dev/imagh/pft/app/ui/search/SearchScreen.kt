@@ -95,7 +95,7 @@ internal fun SearchScreen(
             val rows =
                 remember(day, state.names, texts, onOpen) {
                     day.entries.map { entry ->
-                        TransactionRowMapper.toModel(entry, state.names, texts, onOpen?.let { { it(entry) } })
+                        TransactionRowMapper.toModel(entry, state.names, texts, onClick = onOpen?.let { { it(entry) } })
                     }
                 }
             DayGroup(day.day, state.today, rows)

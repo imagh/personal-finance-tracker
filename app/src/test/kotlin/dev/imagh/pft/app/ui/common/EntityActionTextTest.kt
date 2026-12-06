@@ -29,6 +29,7 @@ class EntityActionTextTest {
                 EntityAction.RESTORE to "Couldn't undo. Try again.",
                 EntityAction.REORDER to "Couldn't move. Try again.",
                 EntityAction.VERIFY to "Couldn't mark it verified. Try again.",
+                EntityAction.PIN_TO_HOME to "Couldn't change what Home shows. Try again.",
             )
     }
 }

@@ -7,6 +7,7 @@ import dev.imagh.pft.ledger.ids.BudgetId
 import dev.imagh.pft.ledger.ids.BudgetRevisionId
 import dev.imagh.pft.ledger.ids.NameBasedId
 import dev.imagh.pft.ledger.ids.Uuid7
+import dev.imagh.pft.ledger.settings.SettingsService
 import dev.imagh.pft.ledger.tx.TransactionRunner
 import dev.imagh.pft.ledger.validation.LedgerError
 import dev.imagh.pft.ledger.validation.Validation
@@ -17,7 +18,7 @@ import java.time.LocalDate
 private const val BUDGET = "budget"
 
 /**
- * Budgets: create, edit, archive, unarchive, delete, restore, read and list (plan BD4). A concrete
+ * Budgets: create, edit, archive, unarchive, delete, restore, read, list and pin to Home (plan BD4). A concrete
  * service: it states the budgets' rules and leaves the transaction, attribution and audit trail to
  * [AuditedWriter]. Spending, progress and history are read by a separate service (step D2c).
  *
@@ -41,24 +42,33 @@ private const val BUDGET = "budget"
  * **Lifecycle.** Archive hides a budget from new use but keeps it; delete is a tombstone that leaves its
  * revisions as they are, and [restore] undoes it. Each is idempotent and audited.
  *
+ * **Home pins (BD17, Q12).** The budgets shown on Home are the audited setting
+ * [BudgetSettingKeys.HOME_BUDGET_IDS], set with [setShownOnHome] (at most [BudgetSettingKeys.MAX_HOME_BUDGETS],
+ * in pin order). [archive] and [delete] drop the budget from it **in the same transaction**, so Home never keeps
+ * a card for a budget that is gone; [unarchive] and [restore] do not pin it again (the owner pins on purpose).
+ * Each change writes one `app_setting` row through [SettingsService], which audits it.
+ *
  * Nothing here logs or puts user text in an error (CLAUDE.md §3.7): [LedgerError.DuplicateName] names the
  * kind of record (`budget`), never the name.
  *
  * @param runner the transaction the check-then-write sequences run in.
  * @param writer the audited write path.
- * @param budgets the budget store.
- * @param revisions the limit-revision store.
+ * @param stores the budget and limit-revision stores, held together to keep the constructor within detekt's limit.
  * @param scopeCheck validates the categories and tags a scope adds.
+ * @param settings the audited settings, for the Home pin list.
  * @param ids source of new budget ids.
  */
 class BudgetService(
     private val runner: TransactionRunner,
     private val writer: AuditedWriter,
-    private val budgets: BudgetRepository,
-    private val revisions: BudgetRevisionRepository,
+    stores: BudgetStores,
     private val scopeCheck: BudgetScopeCheck,
+    private val settings: SettingsService,
     private val ids: Uuid7,
 ) {
+    private val budgets = stores.budgets
+    private val revisions = stores.revisions
+
     /**
      * Creates the budget [draft] describes and its revision 1 (effective from the anchor), each audited
      * as a CREATE.
@@ -120,22 +130,24 @@ class BudgetService(
 
     /**
      * Archives budget [id] (audited ARCHIVE): it keeps its name and history but drops out of
-     * [assignable]. Already archived is a no-op.
+     * [assignable] and off Home (its pin, if any, is removed in the same transaction). Already archived is a no-op.
      *
      * @throws LedgerError.NotFound / [LedgerError.Deleted] for an unknown or deleted budget.
      */
-    suspend fun archive(id: BudgetId): Budget = writer.archive(budgets, id)
+    suspend fun archive(id: BudgetId): Budget =
+        runner.inTransaction { writer.archive(budgets, id).also { settings.removePin(id) } }
 
     /** Makes archived budget [id] active again (audited UNARCHIVE); not archived is a no-op. */
     suspend fun unarchive(id: BudgetId): Budget = writer.unarchive(budgets, id)
 
     /**
      * Deletes budget [id] as a tombstone (audited DELETE); already deleted is a no-op. Its revisions are
-     * left as they are.
+     * left as they are, and its Home pin, if any, is removed in the same transaction.
      *
      * @throws LedgerError.NotFound for an unknown budget.
      */
-    suspend fun delete(id: BudgetId): Budget = writer.delete(budgets, id)
+    suspend fun delete(id: BudgetId): Budget =
+        runner.inTransaction { writer.delete(budgets, id).also { settings.removePin(id) } }
 
     /**
      * Brings a deleted budget back (audited RESTORE); not deleted is a no-op. It comes back as it was,
@@ -192,6 +204,59 @@ class BudgetService(
                     it.countingMode == CountingMode.MANUAL &&
                     PeriodCalculator.containing(it.schedule, date) != null
             }.sortedWith(BUDGET_ORDER)
+
+    /**
+     * Pins budget [id] to Home ([shown] true: appended to the end of the pin list) or removes it from there
+     * (false: only that budget goes; the others keep their order). Pinning an already pinned budget and
+     * unpinning one that is not pinned change nothing and write no audit row; a real change writes one audited
+     * `app_setting` row. An unpin does not look at the budget, so a stale pin (an id that names nothing) can be
+     * cleaned up. The stored list is untrusted text, read with [BudgetSettingKeys.parseHomeIds].
+     *
+     * @throws LedgerError.NotFound / [LedgerError.Deleted] / [LedgerError.Archived] when pinning an unknown,
+     *   deleted or archived budget (Home never shows an archived one).
+     * @throws LedgerError.InvalidRange when pinning would make a seventh pin
+     *   ([BudgetSettingKeys.MAX_HOME_BUDGETS]); nothing is written.
+     * @throws LedgerError.NotInitialised before first-run setup.
+     */
+    suspend fun setShownOnHome(
+        id: BudgetId,
+        shown: Boolean,
+    ) {
+        runner.inTransaction {
+            val pinned = settings.pinned()
+            when {
+                (id in pinned) == shown -> Unit
+                shown -> {
+                    requirePinnable(budgets, id)
+                    if (pinned.size >= BudgetSettingKeys.MAX_HOME_BUDGETS) throw LedgerError.InvalidRange()
+                    settings.writePins(pinned + id)
+                }
+                else -> settings.writePins(pinned - id)
+            }
+        }
+    }
+}
+
+/** The pinned budget ids, read strictly from the untrusted setting text. */
+private suspend fun SettingsService.pinned(): List<BudgetId> =
+    BudgetSettingKeys.parseHomeIds(get(BudgetSettingKeys.HOME_BUDGET_IDS))
+
+/** Writes [ids] as the pin list: one audited setting row, or nothing if the text is unchanged. */
+private suspend fun SettingsService.writePins(ids: List<BudgetId>) =
+    set(BudgetSettingKeys.HOME_BUDGET_IDS, BudgetSettingKeys.formatHomeIds(ids))
+
+/** Drops [id] from the pin list if it is there; reads and writes nothing more when it is not. */
+private suspend fun SettingsService.removePin(id: BudgetId) {
+    val pinned = pinned()
+    if (id in pinned) writePins(pinned - id)
+}
+
+/** Refuses a budget that does not exist (`NotFound`), is deleted (`Deleted`) or is archived (`Archived`). */
+private suspend fun requirePinnable(
+    budgets: BudgetRepository,
+    id: BudgetId,
+) {
+    if (Validation.requireNotDeleted(budgets.get(id), BUDGET).meta.isArchived) throw LedgerError.Archived(BUDGET)
 }
 
 /** Refuses [name] if a budget in [live] other than [except] (the one being edited) has it by [Validation.nameKey]. */

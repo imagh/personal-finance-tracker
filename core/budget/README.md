@@ -40,10 +40,12 @@ The screens follow in D4a to D4h.
 
 | API | Behaviour |
 |-----|-----------|
-| `BudgetService(runner, writer, budgets, revisions, scopeCheck, ids)` | The lifecycle, below. Concrete, no interface (one implementation). |
+| `BudgetService(runner, writer, stores: BudgetStores, scopeCheck, settings, ids)` | The lifecycle and the Home pins, below. Concrete, no interface (one implementation). `BudgetStores(budgets, revisions)` is a plain holder that keeps the constructor at six parameters (detekt) once the service also holds the settings service (D4d). |
 | `create(draft): Budget` | Validates, then writes the budget and its revision 1 (effective from the anchor), both audited CREATE and attributed, in one transaction. |
 | `edit(id, edit, today): Budget` | Name, threshold, scope (AUTO only) and the limit. A changed limit is written as the revision for the start of the period shown on `today`. A name-only edit writes no revision; an edit that changes nothing writes nothing. |
-| `archive` / `unarchive` / `delete` / `restore(id): Budget` | Audited and idempotent. Delete is a tombstone and leaves every revision as it is; restore refuses a name a live budget has taken since. |
+| `archive` / `unarchive` / `delete` / `restore(id): Budget` | Audited and idempotent. Delete is a tombstone and leaves every revision as it is; restore refuses a name a live budget has taken since. **`archive` and `delete` also drop the budget from the Home pin list in the same transaction** (nothing is written when it was not pinned); `unarchive` and `restore` never re-pin. |
+| `setShownOnHome(id, shown)` | Pins the budget to Home (appended to the end of the pin list) or removes just it (D4d, BD17, Q12). The list is the audited setting `home_budget_ids`, written through `SettingsService` (one `app_setting` row per real change: CREATE the first time, UPDATE after); pinning a pinned budget and unpinning one that is not pinned write nothing. A seventh pin is `LedgerError.InvalidRange` (nothing written); pinning an unknown, deleted or archived budget is `NotFound` / `Deleted` / `Archived`; an unpin never looks at the budget, so a stale id can be cleaned up. |
+| `BudgetSettingKeys` (`HOME_BUDGET_IDS`, `MAX_HOME_BUDGETS = 6`, `parseHomeIds(stored)`, `formatHomeIds(ids)`) | The pin list's key and its **strict** pure parse and format. The stored text is untrusted: `parseHomeIds` keeps the order, drops blank entries, repeats (the first place is kept) and any entry that is not a plain id (letters, digits, `-`, `_`, at most 40 characters), and keeps at most six good ones; it never throws. `formatHomeIds` applies the same rules, so what is written always parses back, and six ids fit the 256-character setting limit. |
 | `get(id, today): BudgetWithLimit?` | The budget and its limit for the period shown on `today`; null if unknown or deleted (an archived one is returned). |
 | `lists(): BudgetLists(active, archived)` | Overall budgets first, then by name ignoring case, then by id. Deleted budgets are in neither. |
 | `assignable(date): List<Budget>` | The budgets the transaction form offers for a transaction dated `date`: active MANUAL budgets with a period containing `date`, in `lists()` order. A monthly or yearly budget anchored after `date` and a CUSTOM one that ended before it are absent; a NONE budget contains every date on or after its anchor. |
@@ -192,15 +194,16 @@ are not secrets and do not vary per install.
 | `DEFAULT_ALERT_THRESHOLD_BPS` | 8,000 | The alert threshold a new budget starts with (80%) |
 | `MIN_ALERT_THRESHOLD_BPS` / `MAX_ALERT_THRESHOLD_BPS` | 1 / 10,000 | The bounds of the per-budget threshold |
 | `MAX_USED_BPS` | 100,000 | The display cap of `usedBps` (1,000%) |
+| `HISTORY_PERIODS` | 6 | How many past periods the detail's "Past periods" lists |
 
-The **per-budget alert threshold** itself is runtime, per-budget user data: a column on `budget`,
+The **Home pin list** is runtime, per-user data too: the audited setting `home_budget_ids` (an ordered, comma-separated id list, at most six; see `BudgetSettingKeys`), so there is no schema change. The **per-budget alert threshold** itself is runtime, per-budget user data: a column on `budget`,
 audited when it changes (CLAUDE.md §3.5), set on create and changed with `edit`. The period rules are
 fixed by design, and the year limits (1 to 9999) are the same range `TransactionFilter` uses.
 
 ## Dependencies
 
 - `api(project(":core:ledger"))`: ids (`BudgetId`, `BudgetRevisionId`), `AuditedWriter`, `Validation`,
-  `LedgerError`, the category and tag repositories the scope check reads. `:core:money` comes with it.
+  `LedgerError`, `SettingsService` (the Home pin list), the category and tag repositories the scope check reads. `:core:money` comes with it.
 - Tests: `testFixtures(project(":core:ledger"))` (`LedgerTestKit`, the in-memory store and entity
   repository, the audit matchers), plus Kotest (runner, assertions, property) from the
   `pft.kotlin-core` plugin.
@@ -215,7 +218,9 @@ Tests are Kotest `FunSpec`s. The budget model and service tests are in `src/test
 over `BudgetFixture` (a `LedgerTestKit` plus the in-memory `InMemoryBudgetRepository` and
 `InMemoryBudgetRevisionRepository` in `.../fakes/`, whose `allLive()` and `forBudget()` return rows
 newest first so a service that relied on insertion order is exposed); every refusal test asserts no row
-and no audit entry, and a failing-store wrapper proves create and edit are all or nothing.
+and no audit entry, and a failing-store wrapper proves create and edit are all or nothing. The Home pins
+(`BudgetServiceHomePinsTest`, `BudgetSettingKeysTest`) add a `FailingSettings` store that proves archive and
+delete are one unit with the pin removal.
 
 The period tests are under `src/test/kotlin/dev/imagh/pft/budget/period/`. The calendar
 rules have example tests (the 31st, the leap year, year 9999) and property tests (`checkAll` over

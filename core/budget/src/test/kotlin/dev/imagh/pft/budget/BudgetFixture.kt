@@ -11,6 +11,8 @@ import dev.imagh.pft.ledger.category.CategoryDraft
 import dev.imagh.pft.ledger.category.CategoryKind
 import dev.imagh.pft.ledger.fakes.LedgerTestKit
 import dev.imagh.pft.ledger.ids.BudgetId
+import dev.imagh.pft.ledger.settings.AppSettingsRepository
+import dev.imagh.pft.ledger.settings.SettingsService
 import dev.imagh.pft.ledger.tag.Tag
 import dev.imagh.pft.money.Paise
 import io.kotest.assertions.throwables.shouldThrow
@@ -27,11 +29,22 @@ internal class BudgetFixture {
     val service = serviceWith(budgetRepository, revisionRepository)
     val trail get() = kit.store.auditLog.entries
 
-    /** A service over the same fakes but the given repositories (to inject a failing store). */
+    /**
+     * A service over the same fakes but the given repositories (to inject a failing store) and, optionally, a
+     * settings store (to inject a failing one: the pin list is written in the same transaction as a budget change).
+     */
     fun serviceWith(
         budgets: BudgetRepository,
         revisions: BudgetRevisionRepository,
-    ) = BudgetService(kit.store, kit.writer, budgets, revisions, scopeCheck, kit.ids)
+        settingsRepository: AppSettingsRepository = kit.settingsRepository,
+    ) = BudgetService(
+        kit.store,
+        kit.writer,
+        BudgetStores(budgets, revisions),
+        scopeCheck,
+        SettingsService(kit.store, settingsRepository, kit.identity, kit.recorder, kit.clock),
+        kit.ids,
+    )
 
     fun date(
         year: Int,
