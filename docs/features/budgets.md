@@ -143,6 +143,16 @@ budget, a three-dots **More options** button at the top.
 - **Deleting a transaction from here.** Open a transaction, delete it, and you land back on the budget with
   **"Transaction deleted"** and **Undo**: the big figure drops, and Undo brings the transaction back (the figure
   rises again). The Undo offer, like the list's, ends after a few seconds or when you leave the screen.
+- **History** (at the bottom, newest first) lists what happened to the budget and who did it, one entry for each
+  change, like a transaction's history: **Created** (its name, period, limit, what it covers or "Counts transactions
+  you add", and the alert level), **Edited** with a line for each change ("Name Food → Dining", "Covers all spending →
+  Groceries, Old, Trip", "Alert at 80% → 90%"), **Archived**, **Unarchived**, **Deleted** and **Restored**. Each entry
+  says when and "by Akash on Pixel". A change of the **limit** is its own entry: "Limit ₹8,000.00 → ₹9,000.00 from
+  Dec 1" for a budget that repeats (the new limit applies from that period on, and earlier periods keep theirs), and
+  with **no "from" day** for a fixed-dates or no-end budget, where the new limit replaces the only limit it ever had.
+  Categories and tags are named even if deleted since; anything the history cannot read or name shows as
+  **"unknown"**, never a raw code. A change nobody can see (for example one that only touches an internal field) gets
+  no entry. TalkBack reads each entry once, as one item.
 
 **Actions.** An **active** budget has **Archive** and **Edit** at the bottom. **Archive** moves the budget to the
 list's Archived section and returns you there. An **archived** budget's detail (open it from the Archived section)
