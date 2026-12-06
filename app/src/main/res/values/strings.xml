@@ -186,6 +186,8 @@
     <string name="budgets_pill_over">Over</string>
     <!-- What a screen reader says of a budget's meter: the percent used, then the alert percent. -->
     <string name="budgets_meter_label">%1$d%% used · alert at %2$d%%</string>
+    <string name="budgets_add">Add budget</string>
+    <string name="budgets_not_found">That budget no longer exists</string>
     <!-- Budget form (BudgetEditScreen): the labels, the five period choices, the counting choice and its hints. -->
     <string name="budget_new_title">New budget</string>
     <string name="budget_edit_title">Edit budget</string>
@@ -225,6 +227,7 @@
     <string name="accounts_title">Accounts</string>
     <string name="accounts_empty">No accounts yet</string>
     <string name="accounts_deleted">Account deleted</string>
+    <string name="entity_action_edit">Edit</string>
     <string name="entity_action_archive">Archive</string>
     <string name="entity_action_unarchive">Unarchive</string>
     <string name="entity_action_delete">Delete</string>
