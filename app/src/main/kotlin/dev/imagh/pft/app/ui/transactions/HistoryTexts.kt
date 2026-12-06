@@ -1,10 +1,8 @@
 package dev.imagh.pft.app.ui.transactions
 
-import dev.imagh.pft.ledger.ids.DeviceId
-import dev.imagh.pft.ledger.ids.UserId
+import dev.imagh.pft.app.ui.common.MomentWords
 import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.ledger.transaction.TxnState
-import java.time.Instant
 
 /** The fields a transaction history line can name; each has its own label in [HistoryTexts.field]. */
 internal enum class HistoryField {
@@ -22,42 +20,6 @@ internal enum class HistoryField {
     TAGS,
     NOTE,
 }
-
-/**
- * The names a history needs, looked up by the id text the audit rows hold. Built by the ViewModel from
- * [TransactionHistoryMapper.referencedIds]: names are read **whatever the record's state** (archived and deleted
- * ones included, see `RecordNames`), so a record deleted since an entry was written still reads as its name.
- *
- * @property accounts account names by id.
- * @property categories category names by id.
- * @property tags tag names by id.
- * @property users household members' names.
- * @property devices device labels.
- */
-internal class HistoryNames(
-    val accounts: Map<String, String>,
-    val categories: Map<String, String>,
-    val tags: Map<String, String>,
-    val users: Map<UserId, String>,
-    val devices: Map<DeviceId, String>,
-)
-
-/**
- * Every record a list of audit rows points at, so the ViewModel knows which names to read.
- *
- * @property accounts account ids (as text).
- * @property categories category ids.
- * @property tags tag ids.
- * @property users the users who wrote the rows.
- * @property devices the devices they wrote them on.
- */
-internal class HistoryRefs(
-    val accounts: Set<String>,
-    val categories: Set<String>,
-    val tags: Set<String>,
-    val users: Set<UserId>,
-    val devices: Set<DeviceId>,
-)
 
 /**
  * The titles of a transaction's own entries.
@@ -117,19 +79,6 @@ internal class ValueWords(
     val unknown: String,
     val typeLabel: (TransactionType) -> String,
     val stateLabel: (TxnState) -> String,
-)
-
-/**
- * How a moment and a person read.
- *
- * @property date a day (a transaction's own date).
- * @property time the moment an entry was written.
- * @property byline who and where, given a user's name and a device's label.
- */
-internal class MomentWords(
-    val date: (Instant) -> String,
-    val time: (Instant) -> String,
-    val byline: (String, String) -> String,
 )
 
 /**

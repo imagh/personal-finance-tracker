@@ -150,6 +150,7 @@ internal abstract class BudgetDetailViewModelTestBase {
             settings = kit.settings,
             names = { NameLookups.read(kit.accounts, kit.categories, kit.tags) },
             recordNames = kit.recordNames,
+            history = BudgetHistorySource(kit.auditQueries, kit.identity, kit.recordNames),
         )
 
     /** Opens the detail of budget [id] (a raw, untrusted id) at [period] (a raw saved start); waits until it loaded. */

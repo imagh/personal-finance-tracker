@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import dev.imagh.pft.R
+import dev.imagh.pft.app.ui.common.AuditHistoryList
 import dev.imagh.pft.app.ui.common.DayGroup
 import dev.imagh.pft.app.ui.common.EmptyState
 import dev.imagh.pft.app.ui.common.ProgressMeter
@@ -24,6 +25,7 @@ import dev.imagh.pft.app.ui.common.StatusChip
 import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.app.ui.transactions.SectionHeading
 import dev.imagh.pft.app.ui.transactions.TransactionRowMapper
+import dev.imagh.pft.app.ui.transactions.historyTexts
 import dev.imagh.pft.app.ui.transactions.routeId
 import dev.imagh.pft.app.ui.transactions.rowTexts
 import dev.imagh.pft.budget.BudgetDetail
@@ -34,8 +36,8 @@ import dev.imagh.pft.money.PaiseFormat
 import java.time.LocalDate
 
 /**
- * The detail's body under the header, as lazy items: the meter block, the facts, "Past periods" and the expenses that
- * count (plan BD11). Nothing is added until the state holds a detail and the day it was read for.
+ * The detail's body under the header, as lazy items: the meter block, the facts, "Past periods", the expenses that
+ * count and the History (plan BD11, D4e). Nothing is added until the state holds a detail and the day it was read for.
  */
 internal fun LazyListScope.detailBody(
     state: BudgetDetailUiState,
@@ -66,6 +68,7 @@ internal fun LazyListScope.detailBody(
         PastPeriods(rows)
     }
     item(key = "entries") { Entries(state, detail, today, actions) }
+    item(key = "history") { History(state, words) }
     item(key = "end") { Spacer(Modifier.height(PftTheme.spacing.xl)) }
 }
 
@@ -99,6 +102,22 @@ private fun MeterBlock(
                 }
             }
         }
+    }
+}
+
+/** The budget's history, newest first, under its heading, drawn by the shared block; nothing when there is none. */
+@Composable
+private fun History(
+    state: BudgetDetailUiState,
+    words: DetailWords,
+) {
+    val read = state.history ?: return
+    val texts = budgetHistoryTexts(words, historyTexts(state.zone).moment)
+    val entries = remember(read, texts) { BudgetHistoryMapper.toHistory(read.entries, read.names, texts) }
+    if (entries.isEmpty()) return
+    Column {
+        SectionHeading(stringResource(R.string.budget_detail_history))
+        AuditHistoryList(entries)
     }
 }
 
