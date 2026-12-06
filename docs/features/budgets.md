@@ -1,16 +1,16 @@
 # Budgets
 
-Status: **The Budgets tab and its list are built** (plan slice D, step D4b), with every budget read from the stored
-transactions. Creating and editing a budget (D4c), a budget's detail with its past periods (D4d), its history (D4e),
+Status: **The Budgets tab, its list and the create/edit form are built** (plan slice D, steps D4b and D4c), with every
+budget read from the stored transactions. A budget's detail with its past periods (D4d), its history (D4e),
 Home's budget cards (D4f), assigning transactions to a budget from the transaction form (D4g) and Home's Budgets
 quick action (D4h) arrive in the later steps of the slice; this page grows with each. PRD: M1a §4 (budgets), B-3
 (unverified spending), B-4 (limit history). Plan:
 [2026-11-30-m1a-slice-d-budgets.md](../plans/2026-11-30-m1a-slice-d-budgets.md); the owner-approved look is
 [2026-12-02-budgets-cobalt-mockup.html](../plans/2026-12-02-budgets-cobalt-mockup.html).
 
-This page describes what a budget is, how the list reads, and archiving and deleting. Until the form (D4c) lands, a
-budget can only come from the services; the screen has no add button and a row does not open anything yet, because
-a control that does nothing is never drawn.
+This page describes what a budget is, how the list reads, creating and editing a budget, and archiving and deleting.
+A row does not open anything yet (the detail is D4d), because a control that does nothing is never drawn; to change a
+budget, use **Edit** in the row's menu.
 
 ## What a budget is
 
@@ -54,11 +54,57 @@ the header collapses to a bar when you scroll.
   summary ("81% used, alert at 80%") once each. The unverified amount is read from its visible words, not twice.
 - **Which period?** The period that contains today (or the first one, for a budget that has not started or a range
   that has finished). Figures are read again each time you open the tab or come back to it.
-- **No budgets yet?** The screen says "No budgets yet" (never before the first read has finished).
+- **No budgets yet?** The screen says "No budgets yet" (never before the first read has finished), with an **Add
+  budget** button. With budgets listed, the round **+** at the bottom right ("Add budget" for TalkBack) opens the same
+  form.
+
+### Creating and editing a budget
+
+The **+** button opens **New budget**; **Edit** in a row's menu (active or archived) opens **Edit budget**. Both are
+one scrolling form with **Save** in the bottom bar and Back at the top. Nothing is saved until every field is valid;
+then every wrong field shows its own message at once and nothing is written. The messages are fixed words, never
+what you typed.
+
+- **Name**: required, at most 100 characters, and not the name of another budget (capital letters ignored; archived
+  budgets keep their name, deleted ones do not). A name that is taken says "Already in use".
+- **Limit**: the amount for each period, in rupees (Indian or Western grouping, at most two decimals, more than zero).
+  `12.345`, `abc` and `0` say "Enter a valid amount".
+- **Period** (new budgets only): tap the field and choose one of five in a sheet: **Every week**, **Every month**
+  (the default), **Every year**, **Fixed dates** or **No end**. Weekly, monthly and yearly budgets start a new
+  period on their own; **Fixed dates** is one range you pick, and **No end** is one open-ended period from the
+  start date.
+- **Starts on** (new budgets only, every kind): the date every period is counted from. It opens on the **1st of this
+  month** for a monthly budget, **1 January of this year** for a yearly one and **today** for the others, and a
+  yearly budget for an Indian financial year is simply started on 1 April. If you change the period before you
+  have picked a date, the date follows the new period; **once you have picked a date it is kept**.
+- **Ends on** (Fixed dates only): opens a month after the start (inclusive); it must be on or after the start date
+  ("Must be on or after the start date"). Switching to any other period drops it.
+- **Counts** (new budgets only): **By category** adds up your spending in the categories and tags you choose (or
+  all spending); **I'll add them** counts only the transactions you add to the budget yourself when you record
+  them. A one-line hint under the switch says which. Choosing "I'll add them" **discards any categories or tags
+  you had chosen**: a manual budget has no scope.
+- **What it counts** (By category only): **All spending**, or **Choose**, which shows a **Categories** field and a
+  **Tags** field. Categories open a sheet where you can pick **top-level categories and sub-categories** together
+  (a parent also covers its sub-categories); an archived category the budget already counts is shown, marked
+  "Archived", and can be removed, but no other archived category is offered. Choose with nothing chosen says
+  "Required" (it would otherwise quietly count everything), and at most 50 categories and tags in total.
+- **Alert at**: a whole percent from 1 to 100 (digits 0-9 only; default 80), the share of the limit at which the budget
+  shows its "Alert reached" pill. It is stored as basis points. An alert level that was stored as something other than a whole percent is
+  kept as it is until you change the number.
+
+**When editing**, the **period, its dates and the counting mode are not shown**: they are fixed once a budget is
+created, because changing them would misalign every past limit (to change one, archive the budget and create
+another). You can change the name, the limit, the scope (By category budgets) and the alert level. **Changing the
+limit takes effect from the period shown today**: earlier periods keep the limit they had, and a Fixed dates or No end
+budget (one period) simply gets the new limit. An edit that changes nothing writes nothing.
+
+If the budget was deleted while its form was open (or the link was bad), the form closes and the list says **"That
+budget no longer exists"**. If saving fails unexpectedly, "Couldn't save. Try again." appears, what you typed is
+kept, and one line naming only the kind of record (never a name or an amount) goes to the local log.
 
 ### Archive and delete
 
-Each row has a three-dots button ("Actions for Groceries" for TalkBack) that opens a menu.
+Each row has a three-dots button ("Actions for Groceries" for TalkBack) that opens a menu. **Edit** is its first entry.
 
 - **Archive** (on an active budget) moves it to the **Archived (n)** section under the list, collapsed until you tap
   it. Archived budgets keep their name, their history and their figures, so a finished budget is not lost.
