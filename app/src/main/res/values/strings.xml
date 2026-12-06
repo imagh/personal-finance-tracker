@@ -157,6 +157,14 @@
     <string name="home_recent_title">Recent transactions</string>
     <string name="home_see_all">See all</string>
     <string name="home_recent_empty">No transactions yet</string>
+    <!-- Home's card pager (HomeCardPager, BudgetHomeCard): the budget pages after "This month". -->
+    <string name="home_budget_open">Open budget</string>
+    <string name="home_budget_no_end_since">no end, since %1$s</string>
+    <!-- One spoken line for a budget page: name, period, spent, limit, percent used, what is left and the days. -->
+    <string name="home_budget_spoken">%1$s, %2$s: %3$s of %4$s, %5$d%%, %6$s</string>
+    <string name="home_card_position">Card %1$d of %2$d</string>
+    <string name="home_card_next">Next card</string>
+    <string name="home_card_previous">Previous card</string>
     <!-- Tab bar (PftTabBar): the spoken name of every tab, and the active tab's label. -->
     <string name="tab_home">Home</string>
     <string name="tab_transactions">Transactions</string>
