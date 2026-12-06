@@ -11,10 +11,11 @@ import dev.imagh.pft.app.ui.transactions.NameLookups
 import dev.imagh.pft.app.ui.transactions.TransactionUndo
 import dev.imagh.pft.app.ui.transactions.UndoNotice
 import dev.imagh.pft.app.ui.transactions.groupedByDay
+import dev.imagh.pft.budget.BudgetSettingKeys
+import dev.imagh.pft.budget.BudgetSummary
 import dev.imagh.pft.ledger.identity.IdentityService
 import dev.imagh.pft.ledger.query.LedgerEntry
 import dev.imagh.pft.ledger.query.Totals
-import dev.imagh.pft.ledger.query.TransactionQueries
 import dev.imagh.pft.ledger.tx.TransactionRunner
 import dev.imagh.pft.money.Paise
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +28,7 @@ import kotlinx.coroutines.sync.withLock
 import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
 
 /**
  * Everything Home shows. Nothing is drawn until [loaded]: one read fills every field (the greeting and the
@@ -44,6 +46,8 @@ import java.time.YearMonth
  *   (Home's day headers have no totals; CR D6) and may cover only part of the day.
  * @property names the account, category and tag names the rows use.
  * @property notice why the last Undo did not bring a deleted transaction back, until the screen has shown it.
+ * @property budgetCards the budgets the owner pinned, in pin order, each for the period shown today (Home's pages
+ *   after "This month", plan BD17). Empty with no pins: Home then shows the month card alone.
  */
 internal data class HomeUiState(
     val loaded: Boolean = false,
@@ -55,6 +59,7 @@ internal data class HomeUiState(
     val recent: List<DayEntries> = emptyList(),
     val names: NameLookups = NameLookups(emptyMap(), emptyMap(), emptyMap()),
     val notice: UndoNotice? = null,
+    val budgetCards: List<BudgetSummary> = emptyList(),
 )
 
 /** The day an unloaded state stands on; nothing draws it. */
@@ -64,10 +69,11 @@ private val NO_DAY: LocalDate = LocalDate.ofEpochDay(0)
 private const val RECENT_COUNT = 5
 
 /**
- * Home's data (plan C4d, CR D9): who is using the phone ([IdentityService.requireIdentity]), this month's totals
- * and the newest five entries of any month. It reads through core only: the totals are the month page's
- * [Totals] (no arithmetic here), the entries are `TransactionQueries.recent` and the names come from the
- * account, category and tag lists. Home is only reachable once an identity exists, so a missing identity is a
+ * Home's data (plan C4d, CR D9, D4f): who is using the phone ([IdentityService.requireIdentity]), this month's
+ * totals, the newest five entries of any month and the cards of the budgets the owner pinned. It reads through core
+ * only: the totals are the month page's [Totals] (no arithmetic here), the entries are `TransactionQueries.recent`,
+ * the names come from the account, category and tag lists, and the pinned budgets' figures are
+ * `BudgetProgressService.homeCards`. Home is only reachable once an identity exists, so a missing identity is a
  * bug, not a user state: it is not caught (the same fail-closed stance as `MoreViewModel`), and neither is a
  * read that throws (a stored row core refuses): it fails loudly rather than show made-up money.
  *
@@ -86,7 +92,7 @@ private const val RECENT_COUNT = 5
  * - **Not logged.** The name, the amounts and the names of the entries are shown, never logged.
  *
  * @param identity the stored identity (the user's name).
- * @param queries the month totals and the recent entries.
+ * @param reads the month totals and recent entries, the pinned budgets' cards and the pin list ([HomeReads]).
  * @param names reads the names a row draws: every account, category and tag, archived ones included
  *   (`NameLookups.read` over the three services; a function so the constructor stays small).
  * @param runner runs the whole read as one transaction (see above).
@@ -95,7 +101,7 @@ private const val RECENT_COUNT = 5
  */
 internal class HomeViewModel(
     private val identity: IdentityService,
-    private val queries: TransactionQueries,
+    private val reads: HomeReads,
     private val names: suspend () -> NameLookups,
     private val runner: TransactionRunner,
     private val undo: TransactionUndo,
@@ -154,9 +160,10 @@ internal class HomeViewModel(
             runner.inTransaction {
                 HomeRead(
                     userName = identity.requireIdentity().user.displayName,
-                    totals = queries.month(month, zone).totals,
-                    recent = queries.recent(RECENT_COUNT),
+                    totals = reads.transactions.month(month, zone).totals,
+                    recent = reads.transactions.recent(RECENT_COUNT),
                     names = names(),
+                    budgetCards = budgetCards(today, zone),
                 )
             }
         mutableState.update {
@@ -170,8 +177,22 @@ internal class HomeViewModel(
                 recent = read.recent.groupedByDay(zone),
                 names = read.names,
                 notice = it.notice,
+                budgetCards = read.budgetCards,
             )
         }
+    }
+
+    /**
+     * The pinned budgets' cards in pin order. The pin list is untrusted setting text: it is read only through
+     * [BudgetSettingKeys.parseHomeIds] (bad entries dropped, repeats merged, at most six) and the ids are never
+     * used to build a query; core skips one that names no active budget. With no pins nothing is read.
+     */
+    private suspend fun budgetCards(
+        today: LocalDate,
+        zone: ZoneId,
+    ): List<BudgetSummary> {
+        val pinned = BudgetSettingKeys.parseHomeIds(reads.settings.get(BudgetSettingKeys.HOME_BUDGET_IDS))
+        return if (pinned.isEmpty()) emptyList() else reads.budgets.homeCards(pinned, today, zone)
     }
 
     /** What one read brings back, before it is grouped by day in the clock's zone. */
@@ -180,6 +201,7 @@ internal class HomeViewModel(
         val totals: Totals,
         val recent: List<LedgerEntry>,
         val names: NameLookups,
+        val budgetCards: List<BudgetSummary>,
     )
 
     companion object {
@@ -192,7 +214,7 @@ internal class HomeViewModel(
                 initializer {
                     HomeViewModel(
                         services.identity,
-                        services.transactionQueries,
+                        HomeReads(services.transactionQueries, services.budgetProgress, services.settings),
                         { NameLookups.read(services.accounts, services.categories, services.tags) },
                         services.runner,
                         TransactionUndo(services.transactions),

@@ -12,14 +12,12 @@ import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.app.ui.theme.ThemePrefs
 import dev.imagh.pft.money.Paise
 
-private val SampleCard =
+internal val SampleCard =
     BalanceCardModel(
         title = "Household · November",
         expense = Paise(4_825_040),
         income = Paise(12_000_000),
     )
-
-private val SampleBudget = BudgetMeter(fraction = 0.64f, label = "64% of ₹75,000.00 budget · 5 days left")
 
 private val SampleActions =
     listOf(
@@ -29,16 +27,12 @@ private val SampleActions =
     )
 
 /**
- * `BalanceCard` with fake data, twice: as Home shows it in M1a (no budget, so no meter) and as it
- * will with a budget (slice D). The single source for the preview, the debug catalogue and the
+ * `BalanceCard` ("This month") with fake data. The single source for the preview, the debug catalogue and the
  * goldens. Release builds drop it (R8; see `verifyReleaseShrink`).
  */
 @Composable
 internal fun BalanceCardSamples() {
-    Column(verticalArrangement = Arrangement.spacedBy(PftTheme.spacing.xl)) {
-        BalanceCard(SampleCard)
-        BalanceCard(SampleCard.copy(budget = SampleBudget))
-    }
+    BalanceCard(SampleCard)
 }
 
 /**

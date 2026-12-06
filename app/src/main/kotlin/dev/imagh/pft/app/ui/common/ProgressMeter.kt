@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.imagh.pft.app.ui.theme.BrandColors
 import dev.imagh.pft.app.ui.theme.MoneyColors
 import dev.imagh.pft.app.ui.theme.PftTheme
 
@@ -97,6 +98,27 @@ internal fun meterColors(
 }
 
 /**
+ * The share of `onCard` the empty track is drawn with on the brand card: over the gradient it keeps the solid `onCard`
+ * fill at 3:1 or more against it, on every palette and mode (`ColorContrastTest`).
+ */
+internal const val CARD_TRACK_ALPHA = 0.22f
+
+/**
+ * The meter colours on the brand card (Home's budget pages, plan D4f): the money tokens cannot be drawn on the
+ * card (red, amber and green fail against the blue), so every part is `onCard`, the colour all the card's text uses,
+ * on a translucent `onCard` track. The status is the page's words ("left", "over by"), never the bar's colour. A pure
+ * function so `ColorContrastTest` pins fill, tick and hatch stripe against the track on every gradient stop, every
+ * palette and mode.
+ */
+internal fun cardMeterColors(brand: BrandColors): MeterColors =
+    MeterColors(
+        track = brand.onCard.copy(alpha = CARD_TRACK_ALPHA),
+        fill = brand.onCard,
+        tick = brand.onCard,
+        hatchStripe = brand.onCard,
+    )
+
+/**
  * A thin bar for "how much of a limit is used" (plan D4a, BD10): a track, a solid **verified** fill in the status tone,
  * a **hatched** segment after it for the unverified part (B-3: never told apart by colour alone) and a threshold tick
  * that overhangs the bar. Named consumers: budget rows and detail (D), the Home budget pages, loan rows (F3) and
@@ -109,13 +131,21 @@ internal fun meterColors(
  * [TRACK_HEIGHT] thick and as tall as the tick, whatever the font scale.
  *
  * @param model what to draw and say.
+ * @param onCard draw it on the brand card (Home's budget pages) in the card's own colours ([cardMeterColors]) instead
+ *   of the status tone: the tone is ignored there.
  */
 @Composable
 fun ProgressMeter(
     model: ProgressMeterModel,
     modifier: Modifier = Modifier,
+    onCard: Boolean = false,
 ) {
-    val colors = meterColors(model.tone, PftTheme.money, MaterialTheme.colorScheme)
+    val colors =
+        if (onCard) {
+            cardMeterColors(PftTheme.brand)
+        } else {
+            meterColors(model.tone, PftTheme.money, MaterialTheme.colorScheme)
+        }
     BoxWithConstraints(
         modifier
             .fillMaxWidth()

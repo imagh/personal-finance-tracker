@@ -675,8 +675,8 @@ slice C (C4d) wires the month's totals.
   fadeDecimals = true)` on the `cardStart`, `cardMid`, `cardEnd` gradient, `PftShapes.card`, with two decorative slabs
   (`cardGhost2`, `cardGhost`) peeking above it. Over the hero: the caller's title and the caption "Spent this month".
   Under it: "In" and "Out" (unsigned `PaiseFormat` figures in `amountRow`: `MoneyText` cannot draw income on the blue),
-  side by side when both fit and stacked otherwise. The budget meter and its label are drawn only when
-  `BalanceCardModel.budget` is given (hidden until slice D, Cobalt plan D6).
+  side by side when both fit and stacked otherwise. The card has no budget meter: budgets are pages of their own after
+  it (see "Home card pager" below), drawn on the same surface (`CardSurface`: gutter, ghosts, gradient, ring, padding).
 - **Gradient and ring.** The gradient is the mockup's CSS `linear-gradient(135deg, start 0%, mid 55%, end 100%)`:
   stops at 0, 0.55 and 1 on a true 45 degree line through the card centre, `(w + h) / sqrt 2` long (`cardGradientLine`),
   not Compose's corner-to-corner default. Over it, behind the text and clipped by the card, a decorative ring: the
@@ -686,12 +686,27 @@ slice C (C4d) wires the month's totals.
   text, so `ColorContrastTest` pins `onCard` over the ringed mid and end stops, over the ringed gradient at the ring's
   furthest reach toward the start (`RING_MIN_LINE_FRACTION`, 0.28) and the faded decimals over the ringed mid and
   end stops at 3:1, in every palette and mode. The ring never reaches the start corner: ringed, Cobalt light's start
-  would be 4.2:1. The meter's fill is `onCard` over a track of `onCard` at `METER_TRACK_ALPHA` (0.22), held to 3:1.
+  would be 4.2:1. The budget page's meter (`cardMeterColors`) is `onCard` for fill, tick and hatch over a track of
+  `onCard` at `CARD_TRACK_ALPHA` (0.22), each held to 3:1 against the track on every gradient stop and under the ring.
 - **Spoken.** The hero says "Expense, ₹48,250.40"; "In" and "Out" are one merged node each (word, then figure); the
-  arrows, ghosts and meter bar have no semantics, so the meter's label is said once.
+  arrows and ghosts have no semantics.
 - **Large text.** The hero shrinks as `MoneyText` does. The card is inset by the gutter and has 18dp padding, so on a
   320dp window it holds 244dp: a figure of 100 crore fits one line at 200%, and `Paise.MAX_AMOUNT` wraps whole at the
   smallest step (never cut).
+- **Home card pager (D4f, `HomeCardPager`, `BudgetHomeCard`).** With one or more pinned budgets the month card
+  becomes a `HorizontalPager`: page 0 is always the `BalanceCard`, then one `BudgetHomeCard` per pin in pin order, with
+  dots under it. With none there is no pager, no dots and no swipe (the month card alone, as before). A budget page is
+  the month card's surface with the name and period, the spent hero (`MoneyText`, neutral, `onColor = onCard`), "of
+  the limit", a `ProgressMeter(onCard = true)` and "left or over by, days left". **No status colour on the blue:** the
+  money tokens (red, amber, green) cannot clear 3:1 against the gradient in both modes, so the meter is `onCard`
+  whatever the tone and the status is words ("left", "over by"); `ColorContrastTest` pins `cardMeterColors` on every
+  stop. **Equal height:** each page is composed once more as an unplaced probe with its semantics cleared; the pager is
+  measured at the tallest probe, so swiping never changes the layout below. **Accessibility:** a budget page is one
+  `Role.Button` node whose only description is the page's spoken line, with `stateDescription` "Card 2 of 3" and the
+  custom actions "Next card" and "Previous card" (only where they lead somewhere; they scroll the pager state); the
+  month page carries the position and actions on a wrapper; the dots have no semantics. Goldens `budget-home-card-under-*`
+  and `budget-home-card-over-*` (two cards each, so every file stays under the 500 KB large-file limit) and
+  `home-card-pager-*`.
 - **`QuickActionRow(actions: List<QuickAction>)`.** Renders exactly the actions given: `QuickAction(label, icon,
   onClick, primary)`. Each is one `Role.Button` named by its label; a 52dp `PftShapes.quickAction` tile (`brand` with
   `onBrand` for the primary one, `brandSoft` with `onBrandSoft` for the rest) over a `bodySmall` medium label in

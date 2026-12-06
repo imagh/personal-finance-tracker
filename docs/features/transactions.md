@@ -321,8 +321,10 @@ been read, so you never see a greeting with no card, or "No transactions yet" fo
 - **The greeting.** "Good morning", "Good afternoon" or "Good evening" by the time on your phone, over your name.
 - **The balance card.** Titled "Household · November" (the month you are in). The big figure is **this month's
   spend**, with "Spent this month" above it, and underneath it **In** (income) and **Out** (spend) as words with
-  their amounts, so nothing depends on colour. A transfer between your own accounts is in neither figure, and
-  there is no budget bar until budgets arrive. Spend is not red: only a negative account balance or a budget you
+  their amounts, so nothing depends on colour. A transfer between your own accounts is in neither figure. The card
+  has no budget bar of its own: once you pin budgets (a budget's **Show on Home**), the card becomes a row you swipe,
+  **"This month"** first and then one card per pinned budget, and with none pinned there is just this card (see
+  [Budgets](budgets.md#home-the-budget-cards)). Spend is not red: only a negative account balance or a budget you
   have gone over is.
 - **Three shortcuts.** **Expense**, **Income** and **Transfer**. Each opens the add form already set to that
   type; saving returns to Home with the card and the list updated, and Back returns without saving. There is no

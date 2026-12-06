@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.imagh.pft.R
 import dev.imagh.pft.app.di.AppServices
+import dev.imagh.pft.app.ui.budgets.budgetTexts
 import dev.imagh.pft.app.ui.common.DayGroup
 import dev.imagh.pft.app.ui.common.EmptyState
 import dev.imagh.pft.app.ui.common.LocalTabBarClearance
@@ -56,7 +57,8 @@ import java.util.Locale
 
 /**
  * Home (plan C4d, CR D9): a plain list that starts with the [GreetingHeader], then the [BalanceCard] with this
- * month's spend, the [QuickActionRow] (exactly Expense, Income and Transfer: Budgets arrives with slice D) and
+ * month's spend (a pager of "This month" and the pinned budgets once there are any, plan D4f), the [QuickActionRow]
+ * (exactly Expense, Income and Transfer: Budgets arrives with D4h) and
  * "Recent transactions": the newest five entries in [DayGroup]s whose day headers carry **no** totals (CR D6),
  * with "See all" opening the Transactions tab. With no entries at all the list says so and offers Add (an
  * expense). Home has no title bar and no More button (More is a tab), and the attribution line
@@ -89,7 +91,7 @@ internal fun HomeScreen(
     LazyColumn(modifier, contentPadding = WindowInsets.safeDrawing.asPaddingValues()) {
         if (state.loaded) {
             item(key = GREETING_KEY) { GreetingHeader(state.greeting, state.userName, actions = actions) }
-            item(key = CARD_KEY) { BalanceCard(cardOf(state, locale)) }
+            item(key = CARD_KEY) { HomeCard(state, locale, navigation) }
             item(key = ACTIONS_KEY) { QuickActionRow(quickActions, Modifier.padding(top = PftTheme.spacing.xl)) }
             item(key = RECENT_KEY) { RecentHeader(showSeeAll = state.recent.isNotEmpty(), navigation.onSeeAll) }
             recentItems(state, texts, navigation)
@@ -105,6 +107,31 @@ private const val ACTIONS_KEY = "home-actions"
 private const val RECENT_KEY = "home-recent"
 private const val EMPTY_KEY = "home-recent-empty"
 private const val CLEARANCE_KEY = "home-clearance"
+
+/**
+ * Home's top card: "This month" alone, or, once the owner has pinned budgets, the [HomeCardPager] with "This month"
+ * first and the pinned budgets after it (plan D4f). The budget pages' words are core's figures through
+ * [BudgetCardMapper]; nothing is added up here.
+ */
+@Composable
+private fun HomeCard(
+    state: HomeUiState,
+    locale: Locale,
+    navigation: HomeNavigation,
+) {
+    val month = cardOf(state, locale)
+    if (state.budgetCards.isEmpty()) {
+        BalanceCard(month)
+        return
+    }
+    val texts = budgetTexts()
+    val words = budgetCardWords()
+    val pages =
+        remember(state.budgetCards, state.today, texts, words) {
+            state.budgetCards.map { BudgetCardMapper.toModel(it, state.today, texts, words) }
+        }
+    HomeCardPager(month, pages, navigation.onOpenBudget)
+}
 
 /** The card's model: this month's totals as they are (a magnitude each), titled "Household · <month>". */
 @Composable
@@ -224,7 +251,15 @@ internal fun HomeRoute(
         onPauseOrDispose {}
     }
     val latest by rememberUpdatedState(navigation)
-    val stable = remember { HomeNavigation({ latest.onAdd(it) }, { latest.onOpen(it) }, { latest.onSeeAll() }) }
+    val stable =
+        remember {
+            HomeNavigation(
+                { latest.onAdd(it) },
+                { latest.onOpen(it) },
+                { latest.onSeeAll() },
+                { latest.onOpenBudget(it) },
+            )
+        }
     val snackbars = remember { SnackbarHostState() }
     val notFoundText = stringResource(R.string.transactions_not_found)
     LaunchedEffect(returned.notFound) {
