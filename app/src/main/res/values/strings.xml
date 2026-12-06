@@ -186,6 +186,41 @@
     <string name="budgets_pill_over">Over</string>
     <!-- What a screen reader says of a budget's meter: the percent used, then the alert percent. -->
     <string name="budgets_meter_label">%1$d%% used · alert at %2$d%%</string>
+    <!-- Budget form (BudgetEditScreen): the labels, the five period choices, the counting choice and its hints. -->
+    <string name="budget_new_title">New budget</string>
+    <string name="budget_edit_title">Edit budget</string>
+    <string name="budget_name_label">Name</string>
+    <string name="budget_limit_label">Limit</string>
+    <string name="budget_period_label">Period</string>
+    <string name="budget_period_sheet_title">Choose period</string>
+    <string name="budget_period_weekly">Every week</string>
+    <string name="budget_period_monthly">Every month</string>
+    <string name="budget_period_yearly">Every year</string>
+    <string name="budget_period_custom">Fixed dates</string>
+    <string name="budget_period_none">No end</string>
+    <string name="budget_starts_on_label">Starts on</string>
+    <string name="budget_ends_on_label">Ends on</string>
+    <string name="budget_counting_label">Counts</string>
+    <string name="budget_counting_auto">By category</string>
+    <string name="budget_counting_manual">I\'ll add them</string>
+    <string name="budget_counting_auto_hint">Adds up spending in the categories and tags you choose.</string>
+    <string name="budget_counting_manual_hint">Counts only the transactions you add to it when you record them.</string>
+    <string name="budget_scope_label">What it counts</string>
+    <string name="budget_scope_all">All spending</string>
+    <string name="budget_scope_choose">Choose</string>
+    <string name="budget_scope_categories_label">Categories</string>
+    <string name="budget_scope_tags_label">Tags</string>
+    <plurals name="budget_scope_n_categories">
+        <item quantity="one">%d category</item>
+        <item quantity="other">%d categories</item>
+    </plurals>
+    <plurals name="budget_scope_n_tags">
+        <item quantity="one">%d tag</item>
+        <item quantity="other">%d tags</item>
+    </plurals>
+    <string name="budget_alert_label">Alert at</string>
+    <string name="budget_alert_suffix" formatted="false">%</string>
+    <string name="budget_alert_hint">Warns when spending reaches this share of the limit</string>
     <!-- Accounts list (AccountsScreen): row actions, the fixed messages and the type names. -->
     <string name="accounts_title">Accounts</string>
     <string name="accounts_empty">No accounts yet</string>
