@@ -1,9 +1,9 @@
 # Budgets
 
-Status: **The Budgets tab, its list, the create/edit form and the budget detail are built** (plan slice D, steps D4b,
-D4c and D4d), with every budget read from the stored transactions. A budget's history (D4e), Home's budget cards
-(D4f), assigning transactions to a budget from the transaction form (D4g) and Home's Budgets quick action (D4h) arrive
-in the later steps of the slice; this page grows with each. PRD: M1a §4 (budgets), B-3 (unverified spending), B-4
+Status: **The Budgets tab, its list, the create/edit form, the budget detail and Home's budget cards are built** (plan
+slice D, steps D4b to D4f), with every budget read from the stored transactions. Assigning transactions to a budget
+from the transaction form (D4g) and Home's Budgets quick action (D4h) arrive in the later steps of the slice; this
+page grows with each. PRD: M1a §4 (budgets), B-3 (unverified spending), B-4
 (limit history). Plan: [2026-11-30-m1a-slice-d-budgets.md](../plans/2026-11-30-m1a-slice-d-budgets.md); the
 owner-approved look is [2026-12-02-budgets-cobalt-mockup.html](../plans/2026-12-02-budgets-cobalt-mockup.html).
 
@@ -158,8 +158,8 @@ budget, a three-dots **More options** button at the top.
 list's Archived section and returns you there. An **archived** budget's detail (open it from the Archived section)
 offers **Unarchive** only, and no Edit, no Archive and no menu: it is history, kept as it was.
 
-**Show on Home (More options).** Pins the budget to **Home**'s budget cards (those cards arrive in a later step; the
-pin is stored now). **"Show on Home"** adds it at the end of your pins; on a pinned budget the item reads **"Remove
+**Show on Home (More options).** Pins the budget to **Home**'s budget cards (see [Home](#home-the-budget-cards)).
+**"Show on Home"** adds it at the end of your pins; on a pinned budget the item reads **"Remove
 from Home"** and removes only that budget, leaving the others in order. You can pin **up to six**; with six pinned,
 "Show on Home" is dimmed and says **"Up to 6 budgets on Home"**. Archiving or deleting a budget takes it off Home at
 the same moment; restoring or unarchiving it does **not** put it back (you pin on purpose). Each change is recorded in
@@ -182,6 +182,32 @@ Each row has a three-dots button ("Actions for Groceries" for TalkBack) that ope
   is recorded in the audit trail and can be restored later.
 - If an action fails unexpectedly, a fixed "Couldn't ... Try again." message appears and nothing changes; the failure
   is logged as a kind and an action only, never a name or an amount.
+
+## Home: the budget cards
+
+With nothing pinned, Home looks as it always did: one card, **"This month"** (Household · November, the month's
+spend, In and Out), with no dots and nothing to swipe. Once you pin budgets from their details (**Show on Home**),
+the card becomes a **row of cards you swipe**: **"This month"** stays first, then one card per pinned budget in the
+order you pinned them, with a row of dots under it showing where you are. Home never adds a budget you did not pin,
+and a pinned budget that is archived, deleted or otherwise gone just stops showing.
+
+A budget card is the same blue card as "This month", the same height, with:
+
+- the budget's **name and its period** ("Groceries · November"; for a budget with no end, "Goa trip · no end, since
+  3 Nov"; for a weekly or custom period, its dates);
+- what has been **spent** as the big figure, and under it **"of ₹8,000.00"**;
+- the **meter** (a thin bar, with a tick at the alert level and a hatched stretch for spending not yet verified);
+- **"₹2,900.00 left · 5 days left"**, or **"over by ₹1,200.00 · 5 days left"** when you are over. A budget with no end
+  shows no days. A budget that has not started yet says **"starts on 1 Dec"**.
+
+On the blue card the bar and every word are white, the same as the rest of the card: red and amber cannot be read on
+the blue, so **the words say where you stand**, never a colour. **Tap a card** to open that budget's detail; going back
+returns to Home.
+
+**TalkBack** reads each budget card as one thing ("Groceries, November: ₹5,100.00 of ₹8,000.00, 63%, ₹2,900.00 left,
+5 days left"), says **"Card 2 of 3"** with it, and offers **"Next card"** and **"Previous card"** as actions (only the
+ones that lead somewhere), so you can move between the cards without a swipe. The dots are decoration and are not read.
+At a large font the cards grow together, so they stay the same height whichever one is tallest.
 
 ## Behaviours worth knowing
 
