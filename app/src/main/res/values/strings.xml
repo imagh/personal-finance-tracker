@@ -189,6 +189,42 @@
     <string name="budgets_meter_label">%1$d%% used · alert at %2$d%%</string>
     <string name="budgets_add">Add budget</string>
     <string name="budgets_not_found">That budget no longer exists</string>
+    <string name="budget_detail_period">Period</string>
+    <string name="budget_detail_covers">Covers</string>
+    <string name="budget_detail_alert_at">Alert at</string>
+    <string name="budget_detail_daily_pace">Daily pace</string>
+    <string name="budget_detail_weekly">Weekly, from %1$s</string>
+    <string name="budget_detail_monthly">Monthly, from the %1$s</string>
+    <string name="budget_detail_yearly">Yearly, from %1$s</string>
+    <string name="budget_detail_no_end_since">No end, since %1$s</string>
+    <string name="budget_detail_since">Since %1$s</string>
+    <string name="budget_ordinal_st">%1$dst</string>
+    <string name="budget_ordinal_nd">%1$dnd</string>
+    <string name="budget_ordinal_rd">%1$drd</string>
+    <string name="budget_ordinal_th">%1$dth</string>
+    <string name="budget_detail_all_spending">All spending</string>
+    <string name="budget_detail_manual_covers">Transactions you add to it</string>
+    <string name="budget_detail_deleted_name">%1$s (deleted)</string>
+    <string name="budget_detail_unknown_name">Unknown</string>
+    <string name="budget_detail_alert_value">%1$s%%</string>
+    <string name="budget_detail_pace_value">%1$s a day</string>
+    <string name="budget_detail_title">Budget</string>
+    <string name="budget_detail_details">Details</string>
+    <string name="budget_detail_more_options">More options</string>
+    <string name="budget_detail_show_on_home">Show on Home</string>
+    <string name="budget_detail_remove_from_home">Remove from Home</string>
+    <string name="budget_detail_home_full">Up to %1$d budgets on Home</string>
+    <string name="budget_detail_past_periods">Past periods</string>
+    <plurals name="budget_detail_transactions_now">
+        <item quantity="one">This period · %d transaction</item>
+        <item quantity="other">This period · %d transactions</item>
+    </plurals>
+    <plurals name="budget_detail_transactions_past">
+        <item quantity="one">That period · %d transaction</item>
+        <item quantity="other">That period · %d transactions</item>
+    </plurals>
+    <string name="budget_detail_empty_auto">No transactions in this period</string>
+    <string name="budget_detail_empty_manual">Add transactions to this budget from the transaction form</string>
     <!-- Budget form (BudgetEditScreen): the labels, the five period choices, the counting choice and its hints. -->
     <string name="budget_new_title">New budget</string>
     <string name="budget_edit_title">Edit budget</string>
@@ -239,6 +275,7 @@
     <string name="entity_failed_restore">Couldn\'t undo. Try again.</string>
     <string name="entity_failed_reorder">Couldn\'t move. Try again.</string>
     <string name="entity_failed_verify">Couldn\'t mark it verified. Try again.</string>
+    <string name="entity_failed_pin_home">Couldn\'t change what Home shows. Try again.</string>
     <string name="entity_delete_in_use">In use by transactions. Archive it instead.</string>
     <string name="accounts_add">Add account</string>
     <string name="accounts_not_found">That account no longer exists</string>

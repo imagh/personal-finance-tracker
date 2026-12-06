@@ -18,6 +18,9 @@ object BudgetLimits {
     /** Largest alert threshold: 100%. */
     const val MAX_ALERT_THRESHOLD_BPS = 10_000
 
+    /** How many past periods a budget's detail lists under "Past periods" (plan BD11). */
+    const val HISTORY_PERIODS = 6
+
     /** The most a "used" percentage ever reads: 1,000%, in basis points. A display cap (plan BD7). */
     const val MAX_USED_BPS = 100_000
 }

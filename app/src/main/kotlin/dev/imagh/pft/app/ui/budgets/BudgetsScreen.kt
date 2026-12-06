@@ -29,8 +29,9 @@ import java.time.Clock
  * attention), what was spent in the status tone, one supporting line, the meter and, when some spending is not yet
  * verified, its amount under the meter. Every row offers Edit (when [BudgetsActions.edit] is set); active budgets also
  * offer Archive; archived ones offer Unarchive and Delete (a budget is archived before it can be deleted). The add
- * button (and the empty state's "Add budget") opens the create form when [BudgetsActions.add] is set. A row is not
- * tappable yet: the detail arrives with its own screen, and a control that does nothing is never drawn.
+ * button (and the empty state's "Add budget") opens the create form when [BudgetsActions.add] is set. A row opens the
+ * budget's detail when [BudgetsActions.open] is set; without it the row is not tappable (a control that does nothing
+ * is never drawn).
  *
  * @param state what to show; nothing is listed, and "No budgets yet" is not said, until [BudgetsUiState.loaded].
  * @param actions what each row action does.
@@ -62,7 +63,7 @@ fun BudgetsScreen(
                 today = it,
                 texts = texts,
                 category = category,
-                onClick = null,
+                onClick = actions.open?.let { open -> { open(budget.meta.id) } },
                 actions = menu.map { (label, run) -> RowAction(label) { run(budget.meta.id) } },
             )
         }
@@ -98,7 +99,7 @@ fun BudgetsScreen(
  *
  * @param services the open object graph the budget services are taken from.
  * @param clock gives the clock for each read: its instant is "now" and its zone is the user's.
- * @param navigation where the add button and a row's Edit go.
+ * @param navigation where the add button, a row's Edit and a row's tap go.
  * @param notFound true while a "no longer exists" message is waiting to be shown.
  * @param onNotFoundShown the message was shown; the caller clears [notFound].
  */
@@ -153,6 +154,7 @@ fun BudgetsRoute(
                 delete = viewModel::delete,
                 add = { latestNavigation.add() },
                 edit = { latestNavigation.edit(it) },
+                open = { latestNavigation.open(it) },
             )
         }
     BudgetsScreen(state, actions, snackbars, modifier)

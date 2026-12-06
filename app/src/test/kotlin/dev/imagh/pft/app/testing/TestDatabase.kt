@@ -44,6 +44,19 @@ object TestDatabase {
  * @throws AssertionError if the work does not settle within [timeoutMillis].
  */
 fun PftDatabase.closeWhenIdle(timeoutMillis: Long = SETTLE_TIMEOUT_MILLIS) {
+    awaitSettled(timeoutMillis)
+    close()
+}
+
+/**
+ * Waits until the work already started on this database has finished, exactly as [closeWhenIdle] does before it
+ * closes, but leaves the database open. It is how a test proves that something did **not** happen (a read that must
+ * not have been made) without a sleep: once everything in flight has settled, a count that is still unchanged is
+ * final.
+ *
+ * @throws AssertionError if the work does not settle within [timeoutMillis].
+ */
+fun PftDatabase.awaitSettled(timeoutMillis: Long = SETTLE_TIMEOUT_MILLIS) {
     val main = shadowOf(Looper.getMainLooper())
     val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis)
     var quiet = 0
@@ -53,7 +66,6 @@ fun PftDatabase.closeWhenIdle(timeoutMillis: Long = SETTLE_TIMEOUT_MILLIS) {
         awaitSerialQueue(transactionExecutor, deadline)
         quiet = if (main.isIdle) quiet + 1 else 0
     }
-    close()
 }
 
 /**
