@@ -170,7 +170,9 @@ private fun LazyListScope.entryRows(
     onOpen: ((LedgerEntry) -> Unit)?,
 ) {
     fun rowsOf(entries: List<LedgerEntry>) =
-        entries.map { entry -> TransactionRowMapper.toModel(entry, state.names, texts, onOpen?.let { { it(entry) } }) }
+        entries.map { entry ->
+            TransactionRowMapper.toModel(entry, state.names, texts, onClick = onOpen?.let { { it(entry) } })
+        }
     items(state.days, key = { it.day.toString() }) { day ->
         val rows = remember(day, state.names, texts, onOpen) { rowsOf(day.entries) }
         DayGroup(day.day, state.today, rows, animatedItem(), total = day.net)

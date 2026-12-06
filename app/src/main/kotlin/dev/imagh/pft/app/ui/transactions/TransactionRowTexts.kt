@@ -28,6 +28,7 @@ internal fun rowTexts(): RowTexts {
             typeLabel = { labels.getValue(it) },
             uncategorised = uncategorised,
             unknown = unknown,
+            partOf = { resources.getString(R.string.transaction_part_of, it) },
         )
     }
 }

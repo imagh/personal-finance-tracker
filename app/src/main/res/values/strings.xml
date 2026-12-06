@@ -31,6 +31,7 @@
     <!-- Transaction row words that are not data (TransactionRowMapper): the item count, a line with no category, a name that is missing. -->
     <string name="transaction_items">%1$d items</string>
     <string name="transaction_uncategorised">Uncategorised</string>
+    <string name="transaction_part_of">of %1$s</string>
     <string name="transaction_unknown_account">Unknown</string>
     <!-- Transactions tab (TransactionsScreen). -->
     <string name="transactions_title">Transactions</string>
