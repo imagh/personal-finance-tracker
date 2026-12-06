@@ -62,38 +62,49 @@ internal object BudgetRowMapper {
         }
 
     /**
-     * The second line: "of ₹8,000.00 · ₹1,500.00 left · 9 days left". An over budget says "over by ₹1,200.00"
-     * where it said what is left. The last part is where the period stands: days left (counting [today]), "no end"
-     * for an open period, "ended 31 Oct" once a fixed range is over; a period that has not started says
-     * "starts on 1 Jan" in place of both. Amounts are magnitudes: [PaiseFormat.format] never prints a sign.
+     * The second line: "of ₹8,000.00 · ₹1,500.00 left · 9 days left". An over budget says "over by ₹1,200.00" where
+     * it said what is left. The last part is where the period stands: days left (counting [today]), "no end" for an
+     * open period, "ended 31 Oct" once a fixed range is over; a period that has not started says "starts on 1 Jan" in
+     * place of both. Amounts are magnitudes: [PaiseFormat.format] never prints a sign.
      */
     fun supporting(
         progress: BudgetProgress,
         today: LocalDate,
         texts: BudgetTexts,
     ): String {
+        val standing = standing(progress, today, texts)
         val limit = texts.amounts.of(PaiseFormat.format(progress.limit))
+        return listOfNotNull(limit, standing.remaining, standing.period).joinToString(SEPARATOR)
+    }
+
+    /**
+     * Where [progress] stands on [today], in words: what is left (or "over by") and where the period stands
+     * ([Standing]). The one place these two phrases are worded, shared by the list row and Home's budget page, so
+     * they cannot drift apart. Amounts are magnitudes: [PaiseFormat.format] never prints a sign.
+     */
+    fun standing(
+        progress: BudgetProgress,
+        today: LocalDate,
+        texts: BudgetTexts,
+    ): Standing {
         val period = progress.period
-        val started = today >= period.start
-        if (!started) {
-            val startsOn = texts.period.startsOn(texts.period.date(period.start, today))
-            return listOf(limit, startsOn).joinToString(SEPARATOR)
+        if (today < period.start) {
+            return Standing(remaining = null, period = texts.period.startsOn(texts.period.date(period.start, today)))
         }
-        val spentOver = PaiseFormat.format(progress.spent - progress.limit)
-        val remaining = PaiseFormat.format(progress.remaining)
-        val middle =
+        val remaining =
             when (progress.status) {
-                BudgetStatus.OVER -> texts.amounts.overBy(spentOver)
-                BudgetStatus.UNDER, BudgetStatus.AT_THRESHOLD -> texts.amounts.left(remaining)
+                BudgetStatus.OVER -> texts.amounts.overBy(PaiseFormat.format(progress.spent - progress.limit))
+                BudgetStatus.UNDER, BudgetStatus.AT_THRESHOLD ->
+                    texts.amounts.left(PaiseFormat.format(progress.remaining))
             }
         val end = period.endInclusive
-        val tail =
+        val where =
             when {
                 end == null -> texts.period.noEnd
                 today > end -> texts.period.ended(texts.period.date(end, today))
                 else -> texts.period.daysLeft((ChronoUnit.DAYS.between(today, end) + 1).toInt())
             }
-        return listOf(limit, middle, tail).joinToString(SEPARATOR)
+        return Standing(remaining, where)
     }
 
     /**
@@ -136,6 +147,17 @@ internal object BudgetRowMapper {
     fun singleCategoryId(budget: Budget): CategoryId? =
         budget.categoryIds.singleOrNull()?.takeIf { budget.tagIds.isEmpty() }
 }
+
+/**
+ * Where a budget stands in its shown period, as two phrases.
+ *
+ * @property remaining "₹1,500.00 left" or "over by ₹1,200.00"; null for a period that has not started.
+ * @property period "9 days left", "no end", "ended 31 Oct", or "starts on 1 Jan" for a period that has not started.
+ */
+internal data class Standing(
+    val remaining: String?,
+    val period: String,
+)
 
 /**
  * This budget and its figures as a list row: its name, the badge ([BudgetRowMapper.glyph]), the second line, the
