@@ -86,7 +86,7 @@ class TransactionItemsScreenTest {
                 {},
                 { _, _ -> },
                 {},
-                TransactionPickActions({}, {}, {}, {}),
+                TransactionPickActions({}, {}, {}, {}, {}),
                 {},
                 onItems = if (wired) { change -> changes += change } else null,
             )

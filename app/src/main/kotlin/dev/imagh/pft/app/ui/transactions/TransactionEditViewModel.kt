@@ -10,9 +10,11 @@ import dev.imagh.pft.app.log.EntityKind
 import dev.imagh.pft.app.ui.common.launchSave
 import dev.imagh.pft.ledger.category.CategoryKind
 import dev.imagh.pft.ledger.ids.AccountId
+import dev.imagh.pft.ledger.ids.BudgetId
 import dev.imagh.pft.ledger.ids.CategoryId
 import dev.imagh.pft.ledger.ids.TagId
 import dev.imagh.pft.ledger.transaction.TransactionType
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -52,6 +54,15 @@ import java.time.temporal.ChronoUnit
  *   deleted or malformed one ends in [TransactionEditUiState.notFound]. Each item keeps its id and note, so an
  *   edit audits only what changed. An archived category, tag or account already on the transaction (or an item)
  *   stays as stored unless changed.
+ * - **Budgets (slice D D4g, plan BD16).** An expense can be assigned to MANUAL budgets. The field offers the active
+ *   MANUAL budgets whose period contains the date ([TransactionEditUiState.offeredBudgets], read again when
+ *   [onDateChange] moves the day) and is absent ([budgetsShown]) when there is nothing to offer and nothing
+ *   chosen. [onBudgetsDone] sets the whole selection; a chosen budget stays chosen when the day moves outside its
+ *   period or it is archived (the picker marks it), so an edit never drops it silently. Switching to income or
+ *   transfer clears the selection, and a save always carries the whole set (an edit prefills the stored one), so
+ *   changing another field never loses an assignment. Core validates the selection again; a budget that vanished
+ *   meanwhile (missing, deleted, archived, not assignable) is refused with a fixed [TransactionEditUiState.budgetRefused]
+ *   message, saves nothing and logs nothing.
  * - **One save.** [submit] sets `saving` before it launches the write and ignores calls while saving, once saved,
  *   before the form has loaded and after not-found. It must be called on the main thread (the UI does), which
  *   makes the check-then-set atomic.
@@ -86,8 +97,40 @@ internal class TransactionEditViewModel(
     /** The stored transaction being edited, once read; null when creating. Main thread only. */
     private var stored: StoredTransaction? = null
 
+    /** The read of the budgets on offer for the newest date, cancelled by the next date change. Main thread only. */
+    private var offerRead: Job? = null
+
+    // Reads the lists the pickers offer and, when editing, the transaction; ends in not found if it is unusable.
     init {
-        viewModelScope.launch { load() }
+        viewModelScope.launch {
+            val form =
+                TransactionEditUiState(
+                    editing = request.id != null,
+                    loaded = true,
+                    choices = lookups.choices(),
+                    names = lookups.names(),
+                    date = LocalDate.now(opened),
+                )
+            val raw = request.id
+            val found = raw?.let { store.read(it) }
+            stored = found
+            found?.let {
+                timeOfDay =
+                    it.transaction.occurredAt
+                        .atZone(zone)
+                        .toLocalTime()
+            }
+            val shown =
+                when {
+                    raw == null -> form.copy(type = presetType(request.type), typeOptions = NEW_TYPES)
+                    found == null -> form.copy(notFound = true)
+                    else -> form.filledFrom(found, zone)
+                }
+            // The budgets on offer for the day the form opens on (an edit's own day).
+            val ready = shown.copy(offeredBudgets = lookups.assignable(shown.date))
+            // Only exactly "true" asks for the items section; Split itself refuses a transfer and a form already split.
+            mutableState.value = if (request.split == "true") ready.afterItems(ItemsChange.Split) else ready
+        }
     }
 
     /** The type was chosen (see the class comment for what it clears); a type not on offer is ignored. */
@@ -103,6 +146,10 @@ internal class TransactionEditViewModel(
                 categoryId = form.categoryId.takeUnless { it.mismatched() },
                 items = form.items.map { if (it.categoryId.mismatched()) it.copy(categoryId = null) else it },
                 categoryCleared = mismatch,
+                // Only an expense can be assigned to budgets, so another type drops the selection (not restored by
+                // switching back).
+                budgetIds = form.budgetIds.takeIf { type == TransactionType.EXPENSE }.orEmpty(),
+                budgetRefused = false,
                 saveFailed = false,
             )
         }
@@ -128,8 +175,20 @@ internal class TransactionEditViewModel(
     fun onToAccountPick(id: AccountId) =
         mutableState.update { it.copy(toAccountId = id, toAccountError = null, saveFailed = false) }
 
-    /** The day was changed; the time of day stays. */
-    fun onDateChange(date: LocalDate) = mutableState.update { it.copy(date = date, saveFailed = false) }
+    /**
+     * The day was changed; the time of day stays. The budgets on offer are read again for the new day (a chosen
+     * budget stays chosen even if its period no longer contains it; the picker marks it). A newer change cancels
+     * the read of an older one, so a slow answer for an old day never replaces the offer for the new one.
+     */
+    fun onDateChange(date: LocalDate) {
+        mutableState.update { it.copy(date = date, saveFailed = false) }
+        offerRead?.cancel()
+        offerRead =
+            viewModelScope.launch {
+                val offer = lookups.assignable(date)
+                mutableState.update { it.copy(offeredBudgets = offer) }
+            }
+    }
 
     /** A category was picked; the cleared-category notice goes. */
     fun onCategoryPick(id: CategoryId) =
@@ -137,6 +196,10 @@ internal class TransactionEditViewModel(
 
     /** The tag picker's Done: [ids] is the whole new set (an archived tag the user did not drop is in it). */
     fun onTagsDone(ids: Set<TagId>) = mutableState.update { it.copy(tagIds = ids, saveFailed = false) }
+
+    /** The budget picker's Done: [ids] is the whole new set (a budget no longer offered that was kept is in it). */
+    fun onBudgetsDone(ids: Set<BudgetId>) =
+        mutableState.update { it.copy(budgetIds = ids, budgetRefused = false, saveFailed = false) }
 
     /** Something was done in the items editor (`ItemsEditorState.kt` says what each change does). */
     fun onItemsChange(change: ItemsChange) = mutableState.update { it.afterItems(change) }
@@ -155,42 +218,18 @@ internal class TransactionEditViewModel(
             mutableState.value = verdict.form.copy(saveFailed = false)
             return
         }
-        mutableState.value = verdict.form.copy(saving = true, saveFailed = false)
+        mutableState.value = verdict.form.copy(saving = true, saveFailed = false, budgetRefused = false)
         // Built now, so a later edit of the form cannot change what is saved.
         val draft = current.draftFor(values, occurredAt(current.date, stored, zone, timeOfDay))
         val target = stored
-        viewModelScope.launchSave(EntityKind.TRANSACTION, { outcome -> mutableState.update { it.after(outcome) } }) {
+        viewModelScope.launchSave(
+            EntityKind.TRANSACTION,
+            { outcome -> mutableState.update { it.after(outcome) } },
+            // A budget that vanished meanwhile is the user's to choose again: a fixed message, nothing logged.
+            { rule -> rule.refusesBudgets().also { if (it) mutableState.update { form -> form.budgetRefusal() } } },
+        ) {
             store.save(draft, target)
         }
-    }
-
-    /** Reads the lists the pickers offer and, when editing, the transaction; ends in not found if it is unusable. */
-    private suspend fun load() {
-        val form =
-            TransactionEditUiState(
-                editing = request.id != null,
-                loaded = true,
-                choices = lookups.choices(),
-                names = lookups.names(),
-                date = LocalDate.now(opened),
-            )
-        val raw = request.id
-        val found = raw?.let { store.read(it) }
-        stored = found
-        found?.let {
-            timeOfDay =
-                it.transaction.occurredAt
-                    .atZone(zone)
-                    .toLocalTime()
-        }
-        val opened =
-            when {
-                raw == null -> form.copy(type = presetType(request.type), typeOptions = NEW_TYPES)
-                found == null -> form.copy(notFound = true)
-                else -> form.filledFrom(found, zone)
-            }
-        // Only exactly "true" asks for the items section; Split itself refuses a transfer and a form already split.
-        mutableState.value = if (request.split == "true") opened.afterItems(ItemsChange.Split) else opened
     }
 
     companion object {
@@ -224,7 +263,7 @@ internal class TransactionEditViewModel(
                 initializer {
                     TransactionEditViewModel(
                         EditStore(services.transactions, services.transfers),
-                        EditLookups(services.accounts, services.categories, services.tags),
+                        EditLookups(services.accounts, services.categories, services.tags, services.budgets),
                         clock,
                         request,
                     )

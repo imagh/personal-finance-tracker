@@ -112,6 +112,7 @@ internal fun TransactionEditScreen(
             sheet = opened
             sheetItem = key
         }
+        if (state.budgetRefused) item { Notice(stringResource(R.string.transaction_budgets_refused), error = true) }
         if (state.saveFailed) item { Notice(stringResource(R.string.form_save_failed), error = true) }
     }
     Sheets(state, actions, sheet) { sheet = Sheet.NONE }
@@ -170,6 +171,14 @@ private fun LazyListScope.itemFields(
             val names = state.tagIds.mapNotNull(state.names.tags::get).sortedWith(TAG_ORDER)
             ValueField(stringResource(R.string.transaction_tags_label), names.joinToString(", ")) {
                 open(Sheet.TAGS, 0)
+            }
+        }
+    }
+    if (state.budgetsShown) {
+        item {
+            val names = state.budgetIds.mapNotNull(state.names.budgets::get).sortedWith(TAG_ORDER)
+            ValueField(stringResource(R.string.transaction_budgets_label), names.joinToString(", ")) {
+                open(Sheet.BUDGETS, 0)
             }
         }
     }
@@ -233,6 +242,7 @@ internal fun TransactionEditRoute(
                         viewModel::onToAccountPick,
                         viewModel::onCategoryPick,
                         viewModel::onTagsDone,
+                        viewModel::onBudgetsDone,
                     ),
                 save = viewModel::submit,
                 onItems = viewModel::onItemsChange,

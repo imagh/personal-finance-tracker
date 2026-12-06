@@ -78,7 +78,7 @@ internal class EditHarness {
         val vm =
             TransactionEditViewModel(
                 EditStore(kit.transactions, kit.transfers),
-                EditLookups(kit.accounts, kit.categories, kit.tags),
+                EditLookups(kit.accounts, kit.categories, kit.tags, kit.budgets),
                 { clock },
                 TransactionEditRequest(id, type, split),
             )

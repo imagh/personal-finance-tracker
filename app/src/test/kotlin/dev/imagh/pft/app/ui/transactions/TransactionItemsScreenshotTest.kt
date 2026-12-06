@@ -41,7 +41,7 @@ class TransactionItemsScreenshotTest {
     val compose = HostedComposeRule()
 
     private val none =
-        TransactionEditActions({}, { _, _ -> }, {}, TransactionPickActions({}, {}, {}, {}), {}, onItems = {})
+        TransactionEditActions({}, { _, _ -> }, {}, TransactionPickActions({}, {}, {}, {}, {}), {}, onItems = {})
 
     private val split =
         TransactionEditUiState(
