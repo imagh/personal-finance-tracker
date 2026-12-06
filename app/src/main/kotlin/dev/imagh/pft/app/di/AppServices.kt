@@ -15,6 +15,7 @@ import dev.imagh.pft.app.data.transaction.RoomTransactionLineRepository
 import dev.imagh.pft.app.data.transaction.RoomTransactionQueries
 import dev.imagh.pft.app.data.transaction.RoomTransactionRepository
 import dev.imagh.pft.budget.BudgetAssignmentCheck
+import dev.imagh.pft.budget.BudgetNames
 import dev.imagh.pft.budget.BudgetProgressService
 import dev.imagh.pft.budget.BudgetService
 import dev.imagh.pft.budget.BudgetStores
@@ -198,4 +199,7 @@ class AppServices(
 
     /** The name of an account, category or tag by id, deleted ones included: what the audit history names. */
     val recordNames = RecordNames(accountRepository, categoryRepository, tagRepository)
+
+    /** The name of a budget by id, deleted ones included: what a transaction's history and detail name (D4g). */
+    val budgetNames = BudgetNames(budgetRepository)
 }
