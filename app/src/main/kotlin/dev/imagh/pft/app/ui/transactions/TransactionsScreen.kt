@@ -207,7 +207,11 @@ private fun RowScope.HeaderActions(
     if (filters != null || canSort) {
         var menuOpen by rememberSaveable { mutableStateOf(false) }
         Box {
-            HeaderIconButton(PftSymbol.OVERFLOW, stringResource(R.string.transactions_more_options)) { menuOpen = true }
+            HeaderIconButton(
+                PftSymbol.OVERFLOW,
+                stringResource(R.string.transactions_more_options),
+                onClick = { menuOpen = true },
+            )
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 if (filters != null) {
                     DropdownMenuItem(
