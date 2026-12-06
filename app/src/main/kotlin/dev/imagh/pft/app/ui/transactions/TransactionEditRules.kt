@@ -5,6 +5,7 @@ import dev.imagh.pft.app.ui.common.FieldError
 import dev.imagh.pft.app.ui.common.FieldState
 import dev.imagh.pft.app.ui.common.SaveOutcome
 import dev.imagh.pft.app.ui.common.checkAmount
+import dev.imagh.pft.app.ui.common.positive
 import dev.imagh.pft.ledger.ids.AccountId
 import dev.imagh.pft.ledger.transaction.LineDraft
 import dev.imagh.pft.ledger.transaction.TransactionDraft
@@ -113,10 +114,6 @@ private fun TransactionEditUiState.toAccountError(): FieldError? =
         accountId -> FieldError.SameAccount
         else -> null
     }
-
-/** A positive amount: `checkAmount` allows zero, and a transaction of nothing is not one. */
-internal fun FieldCheck<Paise>.positive(): FieldCheck<Paise> =
-    if (value != null && value.value == 0L) FieldCheck(null, state.copy(error = FieldError.InvalidAmount)) else this
 
 /**
  * When the entry happened: [stored]'s instant if [date] is still its day in [zone] (kept to the millisecond, so a

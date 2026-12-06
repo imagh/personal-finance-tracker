@@ -123,6 +123,9 @@
     <string name="field_invalid_amount">Enter a valid amount</string>
     <string name="field_duplicate">Already in use</string>
     <string name="field_same_account">Choose a different account</string>
+    <string name="field_invalid_percent">Enter a whole number from 1 to 100</string>
+    <string name="field_ends_before_start">Must be on or after the start date</string>
+    <string name="field_too_many">Choose at most %1$d</string>
     <!-- Date field (DateField): the dialog's two buttons. -->
     <string name="date_picker_ok">OK</string>
     <string name="date_picker_cancel">Cancel</string>

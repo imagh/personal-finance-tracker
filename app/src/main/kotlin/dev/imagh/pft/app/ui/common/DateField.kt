@@ -64,6 +64,8 @@ internal fun rememberDateFormatter(): DateTimeFormatter {
  * @param label the field's name, for example "Date".
  * @param date the chosen day.
  * @param onDateChange called with the day the user picked and confirmed.
+ * @param error why the current date is refused (an end before its start), shown under the field and exposed to
+ *   TalkBack as the field's error; null for none.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,6 +74,7 @@ fun DateField(
     date: LocalDate,
     onDateChange: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
+    error: FieldError? = null,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     val shown = date.format(rememberDateFormatter())
@@ -82,6 +85,7 @@ fun DateField(
         trailing = PftSymbol.CALENDAR,
         onClick = { open = true },
         modifier = modifier,
+        error = error,
     )
     if (open) {
         val state = rememberDatePickerState(initialSelectedDateMillis = date.toPickerMillis())
