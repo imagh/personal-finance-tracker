@@ -9,6 +9,11 @@ import androidx.room.Query
 import dev.imagh.pft.app.data.PftDatabase
 import dev.imagh.pft.app.data.account.AccountEntity
 import dev.imagh.pft.app.data.audit.AuditEntryEntity
+import dev.imagh.pft.app.data.budget.BudgetCategoryEntity
+import dev.imagh.pft.app.data.budget.BudgetEntity
+import dev.imagh.pft.app.data.budget.BudgetRevisionEntity
+import dev.imagh.pft.app.data.budget.BudgetTagEntity
+import dev.imagh.pft.app.data.budget.BudgetTransactionEntity
 import dev.imagh.pft.app.data.category.CategoryEntity
 import dev.imagh.pft.app.data.common.BaseDao
 import dev.imagh.pft.app.data.common.EntityMapper
@@ -98,6 +103,11 @@ class SampleThingRepository(
         TransactionLineTagEntity::class,
         TransactionFtsEntity::class,
         TransactionLineFtsEntity::class,
+        BudgetEntity::class,
+        BudgetCategoryEntity::class,
+        BudgetTagEntity::class,
+        BudgetRevisionEntity::class,
+        BudgetTransactionEntity::class,
         SampleThingEntity::class,
     ],
     version = 1,

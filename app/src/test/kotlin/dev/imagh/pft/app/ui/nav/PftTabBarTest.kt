@@ -61,6 +61,7 @@ class PftTabBarTest {
         mapOf(
             Tab.HOME to "Home",
             Tab.TRANSACTIONS to "Transactions",
+            Tab.BUDGETS to "Budgets",
             Tab.ACCOUNTS to "Accounts",
             Tab.MORE to "More",
         )
@@ -103,6 +104,27 @@ class PftTabBarTest {
 
         val spoken = tabs().sortedBy { it.boundsInRoot.left }.map { it.spoken() }
         spoken shouldBe TAB_ORDER.map { listOf(labels.getValue(it)) }
+    }
+
+    @Test
+    fun `the bar's five tabs read Home, Transactions, Budgets, Accounts, More from left to right`() {
+        show()
+
+        // Written out, not derived from TAB_ORDER: the order is the product decision this test pins.
+        TAB_ORDER shouldBe listOf(Tab.HOME, Tab.TRANSACTIONS, Tab.BUDGETS, Tab.ACCOUNTS, Tab.MORE)
+        tabs().sortedBy { it.boundsInRoot.left }.map { it.spoken() } shouldBe
+            listOf(listOf("Home"), listOf("Transactions"), listOf("Budgets"), listOf("Accounts"), listOf("More"))
+    }
+
+    @Test
+    fun `on a 320dp screen at normal text every one of the five tabs is at least 48dp wide, whichever is active`() {
+        show(widthDp = 320)
+
+        for (tab in TAB_ORDER) {
+            select(tab)
+            tabs().size shouldBe 5
+            tabBounds().forEach { assertTrue("a tab is under 48dp wide at 320dp: ${tabBounds()}", it.width >= 48f) }
+        }
     }
 
     @Test
@@ -242,7 +264,7 @@ class PftTabBarTest {
     }
 
     @Test
-    fun `a label that cannot fit beside three 48dp targets is left out and the tab is named by its description`() {
+    fun `a label that cannot fit beside four 48dp targets is left out and the tab is named by its description`() {
         show(fontScale = 2f, widthDp = 320)
 
         select(Tab.TRANSACTIONS)
@@ -255,7 +277,8 @@ class PftTabBarTest {
 
     @Test
     fun `a label that fits is still shown at 200 percent, so the bar only gives way when it must`() {
-        show(fontScale = 2f, widthDp = 320)
+        // Five tabs: at 320dp and 200% not even "Home" fits beside four 48dp targets, so the width is a wider phone's.
+        show(fontScale = 2f, widthDp = 393)
 
         select(Tab.HOME)
 
@@ -264,14 +287,29 @@ class PftTabBarTest {
     }
 
     @Test
-    fun `every label is shown on a 360dp screen at normal text`() {
-        show(widthDp = 360)
+    fun `every label is shown on a 412dp screen at normal text`() {
+        show(widthDp = 412)
 
         for (tab in TAB_ORDER) {
             select(tab)
             compose.onAllNodesWithText(labels.getValue(tab)).assertCountEquals(1)
             tabBounds().forEach { assertTrue("a tab is under 48dp wide: ${tabBounds()}", it.width >= 48f) }
         }
+    }
+
+    @Test
+    fun `on a 360dp screen the bar gives way only for Transactions, whose tab is then named by its description`() {
+        show(widthDp = 360)
+
+        for (tab in TAB_ORDER - Tab.TRANSACTIONS) {
+            select(tab)
+            compose.onAllNodesWithText(labels.getValue(tab)).assertCountEquals(1)
+        }
+        select(Tab.TRANSACTIONS)
+        compose.onAllNodesWithText("Transactions").assertCountEquals(0)
+        compose.onAllNodesWithContentDescription("Transactions").assertCountEquals(1)
+        tabs().forEach { it.spoken().size shouldBe 1 }
+        tabBounds().forEach { assertTrue("a tab is under 48dp wide: ${tabBounds()}", it.width >= 48f) }
     }
 
     @Test

@@ -21,8 +21,14 @@ import dev.imagh.pft.app.testing.closeWhenIdle
 import dev.imagh.pft.app.ui.HostedComposeRule
 import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.app.ui.theme.ThemePrefs
+import dev.imagh.pft.budget.Budget
+import dev.imagh.pft.budget.BudgetCounting
+import dev.imagh.pft.budget.BudgetDraft
+import dev.imagh.pft.budget.period.BudgetSchedule
+import dev.imagh.pft.budget.period.PeriodType
 import dev.imagh.pft.ledger.audit.AuditAction
 import dev.imagh.pft.ledger.ids.TransactionId
+import dev.imagh.pft.ledger.transaction.LineDraft
 import dev.imagh.pft.ledger.transaction.TransactionDraft
 import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.ledger.transaction.TransactionWithLines
@@ -40,6 +46,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Clock
+import java.time.LocalDate
 
 /**
  * The transaction detail end to end (slice C C5a): real in-memory Room through [PftNavHost] with a fixed clock. A row
@@ -175,6 +182,36 @@ class TransactionDetailFlowTest {
     private fun actions(id: TransactionId) =
         runBlocking { kit.trailOf("ledger_transaction", id.value) }.map { it.action }
 
+    /** A MANUAL budget "Goa trip" and [saved] assigned to it (an audited edit that changes only the budgets). */
+    private fun assignToGoaTrip(saved: TransactionWithLines): Budget =
+        runBlocking {
+            val goa =
+                kit.budgets.create(
+                    BudgetDraft(
+                        "Goa trip",
+                        BudgetSchedule(PeriodType.MONTHLY, LocalDate.of(2026, 11, 1)),
+                        Paise(rs(40_000)),
+                        BudgetCounting.Manual,
+                    ),
+                )
+            val txn = saved.transaction
+            kit.transactions.edit(
+                txn.meta.id,
+                TransactionDraft(
+                    txn.type,
+                    txn.amount,
+                    txn.occurredAt,
+                    txn.accountId,
+                    title = txn.title,
+                    description = txn.description,
+                    bankRef = txn.bankRef,
+                    lines = saved.lines.map { LineDraft(it.meta.id, it.amount, it.categoryId, it.tagIds, it.note) },
+                    budgetIds = setOf(goa.meta.id),
+                ),
+            )
+            goa
+        }
+
     // --- The detail
 
     @Test
@@ -199,6 +236,38 @@ class TransactionDetailFlowTest {
         has("Lunch") shouldBe true
         has("Items") shouldBe false
         has("Needs review") shouldBe false
+    }
+
+    @Test
+    fun `the facts name the budgets an expense is in, and the history names the change to them`() {
+        assignToGoaTrip(seedLunch())
+        showHost()
+
+        tapRow(lunchRow)
+        awaitText(loadedMarker)
+
+        has("Budgets") shouldBe true
+        has("Goa trip") shouldBe true
+        hasDescription("Budgets none → Goa trip", substring = true) shouldBe true
+    }
+
+    @Test
+    fun `a deleted budget still reads by name on the detail, and an expense in no budget shows no Budgets fact`() {
+        val goa = assignToGoaTrip(seedLunch())
+        runBlocking { kit.budgets.delete(goa.meta.id) }
+        writeProbe()
+        showHost()
+
+        tapRow(lunchRow)
+        awaitText(loadedMarker)
+        has("Goa trip") shouldBe true
+        has("Budgets") shouldBe true
+        compose.leaveDetail()
+        awaitDescription(probeRow)
+
+        tapRow(probeRow)
+        awaitText(loadedMarker)
+        has("Budgets") shouldBe false
     }
 
     @Test
@@ -376,7 +445,7 @@ class TransactionDetailFlowTest {
         tap("Delete")
         awaitText("Transaction deleted")
         awaitNoDescription(shoppingRow)
-        compose.tabCount() shouldBe 4
+        compose.tabCount() shouldBe 5
 
         tap("Undo")
         awaitDescription(shoppingRow)
@@ -440,7 +509,7 @@ class TransactionDetailFlowTest {
         awaitText("That transaction no longer exists")
         awaitDescription(probeRow)
 
-        compose.tabCount() shouldBe 4
+        compose.tabCount() shouldBe 5
         has("Delete") shouldBe false
     }
 }

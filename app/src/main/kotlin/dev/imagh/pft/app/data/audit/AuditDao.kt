@@ -32,4 +32,17 @@ interface AuditDao {
             "(SELECT id FROM transaction_line WHERE transaction_id = :transactionId)) ORDER BY at, id",
     )
     suspend fun forTransaction(transactionId: String): List<AuditEntryEntity>
+
+    /**
+     * Every entry about budget [budgetId] and about each of its limit revisions: the revision ids come from
+     * `budget_revision` itself, which never loses a row (a budget's delete leaves its revisions), so a deleted
+     * budget's history is complete. Oldest first, ties broken by the time-sortable entry id, so the order is
+     * total. One statement, bound parameter only.
+     */
+    @Query(
+        "SELECT * FROM audit_entry WHERE (entity_type = 'budget' AND entity_id = :budgetId) " +
+            "OR (entity_type = 'budget_revision' AND entity_id IN " +
+            "(SELECT id FROM budget_revision WHERE budget_id = :budgetId)) ORDER BY at, id",
+    )
+    suspend fun forBudget(budgetId: String): List<AuditEntryEntity>
 }

@@ -204,7 +204,7 @@ class TransactionsFlowTest {
         // The net shows twice: in the banner and as the day's total.
         described("Net, minus ₹250.00").fetchSemanticsNodes().size shouldBe 2
         rowCount() shouldBe 1
-        compose.tabCount() shouldBe 4
+        compose.tabCount() shouldBe 5
     }
 
     @Test
@@ -293,7 +293,7 @@ class TransactionsFlowTest {
         awaitProbe()
 
         rowCount() shouldBe 1
-        compose.tabCount() shouldBe 4
+        compose.tabCount() shouldBe 5
     }
 
     @Test

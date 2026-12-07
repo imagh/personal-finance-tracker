@@ -101,6 +101,9 @@ enum class EntityKind {
 
     /** A transaction: an expense, an income or a transfer (slice C). */
     TRANSACTION,
+
+    /** A budget (slice D, first emitted by the Budgets tab's list actions). */
+    BUDGET,
 }
 
 /**
@@ -125,6 +128,9 @@ enum class EntityAction {
 
     /** Mark a transaction as confirmed by the user (slice C C5a). */
     VERIFY,
+
+    /** Show a budget on Home, or remove it from there (slice D D4d). */
+    PIN_TO_HOME,
 }
 
 /**

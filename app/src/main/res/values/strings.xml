@@ -31,6 +31,7 @@
     <!-- Transaction row words that are not data (TransactionRowMapper): the item count, a line with no category, a name that is missing. -->
     <string name="transaction_items">%1$d items</string>
     <string name="transaction_uncategorised">Uncategorised</string>
+    <string name="transaction_part_of">of %1$s</string>
     <string name="transaction_unknown_account">Unknown</string>
     <!-- Transactions tab (TransactionsScreen). -->
     <string name="transactions_title">Transactions</string>
@@ -123,6 +124,9 @@
     <string name="field_invalid_amount">Enter a valid amount</string>
     <string name="field_duplicate">Already in use</string>
     <string name="field_same_account">Choose a different account</string>
+    <string name="field_invalid_percent">Enter a whole number from 1 to 100</string>
+    <string name="field_ends_before_start">Must be on or after the start date</string>
+    <string name="field_too_many">Choose at most %1$d</string>
     <!-- Date field (DateField): the dialog's two buttons. -->
     <string name="date_picker_ok">OK</string>
     <string name="date_picker_cancel">Cancel</string>
@@ -153,9 +157,18 @@
     <string name="home_recent_title">Recent transactions</string>
     <string name="home_see_all">See all</string>
     <string name="home_recent_empty">No transactions yet</string>
+    <!-- Home's card pager (HomeCardPager, BudgetHomeCard): the budget pages after "This month". -->
+    <string name="home_budget_open">Open budget</string>
+    <string name="home_budget_no_end_since">no end, since %1$s</string>
+    <!-- One spoken line for a budget page: name, period, spent, limit, percent used, what is left and the days. -->
+    <string name="home_budget_spoken">%1$s, %2$s: %3$s of %4$s, %5$d%%, %6$s</string>
+    <string name="home_card_position">Card %1$d of %2$d</string>
+    <string name="home_card_next">Next card</string>
+    <string name="home_card_previous">Previous card</string>
     <!-- Tab bar (PftTabBar): the spoken name of every tab, and the active tab's label. -->
     <string name="tab_home">Home</string>
     <string name="tab_transactions">Transactions</string>
+    <string name="tab_budgets">Budgets</string>
     <string name="tab_accounts">Accounts</string>
     <string name="tab_more">More</string>
     <!-- More tab (MoreScreen): the entry point to the lists that are not tabs; the subtitle says who is using this phone. -->
@@ -163,10 +176,111 @@
     <string name="more_subtitle">%1$s · %2$s</string>
     <string name="more_categories">Categories</string>
     <string name="more_tags">Tags</string>
+    <!-- Budgets list (BudgetsScreen, BudgetRowMapper): the row words, the pills and the fixed messages. -->
+    <string name="budgets_title">Budgets</string>
+    <string name="budgets_empty">No budgets yet</string>
+    <string name="budgets_deleted">Budget deleted</string>
+    <string name="budgets_of">of %1$s</string>
+    <string name="budgets_left">%1$s left</string>
+    <string name="budgets_over_by">over by %1$s</string>
+    <plurals name="budgets_days_left">
+        <item quantity="one">%d day left</item>
+        <item quantity="other">%d days left</item>
+    </plurals>
+    <string name="budgets_no_end">no end</string>
+    <string name="budgets_ended">ended %1$s</string>
+    <string name="budgets_starts_on">starts on %1$s</string>
+    <string name="budgets_unverified">%1$s unverified</string>
+    <string name="budgets_pill_alert">Alert reached</string>
+    <string name="budgets_pill_over">Over</string>
+    <!-- What a screen reader says of a budget's meter: the percent used, then the alert percent. -->
+    <string name="budgets_meter_label">%1$d%% used · alert at %2$d%%</string>
+    <string name="budgets_add">Add budget</string>
+    <string name="budgets_not_found">That budget no longer exists</string>
+    <string name="budget_detail_period">Period</string>
+    <string name="budget_detail_covers">Covers</string>
+    <string name="budget_detail_alert_at">Alert at</string>
+    <string name="budget_detail_daily_pace">Daily pace</string>
+    <string name="budget_detail_weekly">Weekly, from %1$s</string>
+    <string name="budget_detail_monthly">Monthly, from the %1$s</string>
+    <string name="budget_detail_yearly">Yearly, from %1$s</string>
+    <string name="budget_detail_no_end_since">No end, since %1$s</string>
+    <string name="budget_detail_since">Since %1$s</string>
+    <string name="budget_ordinal_st">%1$dst</string>
+    <string name="budget_ordinal_nd">%1$dnd</string>
+    <string name="budget_ordinal_rd">%1$drd</string>
+    <string name="budget_ordinal_th">%1$dth</string>
+    <string name="budget_detail_all_spending">All spending</string>
+    <string name="budget_detail_manual_covers">Transactions you add to it</string>
+    <string name="budget_detail_deleted_name">%1$s (deleted)</string>
+    <string name="budget_detail_unknown_name">Unknown</string>
+    <string name="budget_detail_alert_value">%1$s%%</string>
+    <!-- The budget detail's History section (BudgetHistoryMapper); titles and phrases are the history_* ones. -->
+    <string name="budget_detail_history">History</string>
+    <string name="budget_history_archived">Archived</string>
+    <string name="budget_history_unarchived">Unarchived</string>
+    <!-- "Counts transactions you add": the value after the label "Counts", for a manual budget. -->
+    <string name="budget_history_counts_manual">transactions you add</string>
+    <!-- "Limit ₹8,000.00 → ₹9,000.00 from 1 Dec": %1$s is the limit line, %2$s the day it applies from. -->
+    <string name="budget_history_limit_from">%1$s from %2$s</string>
+    <string name="budget_detail_pace_value">%1$s a day</string>
+    <string name="budget_detail_title">Budget</string>
+    <string name="budget_detail_details">Details</string>
+    <string name="budget_detail_more_options">More options</string>
+    <string name="budget_detail_show_on_home">Show on Home</string>
+    <string name="budget_detail_remove_from_home">Remove from Home</string>
+    <string name="budget_detail_home_full">Up to %1$d budgets on Home</string>
+    <string name="budget_detail_past_periods">Past periods</string>
+    <plurals name="budget_detail_transactions_now">
+        <item quantity="one">This period · %d transaction</item>
+        <item quantity="other">This period · %d transactions</item>
+    </plurals>
+    <plurals name="budget_detail_transactions_past">
+        <item quantity="one">That period · %d transaction</item>
+        <item quantity="other">That period · %d transactions</item>
+    </plurals>
+    <string name="budget_detail_empty_auto">No transactions in this period</string>
+    <string name="budget_detail_empty_manual">Add transactions to this budget from the transaction form</string>
+    <!-- Budget form (BudgetEditScreen): the labels, the five period choices, the counting choice and its hints. -->
+    <string name="budget_new_title">New budget</string>
+    <string name="budget_edit_title">Edit budget</string>
+    <string name="budget_name_label">Name</string>
+    <string name="budget_limit_label">Limit</string>
+    <string name="budget_period_label">Period</string>
+    <string name="budget_period_sheet_title">Choose period</string>
+    <string name="budget_period_weekly">Every week</string>
+    <string name="budget_period_monthly">Every month</string>
+    <string name="budget_period_yearly">Every year</string>
+    <string name="budget_period_custom">Fixed dates</string>
+    <string name="budget_period_none">No end</string>
+    <string name="budget_starts_on_label">Starts on</string>
+    <string name="budget_ends_on_label">Ends on</string>
+    <string name="budget_counting_label">Counts</string>
+    <string name="budget_counting_auto">By category</string>
+    <string name="budget_counting_manual">I\'ll add them</string>
+    <string name="budget_counting_auto_hint">Adds up spending in the categories and tags you choose.</string>
+    <string name="budget_counting_manual_hint">Counts only the transactions you add to it when you record them.</string>
+    <string name="budget_scope_label">What it counts</string>
+    <string name="budget_scope_all">All spending</string>
+    <string name="budget_scope_choose">Choose</string>
+    <string name="budget_scope_categories_label">Categories</string>
+    <string name="budget_scope_tags_label">Tags</string>
+    <plurals name="budget_scope_n_categories">
+        <item quantity="one">%d category</item>
+        <item quantity="other">%d categories</item>
+    </plurals>
+    <plurals name="budget_scope_n_tags">
+        <item quantity="one">%d tag</item>
+        <item quantity="other">%d tags</item>
+    </plurals>
+    <string name="budget_alert_label">Alert at</string>
+    <string name="budget_alert_suffix" formatted="false">%</string>
+    <string name="budget_alert_hint">Warns when spending reaches this share of the limit</string>
     <!-- Accounts list (AccountsScreen): row actions, the fixed messages and the type names. -->
     <string name="accounts_title">Accounts</string>
     <string name="accounts_empty">No accounts yet</string>
     <string name="accounts_deleted">Account deleted</string>
+    <string name="entity_action_edit">Edit</string>
     <string name="entity_action_archive">Archive</string>
     <string name="entity_action_unarchive">Unarchive</string>
     <string name="entity_action_delete">Delete</string>
@@ -177,6 +291,7 @@
     <string name="entity_failed_restore">Couldn\'t undo. Try again.</string>
     <string name="entity_failed_reorder">Couldn\'t move. Try again.</string>
     <string name="entity_failed_verify">Couldn\'t mark it verified. Try again.</string>
+    <string name="entity_failed_pin_home">Couldn\'t change what Home shows. Try again.</string>
     <string name="entity_delete_in_use">In use by transactions. Archive it instead.</string>
     <string name="accounts_add">Add account</string>
     <string name="accounts_not_found">That account no longer exists</string>
@@ -243,6 +358,10 @@
     <string name="tag_new_title">New tag</string>
     <string name="tag_edit_title">Edit tag</string>
     <string name="tag_name_label">Name</string>
+    <!-- Category scope picker (CategoryScopePicker, the budget form): a multi-select sheet. -->
+    <string name="category_scope_title">Choose categories</string>
+    <string name="category_scope_done">Done</string>
+    <string name="category_scope_archived">Archived</string>
     <!-- Tag picker sheet (TagPicker): multi-select with Done. "Archived" marks a chosen tag that is archived. -->
     <string name="tag_picker_title">Choose tags</string>
     <string name="tag_picker_done">Done</string>
@@ -255,6 +374,15 @@
     <string name="transaction_detail_verify">Mark verified</string>
     <string name="transaction_detail_category">Category</string>
     <string name="transaction_detail_tags">Tags</string>
+    <string name="transaction_detail_budgets">Budgets</string>
+    <!-- The Budgets field of the transaction form and its picker sheet (BudgetPicker, slice D D4g). -->
+    <string name="transaction_budgets_label">Budgets (optional)</string>
+    <string name="transaction_budgets_refused">A budget you chose can no longer take this. Choose again.</string>
+    <string name="budget_picker_title">Choose budgets</string>
+    <string name="budget_picker_done">Done</string>
+    <string name="budget_picker_empty">No budgets to add this to</string>
+    <string name="budget_picker_archived">Archived</string>
+    <string name="budget_picker_outside">Outside its dates, not counted</string>
     <string name="transaction_detail_note">Note</string>
     <string name="transaction_detail_item_note">Item note</string>
     <string name="transaction_detail_bank_ref">Bank reference</string>

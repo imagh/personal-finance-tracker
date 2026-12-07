@@ -5,6 +5,7 @@ import dev.imagh.pft.ledger.category.Category
 import dev.imagh.pft.ledger.category.CategoryKind
 import dev.imagh.pft.ledger.category.CategoryService
 import dev.imagh.pft.ledger.ids.AccountId
+import dev.imagh.pft.ledger.ids.BudgetId
 import dev.imagh.pft.ledger.ids.CategoryId
 import dev.imagh.pft.ledger.ids.TagId
 import dev.imagh.pft.ledger.tag.TagService
@@ -17,11 +18,15 @@ import dev.imagh.pft.ledger.tag.TagService
  * @property accounts account names.
  * @property categories the categories, whole, because a row draws a category's icon and colour as well as its name.
  * @property tags tag names.
+ * @property budgets budget names (D4g): filled where a transaction's budgets are named, empty elsewhere. The form
+ *   fills it from the live and archived budgets; the detail fills it for the budgets one transaction is assigned to,
+ *   a deleted one included (`BudgetNames`).
  */
 internal data class NameLookups(
     val accounts: Map<AccountId, String>,
     val categories: Map<CategoryId, Category>,
     val tags: Map<TagId, String>,
+    val budgets: Map<BudgetId, String> = emptyMap(),
 ) {
     companion object {
         /**

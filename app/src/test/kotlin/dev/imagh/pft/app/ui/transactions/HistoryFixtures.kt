@@ -1,5 +1,7 @@
 package dev.imagh.pft.app.ui.transactions
 
+import dev.imagh.pft.app.ui.common.HistoryNames
+import dev.imagh.pft.app.ui.common.MomentWords
 import dev.imagh.pft.ledger.audit.AuditAction
 import dev.imagh.pft.ledger.audit.AuditEntry
 import dev.imagh.pft.ledger.audit.AuditSource
@@ -62,6 +64,8 @@ internal object HistoryFixtures {
             accounts = mapOf("a-hdfc" to "HDFC", "a-sbi" to "SBI"),
             categories = mapOf("c-groc" to "Groceries", "c-stat" to "Stationery"),
             tags = mapOf("g-trip" to "Trip", "g-gift" to "Gift", "g-cash" to "cash"),
+            // Ids sorted (b-goa, b-old, b-wed) read as names out of order (Goa trip, archived trip, Wedding).
+            budgets = mapOf("b-goa" to "Goa trip", "b-old" to "archived trip", "b-wed" to "Wedding"),
             users = mapOf(akash to "Akash"),
             devices = mapOf(pixel to "Pixel"),
         )

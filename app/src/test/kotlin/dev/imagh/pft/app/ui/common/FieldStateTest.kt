@@ -122,6 +122,7 @@ class FieldStateTest {
                 LedgerError.SameAccount(),
                 LedgerError.TransferCannotBeItemised(),
                 LedgerError.InvalidRange(),
+                LedgerError.NotAssignable(),
             )
 
         formLevel.forEach { assertNull(it.toFieldError(), it::class.simpleName) }

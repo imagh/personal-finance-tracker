@@ -7,9 +7,10 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import dev.imagh.pft.app.ui.common.MoneyTone
+import dev.imagh.pft.app.ui.common.cardMeterColors
 import dev.imagh.pft.app.ui.common.chipColors
 import dev.imagh.pft.app.ui.common.groupedSectionColors
-import dev.imagh.pft.app.ui.home.METER_TRACK_ALPHA
+import dev.imagh.pft.app.ui.common.meterColors
 import dev.imagh.pft.app.ui.home.MID_STOP
 import dev.imagh.pft.app.ui.home.RING_ALPHA
 import dev.imagh.pft.app.ui.home.RING_MIN_LINE_FRACTION
@@ -129,6 +130,42 @@ class ColorContrastTest {
                 }
                 assertAtLeast(textMin, "$case $style onSurface on the island", scheme(case).onSurface, island)
             }
+        }
+    }
+
+    /** One tone of the meter on [surface]: fill, tick and hatch stripe against the track composited over it. */
+    private fun assertMeterPairs(
+        where: String,
+        case: Case,
+        tone: MoneyTone,
+        surface: Color,
+    ) {
+        val colors = meterColors(tone, money(case), scheme(case))
+        val track = colors.track.compositeOver(surface)
+        assertAtLeast(nonTextMin, "$where fill vs track", colors.fill, track)
+        assertAtLeast(nonTextMin, "$where tick vs track", colors.tick, track)
+        assertAtLeast(nonTextMin, "$where tick vs surface", colors.tick, surface)
+        assertAtLeast(nonTextMin, "$where hatch stripe vs gap", colors.hatchStripe, track)
+    }
+
+    @Test
+    fun `every ProgressMeter tone clears 3 to 1 on its track, with its tick and hatch, on the canvas and the island`() {
+        // The meter is a graphic (WCAG 1.4.11): the fill must stand out from the track it sits in, the tick from the
+        // track and from the surface it overhangs, and the hatch's stripe from its gap (the track), or the unverified
+        // segment is unreadable. The track is translucent, so it is composited over the surface it is drawn on.
+        val meterSurfaces =
+            cases.flatMap { case ->
+                val dark = case.theme == Theme.DARK
+                BackgroundStyle.entries.flatMap { style ->
+                    val surfaces = pftSurfaces(case.palette.colors(dark), style, dark)
+                    listOf(
+                        Triple(case, "$case $style on canvas", surfaces.canvas),
+                        Triple(case, "$case $style on island", surfaces.island),
+                    )
+                }
+            }
+        for ((case, where, surface) in meterSurfaces) {
+            MoneyTone.entries.forEach { tone -> assertMeterPairs("$where $tone", case, tone, surface) }
         }
     }
 
@@ -269,8 +306,9 @@ class ColorContrastTest {
 
     /**
      * Every pair the brand tokens promise (plan 2026-11-25 D1): filled brand with its text, the card's
-     * text solid and faded on every gradient stop, the brand fill as a graphic on the screen, the cards and
-     * the tab bar, the soft brand fill with its icon, and the secondary text on the tab bar.
+     * text solid and faded on every gradient stop, the budget page's meter on every stop and under the ring (D4f), the
+     * brand fill as a graphic on the screen, the cards and the tab bar, the soft brand fill with its icon, and the
+     * secondary text on the tab bar.
      */
     private fun assertBrandPairs(
         where: String,
@@ -293,10 +331,18 @@ class ColorContrastTest {
                 // The hero's faded decimals can sit on the ring too (the ring crosses the hero row from about 43% on).
                 val fadedOnRing = brand.onCard.copy(alpha = fadedCardAlpha).compositeOver(ringed)
                 assertAtLeast(nonTextMin, "$where faded onCard on the ring over card $stopName", fadedOnRing, ringed)
+                // The meter runs the card's width, so its track can sit on the ring too.
+                val onRing = cardMeterColors(brand).track.compositeOver(ringed)
+                assertAtLeast(nonTextMin, "$where meter fill vs track on the ring over $stopName", brand.onCard, onRing)
             }
-            // The budget meter (K6, D4): the solid onCard fill against its track, a 3:1 graphic.
-            val track = brand.onCard.copy(alpha = METER_TRACK_ALPHA).compositeOver(stop)
-            assertAtLeast(nonTextMin, "$where meter fill vs its track on card $stopName", brand.onCard, track)
+            // The budget page's meter (D4f): fill, tick and hatch stripe against its track on this stop, 3:1 graphics.
+            // Its tone never changes these colours (the words say under, alert or over): one check covers each state.
+            val meter = cardMeterColors(brand)
+            val track = meter.track.compositeOver(stop)
+            assertAtLeast(nonTextMin, "$where meter fill vs its track on card $stopName", meter.fill, track)
+            assertAtLeast(nonTextMin, "$where meter tick vs its track on card $stopName", meter.tick, track)
+            assertAtLeast(nonTextMin, "$where meter tick vs card $stopName", meter.tick, stop)
+            assertAtLeast(nonTextMin, "$where meter hatch stripe vs gap on card $stopName", meter.hatchStripe, track)
         }
         // ...and where the ring reaches furthest toward the start, the gradient is a blend of start and mid.
         val reach = lerp(brand.cardStart, brand.cardMid, RING_MIN_LINE_FRACTION / MID_STOP)

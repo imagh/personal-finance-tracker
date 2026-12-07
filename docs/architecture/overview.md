@@ -27,9 +27,10 @@ modules that have **no Android imports**, so they build and test on a plain JVM 
           money <- ledger <- budget ; ledger <- recurring
 ```
 
-`:app`, `:core:money` and `:core:ledger` exist today. `budget` and `recurring` are added in
-the slice that needs them (plan §3.1). There is no `core/shared` package yet; promote shared code
-to it the day a module that must not depend on `ledger` needs it (likely parsing in M1b).
+`:app`, `:core:money`, `:core:ledger` and `:core:budget` exist today (`budget` so far holds the pure
+period maths, slice D step D1). `recurring` is added in the slice that needs it (plan §3.1). There
+is no `core/shared` package yet; promote shared code to it the day a module that must not depend
+on `ledger` needs it (likely parsing in M1b).
 
 ## Call flow
 
@@ -62,9 +63,12 @@ and `app/README.md` "`di` and startup".
 ### Navigation model (Cobalt K7)
 
 One `NavHost` in `PftNavHost` over nested graphs: the root graph holds `SETUP` and `MAIN`; `MAIN` holds one
-graph per tab (`home_tab`, `accounts_tab`, `more_tab`), each starting on its root screen and holding its own forms.
-The tabs and their order are `TAB_ORDER` (`ui/nav/Tab.kt`); the M1a end state is Home, Transactions, Budgets,
-Accounts, More, so later slices insert into that list instead of moving anything.
+graph per tab (`home_tab`, `transactions_tab`, `budgets_tab`, `accounts_tab`, `more_tab`), each starting on its root
+screen and holding its own forms. The tabs and their order are `TAB_ORDER` (`ui/nav/Tab.kt`); the M1a end state is
+Home, Transactions, Budgets, Accounts, More, and the bar has had all five since slice D's Budgets tab (D4b, icon
+`donut_small`): each was an insert into that list, never a move. The Budgets tab's graph (`ui/nav/BudgetRoutes.kt`)
+holds the list now and gains the budget form and detail in D4c and D4d; the detail will open the transaction detail,
+a direct child of `MAIN`.
 
 - **Switching.** A tap on the bar navigates to the tab's graph with `popUpTo(HOME) { saveState = true }`,
   `launchSingleTop` and `restoreState`, so each tab keeps its own stack. A tap on the active tab pops it to
@@ -124,6 +128,14 @@ only swap-boundary interfaces in M1a (CLAUDE.md abstraction bar). `:core:ledger`
 | `EntityRepository<T, Id>` | `get`, `getLive`, `insert`, `update`; extended by every entity's repository | `RoomEntityRepository` base |
 | `IdentityRepository` | users and devices | `RoomIdentityRepository` |
 | `AppSettingsRepository` | runtime settings | `RoomAppSettingsRepository` |
+
+One interface sits on the boundary **between two core modules** instead of between core and `app`: the
+ledger's `AssignableBudgets` port (slice D, plan BD14 and BD16). A transaction may be assigned to budgets, so the
+transaction save must refuse a deleted, archived, unknown or scope-counted budget inside its own atomic, audited
+write, but `:core:ledger` must not depend on `:core:budget` (`money <- ledger <- budget`). The port inverts the
+dependency: `:core:ledger` defines the one-method interface, `TransactionLines` asks it about the **added** budget
+ids, and `:core:budget`'s `BudgetAssignmentCheck` implements it; `AppServices` wires the two. Its second
+implementation is the in-memory fake in the ledger's test fixtures.
 
 Core tests use in-memory fakes of all of these (`:core:ledger` test fixtures); the in-memory runner
 snapshots and restores its state when a block throws, so atomicity is testable on a plain JVM.

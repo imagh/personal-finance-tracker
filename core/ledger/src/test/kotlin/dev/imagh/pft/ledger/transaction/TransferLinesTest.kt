@@ -22,6 +22,7 @@ class TransferLinesTest :
                     kit.categoryRepository,
                     kit.tagRepository,
                     kit.ids,
+                    kit.assignableBudgets,
                 )
             val seeded = f.seed(type = TransactionType.TRANSFER)
             f.kit.writer.delete(

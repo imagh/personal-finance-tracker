@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import dev.imagh.pft.R
+import dev.imagh.pft.app.ui.common.MomentWords
 import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.ledger.transaction.TxnState
 import java.time.ZoneId
@@ -62,7 +63,7 @@ private fun buildHistoryTexts(
             ),
         changes =
             ChangeWords(
-                field = { text(fieldRes(it)) },
+                field = { text(it.label) },
                 change = { label, from, to -> text(R.string.history_change, label, from, to) },
                 fact = { label, value -> text(R.string.history_fact, label, value) },
             ),
@@ -81,24 +82,6 @@ private fun buildHistoryTexts(
             ),
     )
 }
-
-@StringRes
-private fun fieldRes(field: HistoryField): Int =
-    when (field) {
-        HistoryField.AMOUNT -> R.string.history_field_amount
-        HistoryField.DATE -> R.string.transaction_date_label
-        HistoryField.ACCOUNT -> R.string.transaction_account_label
-        HistoryField.FROM_ACCOUNT -> R.string.transaction_from_label
-        HistoryField.TO_ACCOUNT -> R.string.transaction_to_label
-        HistoryField.TITLE -> R.string.history_field_title
-        HistoryField.DESCRIPTION -> R.string.transaction_detail_note
-        HistoryField.BANK_REF -> R.string.transaction_detail_bank_ref
-        HistoryField.STATUS -> R.string.transaction_detail_status
-        HistoryField.TYPE -> R.string.transaction_type_label
-        HistoryField.CATEGORY -> R.string.transaction_detail_category
-        HistoryField.TAGS -> R.string.transaction_detail_tags
-        HistoryField.NOTE -> R.string.transaction_detail_item_note
-    }
 
 @StringRes
 private fun typeRes(type: TransactionType): Int =

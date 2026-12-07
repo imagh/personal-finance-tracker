@@ -5,11 +5,13 @@ import dev.imagh.pft.app.ui.common.FieldError
 import dev.imagh.pft.app.ui.common.FieldState
 import dev.imagh.pft.app.ui.common.SaveOutcome
 import dev.imagh.pft.app.ui.common.checkAmount
+import dev.imagh.pft.app.ui.common.positive
 import dev.imagh.pft.ledger.ids.AccountId
 import dev.imagh.pft.ledger.transaction.LineDraft
 import dev.imagh.pft.ledger.transaction.TransactionDraft
 import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.ledger.transaction.TransferDraft
+import dev.imagh.pft.ledger.validation.LedgerError
 import dev.imagh.pft.ledger.validation.LedgerLimits
 import dev.imagh.pft.ledger.validation.Validation
 import dev.imagh.pft.money.Paise
@@ -58,6 +60,9 @@ internal fun TransactionEditUiState.after(outcome: SaveOutcome): TransactionEdit
         SaveOutcome.VANISHED -> if (editing) copy(saving = false, notFound = true) else failedSave()
         SaveOutcome.FAILED -> failedSave()
     }
+
+/** This form after core refused the budgets it chose: no longer saving, with the fixed budget message to show. */
+internal fun TransactionEditUiState.budgetRefusal(): TransactionEditUiState = copy(saving = false, budgetRefused = true)
 
 /** True while the form cannot take a Save: not loaded, saving, saved, or its transaction was not found. */
 internal val TransactionEditUiState.blocked: Boolean get() = !loaded || saving || saved || notFound
@@ -114,10 +119,6 @@ private fun TransactionEditUiState.toAccountError(): FieldError? =
         else -> null
     }
 
-/** A positive amount: `checkAmount` allows zero, and a transaction of nothing is not one. */
-internal fun FieldCheck<Paise>.positive(): FieldCheck<Paise> =
-    if (value != null && value.value == 0L) FieldCheck(null, state.copy(error = FieldError.InvalidAmount)) else this
-
 /**
  * When the entry happened: [stored]'s instant if [date] is still its day in [zone] (kept to the millisecond, so a
  * clock-change overlap cannot shift it), else [date] at [timeOfDay].
@@ -139,7 +140,8 @@ internal fun occurredAt(
 /**
  * What this form saves, from the [values] that passed [validated] and the instant [at]. A transfer carries the
  * tags only; an expense or income has the split form's items, or one item with the category, tags, and the stored
- * item's id and note (kept, so an edit audits only what changed).
+ * item's id and note (kept, so an edit audits only what changed). An expense or income also carries the budgets
+ * it is assigned to: always the whole set (an empty one clears it), never null.
  */
 internal fun TransactionEditUiState.draftFor(
     values: Checked,
@@ -168,6 +170,9 @@ internal fun TransactionEditUiState.draftFor(
                 description = values.description,
                 bankRef = values.bankRef,
                 lines = values.lines ?: listOf(LineDraft(lineId, values.amount, categoryId, tagIds, lineNote)),
+                // Always the whole set, never null: the form shows what is stored, so an edit changes only what the
+                // user changed. A type other than expense has cleared it (core refuses a non-empty set there).
+                budgetIds = budgetIds,
             ),
         )
     }
@@ -194,6 +199,7 @@ internal fun TransactionEditUiState.filledFrom(
         description = FieldState(txn.description.orEmpty()),
         bankRef = FieldState(txn.bankRef.orEmpty()),
         categoryId = single?.categoryId,
+        budgetIds = txn.budgetIds,
         tagIds = single?.tagIds.orEmpty(),
         lineId = single?.meta?.id,
         lineNote = single?.note,
@@ -201,3 +207,31 @@ internal fun TransactionEditUiState.filledFrom(
         nextItemKey = if (single == null) stored.lines.size else 0,
     )
 }
+
+/**
+ * True when the form draws the "Budgets" field (plan BD16): an expense only, and only when there is something to
+ * show: a budget on offer for the date, or a budget already chosen that can be named (so it can be removed).
+ * Income and transfer never show it, and a form with no MANUAL budget does not grow a field it cannot use.
+ */
+internal val TransactionEditUiState.budgetsShown: Boolean
+    get() =
+        type == TransactionType.EXPENSE &&
+            (offeredBudgets.isNotEmpty() || budgetIds.any { it in names.budgets })
+
+/**
+ * True when this save refusal is about the budgets the form chose, which the form answers itself with a fixed
+ * message: an assignment core cannot take (`NotAssignable`), or a budget that is missing, deleted or archived.
+ * The record kind is checked, so a missing *transaction*, account or category stays what it was (a stale screen
+ * or a failed save), and nothing but the kind is looked at (never a name).
+ */
+internal fun LedgerError.refusesBudgets(): Boolean =
+    when (this) {
+        is LedgerError.NotAssignable -> true
+        is LedgerError.NotFound -> what == BUDGET_KIND
+        is LedgerError.Deleted -> what == BUDGET_KIND
+        is LedgerError.Archived -> what == BUDGET_KIND
+        else -> false
+    }
+
+/** The record kind core's errors name for a budget (`BudgetAssignmentCheck`). */
+private const val BUDGET_KIND = "budget"

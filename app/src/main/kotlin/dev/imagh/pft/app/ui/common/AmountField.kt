@@ -40,6 +40,13 @@ fun FieldState.checkAmount(): FieldCheck<Paise> {
 }
 
 /**
+ * A positive amount: [checkAmount] allows zero, and a transaction, an item or a budget limit of nothing is not
+ * one, so a zero is [FieldError.InvalidAmount].
+ */
+fun FieldCheck<Paise>.positive(): FieldCheck<Paise> =
+    if (value != null && value.value == 0L) FieldCheck(null, state.copy(error = FieldError.InvalidAmount)) else this
+
+/**
  * A single-line text field for an amount of money in rupees, the one amount input every form uses.
  * Named consumers: the account's opening balance, and later the transaction, item, budget and loan
  * amounts.

@@ -33,6 +33,22 @@ data class RowAmount(
 )
 
 /**
+ * A short status in words beside an [EntityRow]'s title: what a `StatusChip` draws.
+ *
+ * @property label the status in words ("Alert reached", "Over"); never blank, because colour alone is not a cue.
+ * @property tone the colour family of the pill.
+ */
+@Immutable
+data class RowBadge(
+    val label: String,
+    val tone: MoneyTone,
+) {
+    init {
+        require(label.isNotBlank()) { "a row badge needs a label: colour alone is not a cue" }
+    }
+}
+
+/**
  * One row of an `EntityListScreen`, as plain data: everything the row shows and can do, already
  * resolved to text by the consumer's mapper (`AccountRowMapper`). It carries no entity and no logic,
  * so the list block never learns what an account, a category or a tag is.
@@ -47,6 +63,16 @@ data class RowAmount(
  * @property actions the entries of the row's overflow menu, in order; empty means no overflow button.
  * @property trailing an optional money figure at the end of the row, before the overflow button; null (the
  *   default) draws none, so every other list is unchanged.
+ * @property progress an optional [ProgressMeterModel], drawn as the last thing in the text column, under the
+ *   supporting line (and under the figure when that stacks below it at large text); null (the default) draws none, so
+ *   every other list and golden is unchanged. The bar is decorative: its [ProgressMeterModel.label] is spoken once
+ *   with the row, so the row's own text must not repeat it.
+ * @property badge an optional [RowBadge] pill beside the title (a budget's "Alert reached" or "Over"); when the title
+ *   and the pill do not both fit on the line it sits under the title, so it never squeezes it. Null (the default)
+ *   draws none, so every other list and golden is unchanged. It is visible text and is spoken with the row.
+ * @property progressNote an optional line of words drawn under the [progress] meter (a budget's "₹3,600.00
+ *   unverified"); null (the default) draws none. It is visible text, spoken with the row, so the meter's own label
+ *   must not repeat it.
  */
 @Immutable
 data class EntityRow(
@@ -58,4 +84,7 @@ data class EntityRow(
     val onClick: (() -> Unit)? = null,
     val actions: List<RowAction> = emptyList(),
     val trailing: RowAmount? = null,
+    val progress: ProgressMeterModel? = null,
+    val badge: RowBadge? = null,
+    val progressNote: String? = null,
 )

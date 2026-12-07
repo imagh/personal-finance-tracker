@@ -42,7 +42,7 @@ class TransactionEditScreenshotTest {
     val compose = HostedComposeRule()
 
     private val none =
-        TransactionEditActions({}, { _, _ -> }, {}, TransactionPickActions({}, {}, {}, {}), {})
+        TransactionEditActions({}, { _, _ -> }, {}, TransactionPickActions({}, {}, {}, {}, {}), {})
 
     private val base =
         TransactionEditUiState(

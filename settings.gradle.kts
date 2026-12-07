@@ -40,3 +40,4 @@ rootProject.name = "personal-finance-tracker"
 include(":app")
 include(":core:money")
 include(":core:ledger")
+include(":core:budget")

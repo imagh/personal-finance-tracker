@@ -49,12 +49,15 @@ class DateFieldTest {
     @After
     fun restoreZone() = TimeZone.setDefault(defaultZone)
 
+    private var fieldError: FieldError? = null
+
     private fun showField() {
         compose.setContent {
             PftTheme(ThemePrefs(dynamicColor = false)) {
                 DateField(
                     label = "Date",
                     date = date,
+                    error = fieldError,
                     onDateChange = {
                         picked += it
                         date = it
@@ -115,6 +118,28 @@ class DateFieldTest {
         val node = compose.onNodeWithContentDescription("Date, Nov 15, 2026").fetchSemanticsNode()
         node.config.getOrNull(SemanticsProperties.Role) shouldBe Role.Button
         compose.onAllNodesWithText("Nov 15, 2026").fetchSemanticsNodes().size shouldBe 0
+    }
+
+    @Test
+    fun `a field error is exposed as the field's semantics error, and a field without one has none`() {
+        showField()
+        compose
+            .onNodeWithContentDescription("Date, Nov 15, 2026")
+            .fetchSemanticsNode()
+            .config
+            .getOrNull(SemanticsProperties.Error) shouldBe null
+    }
+
+    @Test
+    fun `a field error shows as the node's error text`() {
+        fieldError = FieldError.EndsBeforeStart
+        showField()
+
+        compose
+            .onNodeWithContentDescription("Date, Nov 15, 2026")
+            .fetchSemanticsNode()
+            .config
+            .getOrNull(SemanticsProperties.Error) shouldBe "Must be on or after the start date"
     }
 
     @Test

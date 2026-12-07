@@ -15,10 +15,12 @@ import java.time.Clock
 
 /**
  * Home, the Home tab's root (slice C D7, CR D9). A quick action opens the transaction form as a new entry of its
- * type, a recent row opens that transaction's detail (the same screen and id as on the Transactions tab), and "See
- * all" selects the Transactions tab. If the detail finds its id unknown, deleted or malformed it pops after leaving
- * a flag on this entry's saved state, and Home says "That transaction no longer exists". After a delete the detail
- * pops with the deleted id in this entry's saved state ([TRANSACTION_DELETED]), and Home offers Undo.
+ * type, a recent row opens that transaction's detail (the same screen and id as on the Transactions tab), "See all"
+ * selects the Transactions tab, and a budget page (after "This month", once budgets are pinned) opens that budget's
+ * detail, a destination of the Budgets tab's graph (plan D4f). If the transaction detail finds its id unknown,
+ * deleted or malformed it pops after leaving a flag on this entry's saved state, and Home says "That transaction no
+ * longer exists". After a delete the detail pops with the deleted id in this entry's saved state
+ * ([TRANSACTION_DELETED]), and Home offers Undo.
  *
  * @param actions the header actions the debug build adds (its design-catalogue button); release passes none.
  */
@@ -42,6 +44,8 @@ internal fun NavGraphBuilder.homeTabRoot(
                 onAdd = { navController.navigate(Routes.transactionEdit(type = it)) },
                 onOpen = { navController.navigate(Routes.transactionDetail(it.routeId())) },
                 onSeeAll = { navController.showThisMonthOnTransactions() },
+                onOpenBudget = { navController.navigate(Routes.budgetDetail(it.value)) },
+                onOpenBudgets = { navController.selectTab(Tab.BUDGETS) },
             ),
             Returned(
                 notFound = notFound,

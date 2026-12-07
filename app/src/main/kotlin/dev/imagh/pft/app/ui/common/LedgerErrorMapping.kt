@@ -48,5 +48,9 @@ fun LedgerError.toFieldError(): FieldError? =
         is LedgerError.TransferCannotBeItemised,
         // A filter's range runs backwards: the filter sheet (C5b) stops it before it applies, so no field here.
         is LedgerError.InvalidRange,
+        // A transaction sent to budgets it cannot take (an income, or a budget that counts by scope): the form
+        // hides the field for an income and offers only assignable budgets, so this is a guard and its message
+        // is form-level (D4g), never a field of the form and never carrying a budget's name.
+        is LedgerError.NotAssignable,
         -> null
     }

@@ -57,11 +57,14 @@ private const val META_SEPARATOR = " · "
  * @property needsReview true for an auto-logged entry the user has not confirmed: the row shows a
  *   "Needs review" chip.
  * @property tags the names of the tags on the transaction, in the order to show them.
+ * @property partOf "of ₹2,000.00": set when [amount] is only the part of the transaction that something (a budget)
+ *   counts, so the whole is still visible. It is the last part of the meta line and is spoken once, after the
+ *   amount. Null for a row that shows the whole transaction; never blank.
  * @property onClick what tapping the row does, or null for a row that is not tappable.
  * @property sharedKey the shared-element key pairing this row with the screen it opens (its detail), or null for
  *   none; see `sharedContainer`. It is only a name, never shown or spoken.
- * @throws IllegalArgumentException if [semantic] is not an expense, an income or a transfer, or
- *   [amount] is negative.
+ * @throws IllegalArgumentException if [semantic] is not an expense, an income or a transfer,
+ *   [amount] is negative or [partOf] is blank.
  */
 @Immutable
 data class TransactionRowModel(
@@ -74,10 +77,12 @@ data class TransactionRowModel(
     val semantic: MoneySemantic,
     val needsReview: Boolean = false,
     val tags: List<String> = emptyList(),
+    val partOf: String? = null,
     val onClick: (() -> Unit)? = null,
     val sharedKey: String? = null,
 ) {
     init {
+        require(partOf == null || partOf.isNotBlank()) { "a counted-part text is never blank" }
         require(
             semantic == MoneySemantic.Expense || semantic == MoneySemantic.Income || semantic == MoneySemantic.Transfer,
         ) { "a transaction is an expense, an income or a transfer, not $semantic" }
@@ -152,14 +157,16 @@ fun TransactionRow(
 
 /**
  * What a screen reader says for the row: the title, the category, the account, each tag, the amount
- * with its direction ("Expense, ₹486.00") and the review chip's words, once each, in that order.
+ * with its direction ("Expense, ₹486.00"), the counted-part words when there are any and the review chip's
+ * words, once each, in that order.
  */
 @Composable
 private fun spokenRow(model: TransactionRowModel): String {
     val review = stringResource(R.string.transaction_needs_review)
     val amount = spokenAmount(model.semantic, model.amount, PaiseFormat.format(model.amount))
     val parts = listOfNotNull(model.title, model.category, model.account) + model.tags + amount
-    return (parts + listOfNotNull(review.takeIf { model.needsReview })).joinToString(SPOKEN_SEPARATOR)
+    val after = listOfNotNull(model.partOf, review.takeIf { model.needsReview })
+    return (parts + after).joinToString(SPOKEN_SEPARATOR)
 }
 
 /** The title, the meta line (one line, ellipsized, when [singleLineMeta]) and the tag chips. */
@@ -175,7 +182,7 @@ private fun RowText(
         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
     )
     Text(
-        listOfNotNull(model.category, model.account).joinToString(META_SEPARATOR),
+        listOfNotNull(model.category, model.account, model.partOf).joinToString(META_SEPARATOR),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodySmall,
         maxLines = if (singleLineMeta) 1 else Int.MAX_VALUE,

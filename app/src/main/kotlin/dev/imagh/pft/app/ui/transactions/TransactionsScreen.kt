@@ -170,7 +170,9 @@ private fun LazyListScope.entryRows(
     onOpen: ((LedgerEntry) -> Unit)?,
 ) {
     fun rowsOf(entries: List<LedgerEntry>) =
-        entries.map { entry -> TransactionRowMapper.toModel(entry, state.names, texts, onOpen?.let { { it(entry) } }) }
+        entries.map { entry ->
+            TransactionRowMapper.toModel(entry, state.names, texts, onClick = onOpen?.let { { it(entry) } })
+        }
     items(state.days, key = { it.day.toString() }) { day ->
         val rows = remember(day, state.names, texts, onOpen) { rowsOf(day.entries) }
         DayGroup(day.day, state.today, rows, animatedItem(), total = day.net)
@@ -207,7 +209,11 @@ private fun RowScope.HeaderActions(
     if (filters != null || canSort) {
         var menuOpen by rememberSaveable { mutableStateOf(false) }
         Box {
-            HeaderIconButton(PftSymbol.OVERFLOW, stringResource(R.string.transactions_more_options)) { menuOpen = true }
+            HeaderIconButton(
+                PftSymbol.OVERFLOW,
+                stringResource(R.string.transactions_more_options),
+                onClick = { menuOpen = true },
+            )
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 if (filters != null) {
                     DropdownMenuItem(

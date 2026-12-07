@@ -3,6 +3,7 @@ package dev.imagh.pft.ledger.transaction
 import dev.imagh.pft.ledger.audit.AuditedWriter
 import dev.imagh.pft.ledger.category.CategoryKind
 import dev.imagh.pft.ledger.category.CategoryRepository
+import dev.imagh.pft.ledger.ids.BudgetId
 import dev.imagh.pft.ledger.ids.CategoryId
 import dev.imagh.pft.ledger.ids.NameBasedId
 import dev.imagh.pft.ledger.ids.TagId
@@ -11,6 +12,7 @@ import dev.imagh.pft.ledger.ids.TransactionLineId
 import dev.imagh.pft.ledger.ids.Uuid7
 import dev.imagh.pft.ledger.tag.TagRepository
 import dev.imagh.pft.ledger.validation.LedgerError
+import dev.imagh.pft.ledger.validation.LedgerLimits
 import dev.imagh.pft.ledger.validation.Validation
 import dev.imagh.pft.money.Paise
 
@@ -35,6 +37,8 @@ import dev.imagh.pft.money.Paise
  *   transaction's title never fails.
  * - **The kind always matches**: every line's category must be of the transaction's kind (an expense
  *   category on an expense), whether or not it changed, so a type change cannot leave a mismatch.
+ * - **Budgets** ([requireBudgets]): a transaction's budget assignments are checked here too, where
+ *   they change, with the same "validate where changed" rule as references (plan BD16).
  * - **A transfer leg has exactly one line and no category** ([LedgerError.TransferCannotBeItemised]), on
  *   create and on reconcile.
  * - **The sum is re-checked** before either returns (rule 5): the live lines are read back and, if
@@ -49,6 +53,7 @@ import dev.imagh.pft.money.Paise
  * @param categories looked up to check a line's category.
  * @param tags looked up to check a line's tags.
  * @param ids source of the ids of lines added by a later edit.
+ * @param budgets asked whether a transaction may be newly assigned to budgets (plan BD16).
  */
 class TransactionLines(
     private val writer: AuditedWriter,
@@ -56,6 +61,7 @@ class TransactionLines(
     private val categories: CategoryRepository,
     private val tags: TagRepository,
     private val ids: Uuid7,
+    private val budgets: AssignableBudgets,
 ) {
     /**
      * Writes [drafts] as the lines of the new [transaction], positions 1..n in order (audited
@@ -96,6 +102,32 @@ class TransactionLines(
     /** The live lines of [id], by position, then by id, so the order never depends on the store. */
     internal suspend fun liveLinesOf(id: TransactionId): List<TransactionLine> =
         lines.liveLinesOf(id).sortedWith(compareBy({ it.position }, { it.meta.id.value }))
+
+    /**
+     * Checks the budgets a [type] transaction is to end up assigned to (plan BD16), before anything is
+     * written. [wanted] is the **resulting** set: the draft's when it gave one, else the stored set.
+     *
+     * 1. A non-empty set needs an expense: an income (or a transfer leg) is [LedgerError.NotAssignable], so
+     *    a change of type to income while budgets stay assigned is refused too.
+     * 2. At most [LedgerLimits.MAX_BUDGETS_PER_TRANSACTION], else [LedgerError.InvalidRange]; this is
+     *    checked before the port, so a huge set never reaches it.
+     * 3. Only the **added** ids (not in [stored]) go to the port, sorted so which refusal is reported never
+     *    depends on a set's order: a budget archived or deleted since it was assigned stays assigned.
+     *
+     * @throws LedgerError.NotAssignable for a non-empty set on a non-expense, or a budget that counts by scope.
+     * @throws LedgerError.InvalidRange for more than the limit.
+     * @throws LedgerError.NotFound / [LedgerError.Deleted] / [LedgerError.Archived] for an added budget.
+     */
+    internal suspend fun requireBudgets(
+        type: TransactionType,
+        wanted: Set<BudgetId>,
+        stored: Set<BudgetId>,
+    ) {
+        if (wanted.isEmpty()) return
+        if (type != TransactionType.EXPENSE) throw LedgerError.NotAssignable()
+        if (wanted.size > LedgerLimits.MAX_BUDGETS_PER_TRANSACTION) throw LedgerError.InvalidRange()
+        budgets.requireAssignable((wanted - stored).sortedBy { it.value })
+    }
 
     /**
      * Refuses with [LedgerError.Deleted] (`category` or `tag`) if a category or tag of a **live** line of

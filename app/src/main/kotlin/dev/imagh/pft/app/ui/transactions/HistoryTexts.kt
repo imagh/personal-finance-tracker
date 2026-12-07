@@ -1,63 +1,35 @@
 package dev.imagh.pft.app.ui.transactions
 
-import dev.imagh.pft.ledger.ids.DeviceId
-import dev.imagh.pft.ledger.ids.UserId
+import androidx.annotation.StringRes
+import dev.imagh.pft.R
+import dev.imagh.pft.app.ui.common.MomentWords
 import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.ledger.transaction.TxnState
-import java.time.Instant
 
-/** The fields a transaction history line can name; each has its own label in [HistoryTexts.field]. */
-internal enum class HistoryField {
-    AMOUNT,
-    DATE,
-    ACCOUNT,
-    FROM_ACCOUNT,
-    TO_ACCOUNT,
-    TITLE,
-    DESCRIPTION,
-    BANK_REF,
-    STATUS,
-    TYPE,
-    CATEGORY,
-    TAGS,
-    NOTE,
+/**
+ * The fields a transaction history line can name, each with the string resource of its label (an `Int`, so this
+ * file stays free of any lookup and a test needs no resources).
+ *
+ * @property label the label's string resource.
+ */
+internal enum class HistoryField(
+    @StringRes val label: Int,
+) {
+    AMOUNT(R.string.history_field_amount),
+    DATE(R.string.transaction_date_label),
+    ACCOUNT(R.string.transaction_account_label),
+    FROM_ACCOUNT(R.string.transaction_from_label),
+    TO_ACCOUNT(R.string.transaction_to_label),
+    TITLE(R.string.history_field_title),
+    DESCRIPTION(R.string.transaction_detail_note),
+    BANK_REF(R.string.transaction_detail_bank_ref),
+    STATUS(R.string.transaction_detail_status),
+    TYPE(R.string.transaction_type_label),
+    CATEGORY(R.string.transaction_detail_category),
+    TAGS(R.string.transaction_detail_tags),
+    NOTE(R.string.transaction_detail_item_note),
+    BUDGETS(R.string.transaction_detail_budgets),
 }
-
-/**
- * The names a history needs, looked up by the id text the audit rows hold. Built by the ViewModel from
- * [TransactionHistoryMapper.referencedIds]: names are read **whatever the record's state** (archived and deleted
- * ones included, see `RecordNames`), so a record deleted since an entry was written still reads as its name.
- *
- * @property accounts account names by id.
- * @property categories category names by id.
- * @property tags tag names by id.
- * @property users household members' names.
- * @property devices device labels.
- */
-internal class HistoryNames(
-    val accounts: Map<String, String>,
-    val categories: Map<String, String>,
-    val tags: Map<String, String>,
-    val users: Map<UserId, String>,
-    val devices: Map<DeviceId, String>,
-)
-
-/**
- * Every record a list of audit rows points at, so the ViewModel knows which names to read.
- *
- * @property accounts account ids (as text).
- * @property categories category ids.
- * @property tags tag ids.
- * @property users the users who wrote the rows.
- * @property devices the devices they wrote them on.
- */
-internal class HistoryRefs(
-    val accounts: Set<String>,
-    val categories: Set<String>,
-    val tags: Set<String>,
-    val users: Set<UserId>,
-    val devices: Set<DeviceId>,
-)
 
 /**
  * The titles of a transaction's own entries.
@@ -117,19 +89,6 @@ internal class ValueWords(
     val unknown: String,
     val typeLabel: (TransactionType) -> String,
     val stateLabel: (TxnState) -> String,
-)
-
-/**
- * How a moment and a person read.
- *
- * @property date a day (a transaction's own date).
- * @property time the moment an entry was written.
- * @property byline who and where, given a user's name and a device's label.
- */
-internal class MomentWords(
-    val date: (Instant) -> String,
-    val time: (Instant) -> String,
-    val byline: (String, String) -> String,
 )
 
 /**

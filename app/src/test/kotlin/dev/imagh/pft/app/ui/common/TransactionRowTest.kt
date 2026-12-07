@@ -65,6 +65,7 @@ class TransactionRowTest {
         semantic: MoneySemantic = MoneySemantic.Expense,
         needsReview: Boolean = false,
         tags: List<String> = emptyList(),
+        partOf: String? = null,
         onClick: (() -> Unit)? = null,
     ) = TransactionRowModel(
         title = title,
@@ -76,6 +77,7 @@ class TransactionRowTest {
         semantic = semantic,
         needsReview = needsReview,
         tags = tags,
+        partOf = partOf,
         onClick = onClick,
     )
 
@@ -248,6 +250,50 @@ class TransactionRowTest {
             listOf("Swiggy, Dining out, HDFC card, Travel, Work, Income, ₹486.00"),
             spoken(),
         )
+    }
+
+    @Test
+    fun `a counted part is the amount and the whole is the last part of the meta line`() {
+        show(model(amount = Paise(120_000), partOf = "of ₹2,000.00"))
+        text("Dining out · HDFC card · of ₹2,000.00").assertIsDisplayed()
+        text("$minus₹1,200.00").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a counted part is spoken after the amount, once`() {
+        show(model(amount = Paise(120_000), partOf = "of ₹2,000.00"))
+        assertEquals(
+            listOf("Swiggy, Dining out, HDFC card, Expense, ₹1,200.00, of ₹2,000.00"),
+            spoken(),
+        )
+    }
+
+    @Test
+    fun `a counted part with a tag and a review chip speaks every part once, in order`() {
+        show(model(needsReview = true, tags = listOf("Travel"), partOf = "of ₹486.00"))
+        assertEquals(
+            listOf("Swiggy, Dining out, HDFC card, Travel, Expense, ₹486.00, of ₹486.00, Needs review"),
+            spoken(),
+        )
+    }
+
+    @Test
+    fun `at 200 percent the meta with the counted part wraps whole instead of being cut`() {
+        val meta = "Dining out · Joint household savings account · of ₹2,000.00"
+        show(
+            model(account = "Joint household savings account", partOf = "of ₹2,000.00"),
+            fontScale = 2f,
+            widthDp = 320,
+        )
+        val layout = text(meta).layout()
+        assertEquals(meta.length, layout.getLineEnd(layout.lineCount - 1, visibleEnd = false))
+        assertFalse("the meta was ellipsized", (0 until layout.lineCount).any { layout.isLineEllipsized(it) })
+    }
+
+    @Test
+    fun `a blank counted-part text is refused, so no empty part is spoken`() {
+        val refused = runCatching { model(partOf = "  ") }.exceptionOrNull()
+        assertTrue(refused is IllegalArgumentException)
     }
 
     @Test

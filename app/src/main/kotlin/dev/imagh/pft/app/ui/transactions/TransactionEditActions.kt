@@ -1,17 +1,19 @@
 package dev.imagh.pft.app.ui.transactions
 
 import dev.imagh.pft.ledger.ids.AccountId
+import dev.imagh.pft.ledger.ids.BudgetId
 import dev.imagh.pft.ledger.ids.CategoryId
 import dev.imagh.pft.ledger.ids.TagId
 import dev.imagh.pft.ledger.transaction.TransactionType
 import java.time.LocalDate
 
-/** What the form's pickers choose: the account, a transfer's destination, the category and the tags. */
+/** What the form's pickers choose: the account, a transfer's destination, the category, the tags and the budgets. */
 internal class TransactionPickActions(
     val onAccountPick: (AccountId) -> Unit,
     val onToAccountPick: (AccountId) -> Unit,
     val onCategoryPick: (CategoryId) -> Unit,
     val onTagsDone: (Set<TagId>) -> Unit,
+    val onBudgetsDone: (Set<BudgetId>) -> Unit,
 )
 
 /**

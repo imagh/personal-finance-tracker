@@ -70,10 +70,15 @@ class RoomAuditColumnsTest {
     }
 
     @Test
-    fun `the only audited key held in another table is a line's tag ids, in its join table`() {
+    fun `the audited keys held in another table are budget ids, line tag ids and budget scope ids`() {
         val declared = AuditedTables.all.associate { it.table to it.keysStoredIn }.filterValues { it.isNotEmpty() }
 
-        declared shouldBe mapOf("transaction_line" to mapOf("tag_ids" to "transaction_line_tag"))
+        declared shouldBe
+            mapOf(
+                "ledger_transaction" to mapOf("budget_ids" to "budget_transaction"),
+                "transaction_line" to mapOf("tag_ids" to "transaction_line_tag"),
+                "budget" to mapOf("category_ids" to "budget_category", "tag_ids" to "budget_tag"),
+            )
     }
 
     // The check itself: it must catch what it exists to catch ----------------------------------

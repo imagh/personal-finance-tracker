@@ -55,7 +55,10 @@ private val ROW_ICON_SIZE = 24.dp
  *   optional supporting line, an optional money figure ([EntityRow.trailing], the accounts' balance) and, when
  *   it has [EntityRow.actions], a trailing overflow button that opens a menu of exactly those actions. The figure
  *   ends the title's line, and from a font scale of `STACK_FONT_SCALE` (1.5) sits under the supporting line, so a
- *   large amount never squeezes the title away. An [EntityRow.indent] row is inset by one spacing step.
+ *   large amount never squeezes the title away. An optional [EntityRow.progress] meter is the last thing in the text
+ *   column, under the supporting line and the stacked figure, with an optional [EntityRow.progressNote] under it. An
+ *   optional [EntityRow.badge] pill follows the title when both fit beside the figure, and sits under the title when
+ *   they do not, so it never squeezes the title. An [EntityRow.indent] row is inset by one spacing step.
  *   A row is tappable only when it has an [EntityRow.onClick].
  * - **Archived.** Shown only when there are archived rows, collapsed until the user taps the header
  *   (which says "Expanded" or "Collapsed" to TalkBack). The expanded state survives rotation.
@@ -64,8 +67,8 @@ private val ROW_ICON_SIZE = 24.dp
  * - **Add.** [add] is both the floating action button (a labelled `+`) and the empty state's button.
  *   Null hides both, for a list whose add form does not exist yet.
  * - **Tab bar.** Under the floating tab bar, `LocalTabBarClearance` lifts the add button (and so the
- *   snackbar, which the scaffold keeps above it) and adds the same space below the last row, so the bar
- *   covers neither. It is zero wherever the bar is not drawn.
+ *   snackbar, which the scaffold keeps above it; with no add button the snackbar is lifted directly) and adds the
+ *   same space below the last row, so the bar covers neither. It is zero wherever the bar is not drawn.
  *
  * @param title the screen name.
  * @param active the rows to offer, in display order.
@@ -111,7 +114,9 @@ fun EntityListScreen(
                 }
             }
         },
-        snackbarHost = snackbarHost,
+        // With an add button the scaffold keeps the snackbar above it, and the button is lifted over the tab bar; with
+        // none there is nothing to lift it, so make the room here (Budgets, until its form exists).
+        snackbarHost = { Box(Modifier.padding(bottom = if (add == null) barClearance else 0.dp)) { snackbarHost() } },
     ) {
         if (header != null) item(key = HEADER_KEY) { header() }
         if (!loaded) return@CollapsingHeaderScaffold
@@ -141,9 +146,9 @@ private const val ARCHIVED_HEADER_KEY = "entity-list-archived-header"
 private const val ARCHIVED_KEY = "entity-list-archived"
 private const val FAB_CLEARANCE_KEY = "entity-list-fab-clearance"
 
-/** One [GroupedSection] island of [rows]. */
+/** One [GroupedSection] island of [rows]. Internal so the progress-meter samples and goldens draw the real section. */
 @Composable
-private fun EntitySection(
+internal fun EntitySection(
     rows: List<EntityRow>,
     modifier: Modifier = Modifier,
 ) {
@@ -157,14 +162,14 @@ private fun EntitySection(
 @Composable
 private fun EntityRowContent(entity: EntityRow) {
     val inset = if (entity.indent) PftTheme.spacing.xl else 0.dp
-    // Beside the title the figure takes width the text needs: from STACK_FONT_SCALE it goes under the supporting line.
+    // Beside the title the figure takes width the text needs: from STACK_FONT_SCALE it goes under it.
     val stacked = LocalDensity.current.fontScale >= STACK_FONT_SCALE
     val figureBelow = stacked && entity.trailing != null
     ListItem(
         headlineContent = { RowHeadline(entity, showFigure = !figureBelow) },
         modifier = Modifier.padding(start = inset),
         supportingContent =
-            if (entity.supporting != null || figureBelow) {
+            if (entity.hasSupportingContent(figureBelow)) {
                 { RowSupporting(entity, figureBelow) }
             } else {
                 null
@@ -176,10 +181,15 @@ private fun EntityRowContent(entity: EntityRow) {
     )
 }
 
+/** Whether the row has anything for the column under its title: words, a stacked figure, a meter or a note. */
+private fun EntityRow.hasSupportingContent(figureBelow: Boolean): Boolean =
+    supporting != null || figureBelow || progress != null || progressNote != null
+
 /**
- * The title and, when [showFigure], the row's money figure at the end of the same line. The figure is a
- * [MoneyText], one merged node that speaks the direction and the amount once; the row's own text does not repeat it.
- * The title takes the rest of the line and wraps, so the figure is never squeezed.
+ * The title with its status pill ([TitleWithBadge]: beside it when both fit, under it when not) and, when
+ * [showFigure], the row's money figure at the end of the same line. The figure is a [MoneyText], one merged node that
+ * speaks the direction and the amount once; the row's own text does not repeat it. The title takes the rest of the
+ * line and wraps, so neither the pill nor the figure is ever squeezed into it.
  */
 @Composable
 private fun RowHeadline(
@@ -187,26 +197,42 @@ private fun RowHeadline(
     showFigure: Boolean,
 ) {
     val figure = entity.trailing.takeIf { showFigure }
-    if (figure == null) {
+    val badge = entity.badge
+    if (figure == null && badge == null) {
         Text(entity.title)
-    } else {
-        val gap = Arrangement.spacedBy(PftTheme.spacing.sm)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = gap) {
-            Text(entity.title, Modifier.weight(1f))
-            MoneyText(figure.amount, figure.semantic)
-        }
+        return
+    }
+    val gap = Arrangement.spacedBy(PftTheme.spacing.sm)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = gap) {
+        val titleModifier = Modifier.weight(1f)
+        if (badge == null) Text(entity.title, titleModifier) else TitleWithBadge(entity.title, badge, titleModifier)
+        if (figure != null) MoneyText(figure.amount, figure.semantic)
     }
 }
 
-/** The supporting line and, when [figureBelow], the money figure under it. */
+/**
+ * The supporting line, then, when [figureBelow], the money figure under it, then the row's [ProgressMeter] and the
+ * [EntityRow.progressNote] under it (the last things in the column, so they sit under everything else the row says in
+ * words).
+ */
 @Composable
 private fun RowSupporting(
     entity: EntityRow,
     figureBelow: Boolean,
 ) {
+    val spacing = PftTheme.spacing
     Column {
         entity.supporting?.let { Text(it) }
         if (figureBelow) entity.trailing?.let { MoneyText(it.amount, it.semantic) }
+        entity.progress?.let { ProgressMeter(it, Modifier.padding(top = spacing.xs)) }
+        entity.progressNote?.let {
+            Text(
+                it,
+                Modifier.padding(top = spacing.xs),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
     }
 }
 

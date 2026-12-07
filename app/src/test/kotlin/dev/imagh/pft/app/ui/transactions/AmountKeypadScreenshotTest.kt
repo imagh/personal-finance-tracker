@@ -88,7 +88,7 @@ class AmountKeypadScreenshotTest {
                 {},
                 { _, text -> shown = shown.copy(amount = FieldState(text)) },
                 {},
-                TransactionPickActions({}, {}, {}, {}),
+                TransactionPickActions({}, {}, {}, {}, {}),
                 {},
             )
         compose.setContent {

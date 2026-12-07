@@ -49,8 +49,8 @@ import kotlin.math.sqrt
 
 /**
  * `BalanceCard` (Cobalt plan K6, D4, D6): the month's spend as a hero on the brand gradient, the
- * words "Spent this month", "In" and "Out", the two decorative ghost slabs above it and, only when a
- * budget is given, the meter. Fake data only. Pixels are the goldens' job (`HomeScreenshotTest`);
+ * words "Spent this month", "In" and "Out", the two decorative ghost slabs above it and, the
+ * two ghost slabs. Fake data only. Pixels are the goldens' job (`HomeScreenshotTest`);
  * the pixel probes here pin which token is drawn where, from the real draw pass.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -71,10 +71,8 @@ class BalanceCardTest {
     private fun card(
         expense: Paise = Paise(4_825_040),
         income: Paise = Paise(12_000_000),
-        budget: BudgetMeter? = null,
-    ) = BalanceCardModel("Household · November", expense, income, budget)
-
-    private val budget = BudgetMeter(0.64f, "64% of ₹75,000.00 budget · 5 days left")
+        title: String = "Household · November",
+    ) = BalanceCardModel(title, expense, income)
 
     private fun show(
         model: BalanceCardModel = card(),
@@ -92,11 +90,6 @@ class BalanceCardTest {
                 }
             }
         }
-    }
-
-    private fun change(model: BalanceCardModel) {
-        compose.runOnUiThread { shown = model }
-        compose.waitForIdle()
     }
 
     private fun text(value: String) = compose.onNode(hasText(value), useUnmergedTree = true)
@@ -183,9 +176,9 @@ class BalanceCardTest {
 
     @Test
     fun `every text on the card is solid onCard, hierarchy comes from size and weight`() {
-        show(card(budget = budget))
+        show()
         val layouts = allTextLayouts()
-        assertTrue("expected 8 or more texts: ${layouts.size}", layouts.size >= 8)
+        assertTrue("expected 5 or more texts: ${layouts.size}", layouts.size >= 5)
         layouts.forEach {
             assertEquals("'${it.layoutInput.text}' is not solid onCard", onCard(), it.layoutInput.style.color)
         }
@@ -221,51 +214,11 @@ class BalanceCardTest {
         compose.onAllNodes(hasText("₹0.00")).assertCountEquals(2)
     }
 
-    // --- the meter (hidden until slice D gives a budget, D6) --------------------------------------
-
-    @Test
-    fun `without a budget there is no meter label and the card is shorter than with one`() {
-        show()
-        compose.onAllNodes(hasText("budget", substring = true)).assertCountEquals(0)
-        val without = bounds("card").height
-        change(card(budget = budget))
-        text(budget.label).assertIsDisplayed()
-        val with = bounds("card").height
-        assertTrue("a meter adds height: $without vs $with", with >= without + 16f)
-    }
-
-    @Test
-    fun `the meter label is spoken once and the bar itself says nothing`() {
-        show(card(budget = budget))
-        compose.onAllNodes(hasText(budget.label)).assertCountEquals(1)
-        val rangeInfo =
-            compose
-                .onAllNodes(
-                    SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
-                    useUnmergedTree = true,
-                ).fetchSemanticsNodes()
-        assertTrue("the bar must not duplicate the label's words: $rangeInfo", rangeInfo.isEmpty())
-    }
-
-    @Test
-    fun `the meter fill covers the given fraction of its track`() {
-        show(card(budget = budget))
-        val label = boundsOf(budget.label)
-        val card = bounds("card")
-        val y = label.top - 8.5f
-        val inset = 20f + 18f // the gutter and the card padding
-        val track = card.width - 2 * inset
-        val left = card.left + inset
-        assertDrawn(onCard(), pixelAtDp(left + track * 0.60f, y), "inside the 64% fill")
-        val rest = pixelAtDp(left + track * 0.70f, y)
-        assertTrue("past the fill the track is not the fill colour: $rest", distance(onCard(), rest) > 0.1f)
-    }
-
     // --- decorative parts -------------------------------------------------------------------------
 
     @Test
-    fun `the ghosts, the icons and the bar carry no semantics, only the hero has a description`() {
-        show(card(budget = budget))
+    fun `the ghosts and the icons carry no semantics, only the hero has a description`() {
+        show()
         val nodes =
             compose
                 .onAllNodes(
@@ -514,11 +467,11 @@ class BalanceCardTest {
     }
 
     @Test
-    fun `at 200 percent a long title and meter label wrap whole`() {
-        val label = "64% of ₹75,000.00 budget · 5 days left in the household month"
-        show(card(budget = BudgetMeter(0.64f, label)), fontScale = 2f, widthDp = 320)
-        val layout = text(label).layout()
-        assertEquals(label.length, layout.getLineEnd(layout.lineCount - 1, visibleEnd = false))
+    fun `at 200 percent a long title wraps whole`() {
+        val title = "Household · a month with a rather long name for the card"
+        show(card(title = title), fontScale = 2f, widthDp = 320)
+        val layout = text(title).layout()
+        assertEquals(title.length, layout.getLineEnd(layout.lineCount - 1, visibleEnd = false))
         assertFalse("ellipsized", (0 until layout.lineCount).any { layout.isLineEllipsized(it) })
     }
 
@@ -542,14 +495,5 @@ class BalanceCardTest {
     @Test
     fun `a negative income is rejected`() {
         assertThrows(IllegalArgumentException::class.java) { card(income = Paise(-1)) }
-    }
-
-    @Test
-    fun `a meter fraction outside 0 to 1 or not a number is rejected, the ends are allowed`() {
-        listOf(-0.01f, 1.01f, Float.NaN, Float.POSITIVE_INFINITY).forEach {
-            assertThrows("fraction $it", IllegalArgumentException::class.java) { BudgetMeter(it, "x") }
-        }
-        assertEquals(0f, BudgetMeter(0f, "x").fraction, 0f)
-        assertEquals(1f, BudgetMeter(1f, "x").fraction, 0f)
     }
 }

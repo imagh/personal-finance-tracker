@@ -5,12 +5,13 @@ import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.RawQuery
 import androidx.sqlite.db.SupportSQLiteQuery
+import dev.imagh.pft.app.data.budget.BudgetTransactionEntity
 
 /**
  * The reads behind the month list, search and balances (slice C D5). No logic: [TransactionQuerySql] builds
  * the filter queries, and [RoomTransactionQueries] runs them and hands the rows to core.
  *
- * The three `@RawQuery` methods take a query that [TransactionQuerySql] built **with bound arguments only**:
+ * The four `@RawQuery` methods take a query that [TransactionQuerySql] built **with bound arguments only**:
  * the SQL text holds fixed fragments and `?` placeholders, never a value (CLAUDE.md Rule C). They are raw
  * only because the filter's optional parts and list sizes vary, and a fixed `@Query` would need a dozen
  * parameters.
@@ -28,6 +29,10 @@ interface TransactionQueryDao {
     /** The tag rows of those lines ([TransactionQuerySql.lineTags]); order unspecified. */
     @RawQuery
     suspend fun lineTags(query: SupportSQLiteQuery): List<TransactionLineTagEntity>
+
+    /** The budget rows of the transactions a [TransactionQuerySql.budgetLinks] query matches; order unspecified. */
+    @RawQuery
+    suspend fun budgetLinks(query: SupportSQLiteQuery): List<BudgetTransactionEntity>
 
     /**
      * Per account and direction, the paise of its live transactions (the balance input). Amounts, never

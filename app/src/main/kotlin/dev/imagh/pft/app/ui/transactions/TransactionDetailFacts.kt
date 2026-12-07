@@ -35,8 +35,8 @@ private class Fact(
 
 /**
  * The facts of [detail] as one island of label-and-value rows: the account (a transfer: from and to), the date and
- * time in the user's zone, the category, tags and note of a single item, the note, the bank reference and the
- * status. A value that is not set is left out, never shown as blank. Names come from [TransactionDetailUiState.names]
+ * time in the user's zone, the category, tags and note of a single item, the budgets, the note, the bank reference
+ * and the status. A value that is not set is left out, never shown as blank. Names come from [TransactionDetailUiState.names]
  * (archived ones included); one that is missing reads as the unknown word, never as an id.
  */
 @Composable
@@ -47,7 +47,11 @@ internal fun FactsSection(
     val zone = state.zone
     val formatter =
         remember(zone) { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withZone(zone) }
-    val facts = accountFacts(state, detail, formatter) + itemFacts(state, detail) + noteFacts(detail)
+    val facts =
+        accountFacts(state, detail, formatter) +
+            itemFacts(state, detail) +
+            budgetFacts(state, detail) +
+            noteFacts(detail)
     GroupedSection { facts.forEach { fact -> row { FactRow(fact) } } }
 }
 
@@ -99,6 +103,26 @@ private fun itemFacts(
         }
     val note = single.note?.let { Fact(stringResource(R.string.transaction_detail_item_note), it) }
     return listOfNotNull(category, tags, note)
+}
+
+/**
+ * The budgets the transaction is assigned to (slice D D4g), by name sorted without regard to case, archived and
+ * deleted ones included; one with no name reads as unknown, never as an id. Left out when there are none.
+ */
+@Composable
+private fun budgetFacts(
+    state: TransactionDetailUiState,
+    detail: TransactionDetail,
+): List<Fact> {
+    val ids = detail.transaction.budgetIds
+    if (ids.isEmpty()) return emptyList()
+    val unknown = stringResource(R.string.transaction_unknown_account)
+    val names =
+        ids
+            .map { state.names.budgets[it] ?: unknown }
+            .sortedWith(TAG_ORDER)
+            .joinToString(", ")
+    return listOf(Fact(stringResource(R.string.transaction_detail_budgets), names))
 }
 
 /** The note, the bank reference and the status; an unset one is left out. */

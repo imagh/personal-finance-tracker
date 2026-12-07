@@ -6,12 +6,19 @@ import dev.imagh.pft.app.data.audit.RoomAuditLog
 import dev.imagh.pft.app.testing.RoomTestKit
 import dev.imagh.pft.app.testing.TestDatabase
 import dev.imagh.pft.app.testing.awaitMain
+import dev.imagh.pft.budget.Budget
+import dev.imagh.pft.budget.BudgetCounting
+import dev.imagh.pft.budget.BudgetDraft
+import dev.imagh.pft.budget.period.BudgetSchedule
+import dev.imagh.pft.budget.period.PeriodType
 import dev.imagh.pft.ledger.audit.AuditEntry
 import dev.imagh.pft.ledger.audit.AuditLog
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.ledger.transaction.TransactionWithLines
+import dev.imagh.pft.money.Paise
 import kotlinx.coroutines.runBlocking
 import java.time.Clock
+import java.time.LocalDate
 
 /**
  * The world every transaction-form ViewModel test starts from: real in-memory Room through the production
@@ -47,6 +54,12 @@ internal class EditHarness {
 
     fun <T> blocking(block: suspend () -> T): T = runBlocking { block() }
 
+    /** A MANUAL budget of Rs 10,000 (the kind a transaction is assigned to) on [schedule], monthly from 1 Nov. */
+    fun manualBudget(
+        name: String,
+        schedule: BudgetSchedule = BudgetSchedule(PeriodType.MONTHLY, LocalDate.of(2026, 11, 1)),
+    ): Budget = blocking { kit.budgets.create(BudgetDraft(name, schedule, Paise(1_000_000), BudgetCounting.Manual)) }
+
     fun start(): EditHarness {
         blocking { world.start() }
         return this
@@ -65,7 +78,7 @@ internal class EditHarness {
         val vm =
             TransactionEditViewModel(
                 EditStore(kit.transactions, kit.transfers),
-                EditLookups(kit.accounts, kit.categories, kit.tags),
+                EditLookups(kit.accounts, kit.categories, kit.tags, kit.budgets),
                 { clock },
                 TransactionEditRequest(id, type, split),
             )

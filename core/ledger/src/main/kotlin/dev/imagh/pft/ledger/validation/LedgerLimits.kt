@@ -21,6 +21,9 @@ object LedgerLimits {
     /** Most lines (items) on one transaction (IT §3.6). */
     const val MAX_LINES_PER_TRANSACTION = 50
 
+    /** Most budgets one transaction may be assigned to (plan BD16). */
+    const val MAX_BUDGETS_PER_TRANSACTION = 20
+
     /** Longest note on a transaction line, in characters: the same bound as a title (IT §3.6). */
     const val MAX_LINE_NOTE_LENGTH = 200
 

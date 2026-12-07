@@ -7,6 +7,7 @@ import dev.imagh.pft.app.log.EntityAction
 import dev.imagh.pft.app.log.SafeLog
 import dev.imagh.pft.app.testing.awaitMain
 import dev.imagh.pft.ledger.audit.AuditAction
+import dev.imagh.pft.ledger.ids.BudgetId
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.ledger.transaction.LineDraft
 import dev.imagh.pft.ledger.transaction.TransactionDraft
@@ -63,7 +64,7 @@ class TransactionDetailViewModelTest {
                     reads++
                     NameLookups.read(h.kit.accounts, h.kit.categories, h.kit.tags)
                 },
-                HistorySource(h.kit.auditQueries, h.kit.identity, h.kit.recordNames),
+                HistorySource(h.kit.auditQueries, h.kit.identity, h.kit.recordNames, h.kit.budgetNames),
             )
         val vm = TransactionDetailViewModel(store, { h.now }, raw)
         if (wait) awaitMain { vm.state.value.loaded }
@@ -224,6 +225,52 @@ class TransactionDetailViewModelTest {
         names.tags[world.trip.meta.id.value] shouldBe "Trip"
         names.accounts[world.bank.meta.id.value] shouldBe "HDFC"
     }
+
+    @Test
+    fun `a budget the transaction is in reads by name in the facts and history, archived or deleted too`() {
+        val saved = expense()
+        val goa = h.manualBudget("Goa trip")
+        val wedding = h.manualBudget("Wedding")
+        val old = h.manualBudget("Old")
+        h.blocking {
+            val ids = setOf(goa.meta.id, wedding.meta.id, old.meta.id)
+            h.kit.transactions.edit(saved.transaction.meta.id, draftOf(saved, ids))
+            h.kit.budgets.archive(wedding.meta.id)
+            h.kit.budgets.delete(old.meta.id)
+        }
+
+        val state = open(saved.transaction.meta.id.value).state.value
+
+        state.detail!!.transaction.budgetIds shouldBe setOf(goa.meta.id, wedding.meta.id, old.meta.id)
+        state.names.budgets shouldBe
+            mapOf(goa.meta.id to "Goa trip", wedding.meta.id to "Wedding", old.meta.id to "Old")
+        state.history!!.names.budgets shouldBe
+            mapOf(goa.meta.id.value to "Goa trip", wedding.meta.id.value to "Wedding", old.meta.id.value to "Old")
+    }
+
+    @Test
+    fun `a transaction with no budget reads no budget name`() {
+        val saved = expense()
+
+        val state = open(saved.transaction.meta.id.value).state.value
+
+        state.names.budgets shouldBe emptyMap()
+        state.history!!.names.budgets shouldBe emptyMap()
+    }
+
+    /** The stored [saved] expense as a draft that changes only its budgets to [ids]. */
+    private fun draftOf(
+        saved: TransactionWithLines,
+        ids: Set<BudgetId>,
+    ) = TransactionDraft(
+        TransactionType.EXPENSE,
+        saved.transaction.amount,
+        saved.transaction.occurredAt,
+        saved.transaction.accountId,
+        title = saved.transaction.title,
+        lines = saved.lines.map { LineDraft(it.meta.id, it.amount, it.categoryId, it.tagIds) },
+        budgetIds = ids,
+    )
 
     // --- Delete
 

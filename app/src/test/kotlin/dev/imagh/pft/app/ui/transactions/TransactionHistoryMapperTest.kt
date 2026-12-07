@@ -1,6 +1,7 @@
 package dev.imagh.pft.app.ui.transactions
 
 import dev.imagh.pft.app.ui.common.HistoryEntry
+import dev.imagh.pft.app.ui.common.HistoryNames
 import dev.imagh.pft.app.ui.transactions.HistoryFixtures.IN_LEG
 import dev.imagh.pft.app.ui.transactions.HistoryFixtures.TXN
 import dev.imagh.pft.app.ui.transactions.HistoryFixtures.akash
@@ -78,6 +79,7 @@ class TransactionHistoryMapperTest {
                     "description" to ("Old" to null),
                     "bank_ref" to (null to "UTR1"),
                     "state" to ("UNVERIFIED" to "VERIFIED"),
+                    "budget_ids" to (null to "b-goa"),
                 ),
             )
 
@@ -90,6 +92,7 @@ class TransactionHistoryMapperTest {
                 "Title none → Lunch",
                 "Description Old → none",
                 "Bank ref none → UTR1",
+                "Budgets none → Goa trip",
                 "Status Unverified → Verified",
             )
     }
@@ -228,6 +231,29 @@ class TransactionHistoryMapperTest {
     }
 
     @Test
+    fun `a budget ids change becomes budget names, sorted by name without regard to case, not by id`() {
+        val shown =
+            only(txn("e1", t1, UPDATE, "budget_ids" to ("b-goa,b-old" to "b-goa,b-old,b-wed")))
+
+        shown.changes shouldBe listOf("Budgets archived trip, Goa trip → archived trip, Goa trip, Wedding")
+    }
+
+    @Test
+    fun `removing every budget reads none`() {
+        val shown = only(txn("e1", t1, UPDATE, "budget_ids" to ("b-goa" to null)))
+
+        shown.changes shouldBe listOf("Budgets Goa trip → none")
+    }
+
+    @Test
+    fun `a budget with no name, such as one that was never stored, reads as unknown, never as its id`() {
+        val shown = only(txn("e1", t1, UPDATE, "budget_ids" to ("b-gone,b-goa" to "b-goa")))
+
+        shown.changes shouldBe listOf("Budgets Goa trip, unknown → Goa trip")
+        shown.changes.joinToString().contains("b-gone") shouldBe false
+    }
+
+    @Test
     fun `clearing every tag reads none`() {
         val shown =
             map(
@@ -296,6 +322,19 @@ class TransactionHistoryMapperTest {
         refs.tags shouldBe setOf("g-1", "g-2", "g-3")
         refs.users shouldBe setOf(akash)
         refs.devices shouldBe setOf(pixel)
+    }
+
+    @Test
+    fun `referencedIds also lists every budget on both sides of a budget ids change`() {
+        val refs =
+            TransactionHistoryMapper.referencedIds(
+                listOf(
+                    txn("e1", t1, UPDATE, "budget_ids" to ("b-1,b-2" to "b-2,b-3")),
+                    txn("e2", t2, UPDATE, "budget_ids" to ("b-4" to null)),
+                ),
+            )
+
+        refs.budgets shouldBe setOf("b-1", "b-2", "b-3", "b-4")
     }
 
     // --- Byline, time, order

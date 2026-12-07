@@ -5,6 +5,8 @@ import dev.imagh.pft.app.data.RoomTransactionRunner
 import dev.imagh.pft.app.data.account.RoomAccountRepository
 import dev.imagh.pft.app.data.audit.RoomAuditLog
 import dev.imagh.pft.app.data.audit.RoomAuditQueries
+import dev.imagh.pft.app.data.budget.RoomBudgetRepository
+import dev.imagh.pft.app.data.budget.RoomBudgetRevisionRepository
 import dev.imagh.pft.app.data.category.RoomCategoryRepository
 import dev.imagh.pft.app.data.identity.RoomIdentityRepository
 import dev.imagh.pft.app.data.settings.RoomAppSettingsRepository
@@ -12,6 +14,12 @@ import dev.imagh.pft.app.data.tag.RoomTagRepository
 import dev.imagh.pft.app.data.transaction.RoomTransactionLineRepository
 import dev.imagh.pft.app.data.transaction.RoomTransactionQueries
 import dev.imagh.pft.app.data.transaction.RoomTransactionRepository
+import dev.imagh.pft.budget.BudgetAssignmentCheck
+import dev.imagh.pft.budget.BudgetNames
+import dev.imagh.pft.budget.BudgetProgressService
+import dev.imagh.pft.budget.BudgetService
+import dev.imagh.pft.budget.BudgetStores
+import dev.imagh.pft.budget.scope.BudgetScopeCheck
 import dev.imagh.pft.ledger.account.AccountService
 import dev.imagh.pft.ledger.audit.AuditLog
 import dev.imagh.pft.ledger.audit.AuditRecorder
@@ -20,6 +28,7 @@ import dev.imagh.pft.ledger.category.CategoryService
 import dev.imagh.pft.ledger.identity.IdentityService
 import dev.imagh.pft.ledger.ids.Uuid7
 import dev.imagh.pft.ledger.query.RecordNames
+import dev.imagh.pft.ledger.query.SpendingQueries
 import dev.imagh.pft.ledger.settings.SettingsService
 import dev.imagh.pft.ledger.setup.FirstRunService
 import dev.imagh.pft.ledger.tag.TagService
@@ -74,8 +83,14 @@ class AppServices(
     /** Tags. */
     val tagRepository = RoomTagRepository(database.tagDao())
 
+    /** Budgets with their scope join rows, written in one Room transaction each. */
+    val budgetRepository = RoomBudgetRepository(database.budgetDao(), runner)
+
+    /** Budget limit revisions. */
+    val budgetRevisionRepository = RoomBudgetRevisionRepository(database.budgetRevisionDao())
+
     /** Transactions (payment facts). */
-    val transactionRepository = RoomTransactionRepository(database.transactionDao())
+    val transactionRepository = RoomTransactionRepository(database.transactionDao(), runner)
 
     /** Transaction lines (items) with their tags, written in one Room transaction each. */
     val transactionLineRepository = RoomTransactionLineRepository(database.transactionLineDao(), runner)
@@ -104,9 +119,30 @@ class AppServices(
     /** First-run setup: the identity and the default categories in one transaction. */
     val firstRun = FirstRunService(runner, identity, categories)
 
+    /** Validates the categories and tags a budget's scope adds (slice D D2b). */
+    private val budgetScopeCheck = BudgetScopeCheck(categoryRepository, tagRepository)
+
+    /** Budgets: create, edit, archive, unarchive, delete, restore, read, list and the assignable list. */
+    val budgets =
+        BudgetService(
+            runner,
+            writer,
+            BudgetStores(budgetRepository, budgetRevisionRepository),
+            budgetScopeCheck,
+            settings,
+            ids,
+        )
+
     /** The line rules both transaction services share (slice C D3): one instance, so the sum check is in one place. */
     private val transactionLines =
-        TransactionLines(writer, transactionLineRepository, categoryRepository, tagRepository, ids)
+        TransactionLines(
+            writer,
+            transactionLineRepository,
+            categoryRepository,
+            tagRepository,
+            ids,
+            BudgetAssignmentCheck(budgetRepository),
+        )
 
     /**
      * Transactions: create, edit, delete, restore, mark verified and read, each with its lines (items).
@@ -145,9 +181,25 @@ class AppServices(
     val transactionQueries =
         RoomTransactionQueries(database.transactionQueryDao(), accountRepository, categoryRepository, runner)
 
+    /**
+     * The live expenses in a window, uncapped, for budgets (slice D D2a). It is [transactionQueries] seen
+     * through core's [SpendingQueries], not a second object.
+     */
+    val spendingQueries: SpendingQueries = transactionQueries
+
+    /**
+     * How each budget stands: the tab's overview, a budget's detail and past periods, and Home's cards (slice D
+     * D2c). Counts in core over [spendingQueries], one read per call.
+     */
+    val budgetProgress =
+        BudgetProgressService(runner, budgetRepository, budgetRevisionRepository, spendingQueries, categoryRepository)
+
     /** The audit history of one transaction and its lines, removed lines included. */
     val auditQueries = RoomAuditQueries(database.auditDao())
 
     /** The name of an account, category or tag by id, deleted ones included: what the audit history names. */
     val recordNames = RecordNames(accountRepository, categoryRepository, tagRepository)
+
+    /** The name of a budget by id, deleted ones included: what a transaction's history and detail name (D4g). */
+    val budgetNames = BudgetNames(budgetRepository)
 }

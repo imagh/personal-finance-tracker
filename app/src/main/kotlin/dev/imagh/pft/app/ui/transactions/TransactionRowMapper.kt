@@ -11,6 +11,8 @@ import dev.imagh.pft.ledger.transaction.LedgerTransaction
 import dev.imagh.pft.ledger.transaction.TransactionLine
 import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.ledger.transaction.TxnState
+import dev.imagh.pft.money.Paise
+import dev.imagh.pft.money.PaiseFormat
 
 /** What a transfer's meta puts between the source and the target account. */
 private const val TRANSFER_ARROW = " → "
@@ -23,12 +25,14 @@ private const val TRANSFER_ARROW = " → "
  * @property typeLabel the name of a transaction type ("Expense"), a title's last fallback.
  * @property uncategorised the category text of a line with no category.
  * @property unknown the name shown for an account that is not in the lookups, so no row reads blank.
+ * @property partOf "of ₹2,000.00" from the formatted whole, for a row that shows only the part a budget counts.
  */
 internal class RowTexts(
     val items: (Int) -> String,
     val typeLabel: (TransactionType) -> String,
     val uncategorised: String,
     val unknown: String,
+    val partOf: (String) -> String,
 )
 
 /**
@@ -50,19 +54,42 @@ internal object TransactionRowMapper {
      * The row for [entry], with names from [names] and words from [texts]. The row is tappable only when
      * [onClick] is given; a tappable row also carries the shared-element key its detail grows from
      * ([SharedElements.transaction] of [routeId]), so the row and the detail it opens move as one (slice C C6).
+     *
+     * [shown] is for a list of what a **budget counts** (slice D): the part of an expense that counts, which
+     * becomes the row's amount, with the whole as the row's [TransactionRowModel.partOf] ("of ₹2,000.00") when it
+     * is smaller than the whole. Null (the default) leaves the row exactly as it was.
+     *
+     * @throws IllegalArgumentException if [shown] is given for a transfer, or is not above zero and at most the
+     *   transaction's amount.
      */
     fun toModel(
         entry: LedgerEntry,
         names: NameLookups,
         texts: RowTexts,
+        shown: Paise? = null,
         onClick: (() -> Unit)? = null,
     ): TransactionRowModel =
         when (entry) {
-            is LedgerEntry.Single -> single(entry, names, texts, onClick)
-            is LedgerEntry.Transfer -> transfer(entry, names, texts, onClick)
+            is LedgerEntry.Single -> single(entry, names, texts, onClick).showing(entry, shown, texts)
+            is LedgerEntry.Transfer -> {
+                require(shown == null) { "a transfer is never counted by a budget" }
+                transfer(entry, names, texts, onClick)
+            }
         }.let { model ->
             if (onClick == null) model else model.copy(sharedKey = SharedElements.transaction(entry.routeId()))
         }
+
+    /** This row showing only [shown] of the expense: that part as the amount, the whole as [partOf]. */
+    private fun TransactionRowModel.showing(
+        entry: LedgerEntry.Single,
+        shown: Paise?,
+        texts: RowTexts,
+    ): TransactionRowModel {
+        if (shown == null) return this
+        val whole = entry.transaction.amount
+        require(shown > Paise.ZERO && shown <= whole) { "a shown part is above zero and at most the whole" }
+        return if (shown == whole) this else copy(amount = shown, partOf = texts.partOf(PaiseFormat.format(whole)))
+    }
 
     private fun single(
         entry: LedgerEntry.Single,

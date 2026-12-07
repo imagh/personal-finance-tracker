@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,12 +41,6 @@ import dev.imagh.pft.app.ui.theme.PftSymbol
 import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.money.Paise
 import dev.imagh.pft.money.PaiseFormat
-
-/**
- * The alpha of the meter's track: `onCard` over the gradient. With the solid `onCard` fill it keeps
- * the fill at 3:1 or more against the track on every palette and mode (`ColorContrastTest`).
- */
-internal const val METER_TRACK_ALPHA = 0.22f
 
 /**
  * The alpha of the card's decorative ring: `onCard` over the gradient, drawn behind the text. The ring
@@ -101,30 +96,7 @@ private val GhostNearInset = 14.dp
 private val GhostShape = RoundedCornerShape(20.dp)
 
 private val CardPadding = 18.dp
-private val MeterHeight = 5.dp
-private val MeterShape = RoundedCornerShape(3.dp)
-private val MeterLabelGap = 6.dp
 private val ArrowSize = 16.dp
-
-/**
- * What the meter shows: how much of the budget is used and the words that say so. A meter is drawn
- * only for a budget that exists (Cobalt plan D6), so it is optional on [BalanceCardModel].
- *
- * @property fraction the share of the budget used, from 0 to 1 inclusive; the caller clamps an
- *   over-budget share to 1 and says "over" in [label].
- * @property label the words beside the bar ("64% of ₹75,000.00 budget · 5 days left"), already
- *   formatted by the caller. It is the only thing a screen reader says about the meter.
- * @throws IllegalArgumentException if [fraction] is not a number from 0 to 1.
- */
-@Immutable
-data class BudgetMeter(
-    val fraction: Float,
-    val label: String,
-) {
-    init {
-        require(fraction in 0f..1f) { "a meter fraction is a number from 0 to 1" }
-    }
-}
 
 /**
  * Everything [BalanceCard] shows, as plain data: no entity and no month logic. Home builds it
@@ -133,7 +105,6 @@ data class BudgetMeter(
  * @property title the card's heading ("Household · November"), already composed by the caller.
  * @property expense the month's spend: the hero, and the "Out" figure. A magnitude.
  * @property income the month's income: the "In" figure. A magnitude.
- * @property budget the budget meter, or null for none: the card then draws no bar and no label.
  * @throws IllegalArgumentException if [expense] or [income] is negative.
  */
 @Immutable
@@ -141,7 +112,6 @@ data class BalanceCardModel(
     val title: String,
     val expense: Paise,
     val income: Paise,
-    val budget: BudgetMeter? = null,
 ) {
     init {
         require(expense.value >= 0) { "a month's spend is a magnitude" }
@@ -152,9 +122,9 @@ data class BalanceCardModel(
 /**
  * Home's balance card (Cobalt plan D4, step K6): the month's spend as a hero on the brand gradient
  * (`cardStart` at 0%, `cardMid` at 55%, `cardEnd` at 100% on a true 135 degree line, as the mockup's CSS),
- * a decorative ring at the right, two decorative slabs (`cardGhost2`, `cardGhost`) peeking above it, the
- * words "Spent this month", "In" and "Out" and, only when
- * [BalanceCardModel.budget] is given, the budget meter (hidden until slice D, D6). It is inset by
+ * a decorative ring at the right, two decorative slabs (`cardGhost2`, `cardGhost`) peeking above it and the
+ * words "Spent this month", "In" and "Out". It has no budget meter: budgets are pages of their own after it
+ * ([HomeCardPager], plan D4f), drawn on the same surface ([CardSurface]). It is inset by
  * the screen gutter like `GroupedSection`, and its top edge is the far ghost's, so it needs no
  * extra top spacing. Plain data in, no entity and no ViewModel: Home builds the model from this month's totals
  * (slice C, C4d), and the samples and the debug catalogue render it with fake data.
@@ -172,19 +142,40 @@ data class BalanceCardModel(
  * "Expense, ₹48,250.40"); "In" and "Out" name the two figures and show them unsigned. [MoneyText]
  * cannot draw income on the blue (green on blue is refused), so these two figures are plain text in
  * `PaiseFormat`'s output and the `amountRow` style (tabular digits). Each of "In" and "Out" is one
- * merged node that says its word and its figure once; the arrows, the ghosts and the meter bar have
- * no semantics, so the meter's label is said once.
+ * merged node that says its word and its figure once; the arrows and the ghosts have no semantics.
  *
  * **Large text.** The hero shrinks and never clips ([MoneyText]). "In" and "Out" sit side by side
  * when both fit the card's width and one under the other when they do not, so a long amount is never
  * cut; the title and the labels wrap.
  *
  * @param model what to show.
+ * @param fillHeight fill the height it is given (a page of the pager, whose pages are all as tall as the tallest)
+ *   instead of wrapping its content.
  */
 @Composable
 fun BalanceCard(
     model: BalanceCardModel,
     modifier: Modifier = Modifier,
+    fillHeight: Boolean = false,
+) {
+    CardSurface(modifier, fillHeight) { CardContent(model) }
+}
+
+/**
+ * The surface every Home card page is drawn on: the gutter, the two ghost slabs, the gradient with its ring and the
+ * padding, so the month card and the budget pages are one look. The ghosts and the ring are decoration (no
+ * semantics); the content is the caller's.
+ *
+ * @param fillHeight fill the height given instead of wrapping the content, so a page can be as tall as its siblings.
+ * @param cardModifier applied to the card itself after it is clipped to its shape (a tap with its ripple clipped, for
+ *   example), not to the gutter around it.
+ */
+@Composable
+internal fun CardSurface(
+    modifier: Modifier = Modifier,
+    fillHeight: Boolean = false,
+    cardModifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     val brand = PftTheme.brand
     Box(modifier.fillMaxWidth().padding(horizontal = PftTheme.spacing.gutter)) {
@@ -194,12 +185,13 @@ fun BalanceCard(
             Modifier
                 .padding(top = GhostFarPeek)
                 .fillMaxWidth()
+                .then(if (fillHeight) Modifier.fillMaxHeight() else Modifier)
                 .clip(PftTheme.shapes.card)
+                .then(cardModifier)
                 .drawBehind { drawCardBackground(brand) }
                 .padding(CardPadding),
-        ) {
-            CardContent(model)
-        }
+            content = content,
+        )
     }
 }
 
@@ -242,7 +234,7 @@ private fun Ghost(
     )
 }
 
-/** The title, the caption, the hero, the optional meter and "In" and "Out". */
+/** The title, the caption, the hero and "In" and "Out". */
 @Composable
 private fun CardContent(model: BalanceCardModel) {
     val onCard = PftTheme.brand.onCard
@@ -260,30 +252,7 @@ private fun CardContent(model: BalanceCardModel) {
         onColor = onCard,
         fadeDecimals = true,
     )
-    model.budget?.let { Meter(it) }
     InOut(model.income, model.expense, Modifier.padding(top = PftTheme.spacing.md))
-}
-
-/** The budget bar and its words. The bar has no semantics: [BudgetMeter.label] is what is spoken. */
-@Composable
-private fun Meter(meter: BudgetMeter) {
-    val onCard = PftTheme.brand.onCard
-    Box(
-        Modifier
-            .padding(top = PftTheme.spacing.md)
-            .fillMaxWidth()
-            .height(MeterHeight)
-            .clip(MeterShape)
-            .background(onCard.copy(alpha = METER_TRACK_ALPHA)),
-    ) {
-        Box(Modifier.fillMaxWidth(meter.fraction).fillMaxHeight().background(onCard))
-    }
-    Text(
-        meter.label,
-        color = onCard,
-        style = MaterialTheme.typography.bodySmall,
-        modifier = Modifier.padding(top = MeterLabelGap),
-    )
 }
 
 /**

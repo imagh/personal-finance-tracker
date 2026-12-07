@@ -68,7 +68,7 @@ class TransactionAmountKeypadTest {
                 {},
                 { field, text -> if (field == EditField.AMOUNT) state = state.copy(amount = state.amount.edit(text)) },
                 {},
-                TransactionPickActions({}, {}, {}, {}),
+                TransactionPickActions({}, {}, {}, {}, {}),
                 {},
                 onItems = {},
             )

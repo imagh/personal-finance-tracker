@@ -2,7 +2,7 @@
 
 Status: **DS1 (colour, `PftTheme`, window themes), DS2 (type, shape, spacing, bundled serif,
 screenshot harness, debug catalogue), DS3 (icons, category palette, `CategoryGlyph`, emoji policy), DS4 (motion tokens,
-`CollapsingHeaderScaffold`, `BottomActionBar`), DS5 (`MoneyText`, `StatusChip`, `GroupedSection`, `EmptyState`), DS6e
+`CollapsingHeaderScaffold`, `BottomActionBar`), DS5 (`MoneyText`, `StatusChip`, `GroupedSection`, `EmptyState`), D4a (`ProgressMeter`, the `EntityRow` progress slot), DS6e
 (`HeaderIconButton`, icon-only header actions) and DS6g (the type pairing and per-role optical size) are built.**
 
 The plan is the spec; this page records what is built and how to extend it.
@@ -420,7 +420,7 @@ primary action.
   subtitle and lower band fade out (three times faster than the collapse). While fully expanded
   only the large title exists in the tree, and while fully collapsed only the bar title, so
   assistive technology never reads the title twice.
-- **`HeaderIconButton(symbol: PftSymbol, label: String, onClick)`** (`ui/common`) is the only
+- **`HeaderIconButton(symbol: PftSymbol, label: String, onClick, enabled = true)`** (`ui/common`) is the only
   control a header's `actions` row holds: an M3 `IconButton` around a 24dp `Icon` of a registry
   symbol, tinted `onSurfaceVariant`, announced as a button named `label`. A blank `label` throws
   `IllegalArgumentException`, so an unlabelled icon cannot ship. Compose gives it a touch target of at
@@ -429,10 +429,13 @@ primary action.
   wrapper because it enforces the owner's contract (no text, mandatory label, registry symbol) and
   has many named consumers: Home search and filter, list and settings back, budget-detail overflow,
   and the period stepper below.
-- **Period.** `period: HeaderPeriod(onPrevious, onNext)` (Dashboard only) draws the chevron stepper
+- **Period.** `period: HeaderPeriod(onPrevious, onNext, canPrevious = true, canNext = true)` (Dashboard only) draws the chevron stepper
   (`CHEVRON_LEFT` / `CHEVRON_RIGHT` through `HeaderIconButton`; "Previous period" / "Next period" for TalkBack) and makes a horizontal swipe of more than 48dp on
   the *expanded* header step the period: toward the end of the line is previous. Vertical drags stay
-  with the scroll. C4's `PeriodSwitcher` adds the directional slide on top of this.
+  with the scroll. C4's `PeriodSwitcher` adds the directional slide on top of this. `canPrevious` / `canNext` false (D4d: a
+  budget's first and current period) draw that chevron **disabled** (`HeaderIconButton(enabled = false)`: dimmed to 38%, spoken as
+  disabled) and make the swipe that way do nothing: a boundary of the stepper, not a hidden control. A screen with a single
+  period passes `period = null` (no chevrons, no swipe), never a stepper with both sides disabled.
 - **Insets.** Edge-to-edge with `WindowInsets.safeDrawing`. `bottomBar` (nullable) sits in
   `imePadding()` and `BottomActionBar` pads by `safeDrawing` at the bottom and sides, so Save rides
   above the keyboard. With **no** bottom bar the list and the FAB are padded by the bottom inset:
@@ -596,6 +599,34 @@ only cue). Colours (`chipColors`): the money container pairs for Positive, Negat
 (`onXContainer` on `xContainer`, 4.5:1 pinned), and `surfaceContainerHighest` with `onSurface` for
 Neutral. `labelMedium`, `extraLarge` shape, one merged semantics node. Not interactive.
 
+### `ProgressMeter` (D4a)
+
+`ProgressMeter(model: ProgressMeterModel)`: a thin bar for "how much of a limit is used". `ProgressMeterModel(verifiedBps,
+unverifiedBps, thresholdBps, tone: MoneyTone, label)` is plain data in **basis points of the track** (10,000 is the whole
+bar); the model never throws for an out-of-range share, it exposes what is drawn: a negative share draws as 0, a verified
+share over 100% draws a full track, the unverified segment is trimmed to what the verified fill leaves (the two never pass
+the track), and the threshold is clamped to 0..10,000. A blank `label` is refused (the bar is not read aloud).
+
+- **Parts.** An 8dp track (`onSurface` at 14%, translucent so it reads on the island or the canvas), a solid **verified**
+  fill in the tone's colour, a **hatched** segment after it for the unverified part (diagonal 2dp stripes every 6dp in the
+  same tone, the track showing between them: B-3, never colour alone) and a 3dp rounded **tick** at the threshold that
+  overhangs the bar by 3dp each end, so it still shows over the fill. The tick is kept whole on the track at both ends.
+- **Colour** (`meterColors`, pure): Positive, Negative and Warning use the money tokens (the same green, red and amber the
+  amounts use), Neutral `onSurfaceVariant`, the tick `onSurface`. `ColorContrastTest` pins, for every palette, both
+  modes, both surface styles and on the canvas and the island: fill vs track >= 3:1, tick vs track and vs surface >= 3:1,
+  hatch stripe vs the track between the stripes >= 3:1.
+- **Accessibility.** The bar is decorative: no role, no range, its parts say nothing. The one node it adds is the root, whose
+  description is the model's `label`, so a row that merges its descendants speaks it once; the row's own text must not
+  repeat it. It is the same height at every font scale.
+- **In a row.** `EntityRow.progress` (null by default) draws it as the last thing in the text column, under the supporting
+  line and under the figure when that stacks below at 1.5x text and up. Named consumers: budget rows and detail (D),
+  the Home budget pages, loan (F3) and goal (G2) rows. Two more optional slots, both null by default (D4b):
+  `EntityRow.badge` (`RowBadge(label, tone)`: a `StatusChip` pill beside the title when both fit next to the figure, else under the
+  title (`TitleWithBadge`), so a state is a word and never colour alone and the pill never squeezes the title) and `EntityRow.progressNote` (a line of words under
+  the meter, such as "unverified"; visible text spoken with the row, so the meter's label leaves it out).
+- Tags for tests: `ProgressMeterTags` (root, track, verified, unverified, tick). Goldens: `progress-meter-*`
+  (`ProgressMeterScreenshotTest`).
+
 ### `GroupedSection`
 
 `GroupedSection { row(onClick?) { ... } }`: the replacement for cards. Inset by the 20dp gutter,
@@ -644,8 +675,8 @@ slice C (C4d) wires the month's totals.
   fadeDecimals = true)` on the `cardStart`, `cardMid`, `cardEnd` gradient, `PftShapes.card`, with two decorative slabs
   (`cardGhost2`, `cardGhost`) peeking above it. Over the hero: the caller's title and the caption "Spent this month".
   Under it: "In" and "Out" (unsigned `PaiseFormat` figures in `amountRow`: `MoneyText` cannot draw income on the blue),
-  side by side when both fit and stacked otherwise. The budget meter and its label are drawn only when
-  `BalanceCardModel.budget` is given (hidden until slice D, Cobalt plan D6).
+  side by side when both fit and stacked otherwise. The card has no budget meter: budgets are pages of their own after
+  it (see "Home card pager" below), drawn on the same surface (`CardSurface`: gutter, ghosts, gradient, ring, padding).
 - **Gradient and ring.** The gradient is the mockup's CSS `linear-gradient(135deg, start 0%, mid 55%, end 100%)`:
   stops at 0, 0.55 and 1 on a true 45 degree line through the card centre, `(w + h) / sqrt 2` long (`cardGradientLine`),
   not Compose's corner-to-corner default. Over it, behind the text and clipped by the card, a decorative ring: the
@@ -655,12 +686,27 @@ slice C (C4d) wires the month's totals.
   text, so `ColorContrastTest` pins `onCard` over the ringed mid and end stops, over the ringed gradient at the ring's
   furthest reach toward the start (`RING_MIN_LINE_FRACTION`, 0.28) and the faded decimals over the ringed mid and
   end stops at 3:1, in every palette and mode. The ring never reaches the start corner: ringed, Cobalt light's start
-  would be 4.2:1. The meter's fill is `onCard` over a track of `onCard` at `METER_TRACK_ALPHA` (0.22), held to 3:1.
+  would be 4.2:1. The budget page's meter (`cardMeterColors`) is `onCard` for fill, tick and hatch over a track of
+  `onCard` at `CARD_TRACK_ALPHA` (0.22), each held to 3:1 against the track on every gradient stop and under the ring.
 - **Spoken.** The hero says "Expense, ₹48,250.40"; "In" and "Out" are one merged node each (word, then figure); the
-  arrows, ghosts and meter bar have no semantics, so the meter's label is said once.
+  arrows and ghosts have no semantics.
 - **Large text.** The hero shrinks as `MoneyText` does. The card is inset by the gutter and has 18dp padding, so on a
   320dp window it holds 244dp: a figure of 100 crore fits one line at 200%, and `Paise.MAX_AMOUNT` wraps whole at the
   smallest step (never cut).
+- **Home card pager (D4f, `HomeCardPager`, `BudgetHomeCard`).** With one or more pinned budgets the month card
+  becomes a `HorizontalPager`: page 0 is always the `BalanceCard`, then one `BudgetHomeCard` per pin in pin order, with
+  dots under it. With none there is no pager, no dots and no swipe (the month card alone, as before). A budget page is
+  the month card's surface with the name and period, the spent hero (`MoneyText`, neutral, `onColor = onCard`), "of
+  the limit", a `ProgressMeter(onCard = true)` and "left or over by, days left". **No status colour on the blue:** the
+  money tokens (red, amber, green) cannot clear 3:1 against the gradient in both modes, so the meter is `onCard`
+  whatever the tone and the status is words ("left", "over by"); `ColorContrastTest` pins `cardMeterColors` on every
+  stop. **Equal height:** each page is composed once more as an unplaced probe with its semantics cleared; the pager is
+  measured at the tallest probe, so swiping never changes the layout below. **Accessibility:** a budget page is one
+  `Role.Button` node whose only description is the page's spoken line, with `stateDescription` "Card 2 of 3" and the
+  custom actions "Next card" and "Previous card" (only where they lead somewhere; they scroll the pager state); the
+  month page carries the position and actions on a wrapper; the dots have no semantics. Goldens `budget-home-card-under-*`
+  and `budget-home-card-over-*` (two cards each, so every file stays under the 500 KB large-file limit) and
+  `home-card-pager-*`.
 - **`QuickActionRow(actions: List<QuickAction>)`.** Renders exactly the actions given: `QuickAction(label, icon,
   onClick, primary)`. Each is one `Role.Button` named by its label; a 52dp `PftShapes.quickAction` tile (`brand` with
   `onBrand` for the primary one, `brandSoft` with `onBrandSoft` for the rest) over a `bodySmall` medium label in
@@ -725,7 +771,7 @@ Permanent key (Material Symbols name when different). Chrome keys are semantic; 
 
 | Group | Keys |
 |---|---|
-| Chrome | `back` (arrow_back), `forward` (arrow_forward), `add`, `close`, `check`, `search`, `filter` (filter_list), `overflow` (more_vert), `chevron_left`, `chevron_right`, `expand_more`, `expand_less`, `edit`, `delete`, `undo`, `lock`, `settings`, `calendar` (calendar_month), `info`, `warning`, `error`, `visibility`, `visibility_off`, `download`, `upload`, `tune`, `sort`, `transfer` (swap_horiz), `tag` (label), `history`, `check_circle`, `south_west` (In, the Income quick action), `north_east` (Out), `more_horiz` (the More tab), `backspace` (the amount keypad) |
+| Chrome | `back` (arrow_back), `forward` (arrow_forward), `add`, `close`, `check`, `search`, `filter` (filter_list), `overflow` (more_vert), `chevron_left`, `chevron_right`, `expand_more`, `expand_less`, `edit`, `delete`, `undo`, `lock`, `settings`, `calendar` (calendar_month), `info`, `warning`, `error`, `visibility`, `visibility_off`, `download`, `upload`, `tune`, `sort`, `transfer` (swap_horiz), `tag` (label), `history`, `check_circle`, `south_west` (In, the Income quick action), `north_east` (Out), `more_horiz` (the More tab), `backspace` (the amount keypad), `donut_small` (the Budgets tab and a budget with no single category) |
 | Food and drink | `restaurant`, `local_cafe`, `fastfood`, `local_bar`, `bakery_dining`, `local_pizza`, `icecream` |
 | Shopping | `shopping_cart`, `shopping_bag`, `grocery`, `checkroom`, `redeem`, `diamond` |
 | Transport | `directions_car`, `directions_bus`, `train`, `local_taxi`, `two_wheeler`, `flight`, `local_gas_station` |

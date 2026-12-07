@@ -2,6 +2,7 @@ package dev.imagh.pft.app.ui.transactions
 
 import dev.imagh.pft.app.ui.common.FieldState
 import dev.imagh.pft.app.ui.common.checkAmount
+import dev.imagh.pft.app.ui.common.positive
 import dev.imagh.pft.ledger.ids.CategoryId
 import dev.imagh.pft.ledger.ids.TagId
 import dev.imagh.pft.ledger.ids.TransactionLineId

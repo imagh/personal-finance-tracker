@@ -181,7 +181,7 @@ class SearchFlowTest {
         showHost()
         compose.tab("Transactions").performClick()
         awaitDescription(lunchRow)
-        compose.tabCount() shouldBe 4
+        compose.tabCount() shouldBe 5
 
         compose.onNodeWithContentDescription("Search").performClick()
         awaitText("Search transactions")
@@ -273,7 +273,7 @@ class SearchFlowTest {
 
         compose.onNodeWithContentDescription("Back").performClick()
         awaitDescription(lunchRow)
-        compose.tabCount() shouldBe 4
+        compose.tabCount() shouldBe 5
         has("Search transactions") shouldBe false
     }
 
