@@ -42,10 +42,12 @@ repos:
         pass_filenames: false
         stages: [pre-commit]
 
-      # Full test suite on PUSH (coverage floor 90% on core modules, enforced in Gradle).
+      # Full test suite on PUSH (coverage floor 90% on core modules, enforced in Gradle). Skipped only when
+      # `tools/agent/runner.py` saw an unfiltered `check` pass on exactly the tree being pushed
+      # (tools/agent/README.md, "check stamps").
       - id: tests-gradle
         name: Gradle check (JUnit 5 + Kotest)
-        entry: bash -c 'if [ -x ./gradlew ]; then ./gradlew check; else echo "no Gradle project yet, skipped"; fi'
+        entry: python3 -I tools/agent/runner.py prepush
         language: system
         pass_filenames: false
         always_run: true
