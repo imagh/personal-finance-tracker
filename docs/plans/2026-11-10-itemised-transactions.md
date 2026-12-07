@@ -358,7 +358,7 @@ Conventions are those of the M1a plan (line 196): core tests use Kotest under `c
   - a line matching both the category and the tag scope counts once;
   - verified and unverified are split by the transaction's state.
   In `BudgetServiceTest`, `transactions(budgetId, period)` returns `(transaction, inScopeAmount)` pairs whose sum equals `spent`. **D3:** `RoomBudgetIntegrationTest` with one itemised expense.
-- **E2/E3:**
+- **E2/E3** (carried by the slice E plan's E2a, E2c and E3, 2026-12-07):
   - AUTO and CONFIRM transactions have one line from the template, whose id is derived from the deterministic transaction id;
   - running catch-up twice creates no extra lines;
   - `recurring_rule.tag_ids` uses `keysStoredIn`.
