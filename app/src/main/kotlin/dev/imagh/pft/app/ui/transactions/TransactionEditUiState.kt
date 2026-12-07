@@ -2,9 +2,12 @@ package dev.imagh.pft.app.ui.transactions
 
 import dev.imagh.pft.app.ui.common.FieldError
 import dev.imagh.pft.app.ui.common.FieldState
+import dev.imagh.pft.budget.Budget
+import dev.imagh.pft.budget.BudgetLists
 import dev.imagh.pft.ledger.account.Account
 import dev.imagh.pft.ledger.category.Category
 import dev.imagh.pft.ledger.ids.AccountId
+import dev.imagh.pft.ledger.ids.BudgetId
 import dev.imagh.pft.ledger.ids.CategoryId
 import dev.imagh.pft.ledger.ids.TagId
 import dev.imagh.pft.ledger.ids.TransactionLineId
@@ -52,12 +55,15 @@ internal enum class EditField {
  *   parent), in core's order.
  * @property incomeCategories the same for an income.
  * @property tags the tags: active ones are offered, an archived one only where the transaction already has it.
+ * @property budgets every live budget (active and archived), so the Budgets picker can still show a chosen one that
+ *   is archived or outside the transaction's dates; what is on offer is [TransactionEditUiState.offeredBudgets].
  */
 internal data class EditChoices(
     val accounts: List<Account> = emptyList(),
     val expenseCategories: List<Category> = emptyList(),
     val incomeCategories: List<Category> = emptyList(),
     val tags: TagLists = TagLists(emptyList(), emptyList()),
+    val budgets: BudgetLists = BudgetLists(emptyList(), emptyList()),
 )
 
 /**
@@ -90,10 +96,16 @@ internal data class EditChoices(
  *   and [tagIds]. See `ItemsEditorState.kt` for how they change.
  * @property nextItemKey the key the next added item takes; keys are never reused, so an item keeps its identity
  *   on screen whatever is added or removed around it.
+ * @property budgetIds the budgets the expense is assigned to (D4g, plan BD16), a no-longer-offered one included;
+ *   empty for income and transfer. A save carries exactly this set.
+ * @property offeredBudgets the active MANUAL budgets whose period contains [date], in core's order: what the
+ *   Budgets picker offers. Read when the form opens and again when the date changes.
+ * @property budgetRefused true after core refused the budgets chosen (one was archived, deleted or cannot take
+ *   assignments meanwhile): the screen shows a fixed message. Cleared by choosing again or saving again.
  * @property categoryCleared true after switching expense and income took the category away because it is
  *   of the other kind; the screen says so politely.
  * @property choices what the pickers offer.
- * @property names the names of every account, category and tag the form can show, archived ones included.
+ * @property names the names of every account, category, tag and budget the form can show, archived ones included.
  * @property saving true from a valid Save until the save finishes; the screen disables Save.
  * @property saved true once the transaction is saved; the route then leaves the screen.
  * @property saveFailed true after an unexpected failure to save: the screen shows a fixed "try again"
@@ -121,6 +133,9 @@ internal data class TransactionEditUiState(
     val items: List<ItemState> = emptyList(),
     val nextItemKey: Int = 0,
     val categoryCleared: Boolean = false,
+    val budgetIds: Set<BudgetId> = emptySet(),
+    val offeredBudgets: List<Budget> = emptyList(),
+    val budgetRefused: Boolean = false,
     val choices: EditChoices = EditChoices(),
     val names: NameLookups = NameLookups(emptyMap(), emptyMap(), emptyMap()),
     val saving: Boolean = false,

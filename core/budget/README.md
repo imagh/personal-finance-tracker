@@ -56,6 +56,7 @@ The screens follow in D4a to D4h.
 | `Revisions.limitFor(revisions, periodStart): Paise` | The live revision with the greatest `effectiveFrom` on or before the period start, whatever the list order; none is `IllegalStateException` (stored data is inconsistent). |
 | `BudgetRepository`, `BudgetRevisionRepository` | The persistence boundary Room implements in D3 (`allLive()`, `forBudget(id)`). |
 | `BudgetAssignmentCheck(budgets)` | The budget side of `:core:ledger`'s `AssignableBudgets` port (D3b, BD16): `requireAssignable(ids)` passes only live, unarchived MANUAL budgets and checks the ids in the order given (`NotFound`, `Deleted`, `Archived`, then `NotAssignable` for an AUTO budget). `TransactionLines` passes only the **added** ids, so a budget archived after it was assigned never blocks an edit. Errors name no budget. |
+| `BudgetNames(budgets)` | `name(id): String?`, the name of a budget **whatever its state** (live, archived or deleted), null for an id never stored (D4g). The budget twin of `:core:ledger`'s `RecordNames`, which cannot name budgets; the transaction detail and history use it so a budget deleted after an assignment still reads by name. Reads only; nothing is logged. |
 | `scope.BudgetScopeCheck(categories, tags)` | Public class with `internal` operations so the service's public constructor can take it (six parameters). Checks scope references only where they change. |
 
 ### Progress (package `dev.imagh.pft.budget`, step D2c)

@@ -16,7 +16,7 @@ import java.time.DateTimeException
 import java.time.Instant
 
 /** How a stored value is turned into words. */
-private enum class Kind { TEXT, AMOUNT, DATE, ACCOUNT, CATEGORY, TAGS, TYPE, STATE }
+private enum class Kind { TEXT, AMOUNT, DATE, ACCOUNT, CATEGORY, TAGS, BUDGETS, TYPE, STATE }
 
 /** A column of an audit row that history shows: its key, the label to give it and how its value reads. */
 private class Column(
@@ -50,6 +50,7 @@ private val TRANSACTION_COLUMNS =
         Column("title", HistoryField.TITLE, Kind.TEXT),
         Column("description", HistoryField.DESCRIPTION, Kind.TEXT),
         Column("bank_ref", HistoryField.BANK_REF, Kind.TEXT),
+        Column("budget_ids", HistoryField.BUDGETS, Kind.BUDGETS),
         Column("state", HistoryField.STATUS, Kind.STATE),
     )
 
@@ -74,9 +75,9 @@ private val ITEM_COLUMNS =
  * - **Item numbers.** An item is "Item n" with the position it had when the row was written: the mapper follows
  *   each item's `position` through its rows, so a removal's renumbering of its siblings is followed and a
  *   removed item keeps the number it had. An item whose position was never seen reads "An item".
- * - **Names, never ids.** An account, category, tag, user or device with no name in [HistoryNames] reads as the
- *   unknown word, so no raw id, number or date is ever drawn. A tag list reads as names sorted by name without
- *   regard to case.
+ * - **Names, never ids.** An account, category, tag, budget, user or device with no name in [HistoryNames] reads as
+ *   the unknown word, so no raw id, number or date is ever drawn. A tag or budget list reads as names sorted by
+ *   name without regard to case.
  * - **Transfers.** With [toHistory]'s `incoming` leg id, the outgoing leg's rows carry the history ("From account")
  *   and the incoming leg adds only its own account change ("To account"): everything else on it repeats the
  *   outgoing leg's row and would show every action twice.
@@ -92,6 +93,7 @@ internal object TransactionHistoryMapper {
         val accounts = mutableSetOf<String>()
         val categories = mutableSetOf<String>()
         val tags = mutableSetOf<String>()
+        val budgets = mutableSetOf<String>()
         entries.forEach { entry ->
             entry.changes.valuesOf(ACCOUNT_KEY).let(accounts::addAll)
             entry.changes.valuesOf("category_id").let(categories::addAll)
@@ -99,6 +101,10 @@ internal object TransactionHistoryMapper {
                 .valuesOf("tag_ids")
                 .flatMap { it.split(TAG_SEPARATOR) }
                 .let(tags::addAll)
+            entry.changes
+                .valuesOf("budget_ids")
+                .flatMap { it.split(TAG_SEPARATOR) }
+                .let(budgets::addAll)
         }
         return HistoryRefs(
             accounts = accounts,
@@ -106,6 +112,7 @@ internal object TransactionHistoryMapper {
             tags = tags,
             users = entries.map { it.userId }.toSet(),
             devices = entries.map { it.deviceId }.toSet(),
+            budgets = budgets,
         )
     }
 
@@ -134,7 +141,7 @@ internal object TransactionHistoryMapper {
         this[key]?.let { listOfNotNull(it.old, it.new) }.orEmpty()
 }
 
-/** The separator the audit trail puts between an item's tag ids. */
+/** The separator the audit trail puts between an item's tag ids, and between a transaction's budget ids. */
 private const val TAG_SEPARATOR = ","
 
 /** One run of [TransactionHistoryMapper.toHistory]: it remembers each item's position as the rows go by. */
@@ -252,7 +259,8 @@ private class ValueRendering(
             Kind.DATE -> instantOrNull(raw)?.let(texts.moment.date) ?: unknown
             Kind.ACCOUNT -> named(names.accounts, raw)
             Kind.CATEGORY -> named(names.categories, raw)
-            Kind.TAGS -> tags(raw)
+            Kind.TAGS -> namesOf(names.tags, raw)
+            Kind.BUDGETS -> namesOf(names.budgets, raw)
             Kind.TYPE -> enumLabel(TransactionType.entries, raw, texts.values.typeLabel)
             Kind.STATE -> enumLabel(TxnState.entries, raw, texts.values.stateLabel)
         }
@@ -270,11 +278,14 @@ private class ValueRendering(
         label: (E) -> String,
     ): String = entries.firstOrNull { it.name == raw }?.let(label) ?: texts.values.unknown
 
-    /** Tag names sorted by name without regard to case, then exactly; a tag with no name reads as unknown. */
-    private fun tags(raw: String): String =
+    /** The names of the comma-separated ids [raw], sorted by name ignoring case, then exactly; no name: unknown. */
+    private fun namesOf(
+        lookup: Map<String, String>,
+        raw: String,
+    ): String =
         raw
             .split(TAG_SEPARATOR)
-            .map { named(names.tags, it) }
+            .map { named(lookup, it) }
             .sortedWith(String.CASE_INSENSITIVE_ORDER.thenBy { it })
             .joinToString(", ")
 

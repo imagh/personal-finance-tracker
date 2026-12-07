@@ -90,6 +90,18 @@ where you came from: the tab after an add, the detail after an edit, which then 
 - **Category and tags** (not for a transfer's category). A category is optional, and only categories of the
   type's kind are offered. Switching expense to income (or back) removes a category of the other kind and says
   "Category cleared: it does not fit the new type". Tags are optional; a transfer can have them too.
+- **Budgets** (expenses only, optional). When you have a budget that counts "the transactions I add" (a manual
+  budget), an expense form shows **Budgets (optional)**: tap it to choose which of those budgets this expense counts
+  in, then **Done**. It offers the active manual budgets whose period contains the expense's date, so an older
+  expense can go into last month's period of a monthly budget, and changing the date changes what is offered. A
+  budget that counts by category or tag is never offered (it counts on its own). One expense can be in several
+  budgets and counts at its whole amount in each. If there is no manual budget to offer (and the expense is in
+  none), the field is not shown. A budget the expense is already in stays on the list after it is archived, or when
+  you move the date outside its period, marked **Archived** or **Outside its dates, not counted**, so you can see it
+  and remove it on purpose; changing the title or any other field never drops it. Switching the expense to
+  **Income** hides the field and clears the choice (an income, or a transfer, cannot be in a budget), and it does
+  not come back if you switch to Expense again. If a chosen budget was archived or deleted while the form was open,
+  Save shows "A budget you chose can no longer take this. Choose again." and saves nothing.
 - **A transfer** has no category and no bank reference. Saving writes both sides of it together, and editing it
   changes both sides together.
 - **What stays as it was.** A category, tag or account that was archived after you made the transaction stays
@@ -162,8 +174,9 @@ Tap a row, on the Transactions tab or on Home, to open that transaction. The tab
 - **At the top.** The amount, said with its type ("Expense", "Income", "Transfer"; an expense is not coloured,
   an income is green), and, for a transaction that has not been confirmed, the words **Needs review**.
 - **The facts.** Account (a transfer shows **From account** and **To account**), the date and time, and, for a
-  transaction with one item, its category and tags; then the note and the bank reference if there are any, and
-  the status (**Verified** or **Needs review**). A fact that is not set is not shown. A name you archived is
+  transaction with one item, its category and tags; then the **Budgets** it is in (names, sorted; shown only for an
+  expense that is in at least one, and still named after the budget was archived or deleted); then the note and the
+  bank reference if there are any, and the status (**Verified** or **Needs review**). A fact that is not set is not shown. A name you archived is
   still shown; one that cannot be found reads "Unknown", never a code.
 - **Items.** Only a transaction with more than one item has an **Items** section: one row per item, "Item 2 ·
   Stationery", with its tags and note under it and its amount at the end. A transaction with one item instead
@@ -174,7 +187,8 @@ Tap a row, on the Transactions tab or on Home, to open that transaction. The tab
   (typed by hand, a bank SMS, a bank email, an import or a recurring rule).
 - **History.** Every change, newest first, each with what changed ("Amount ₹200.00 → ₹250.00", "Item 2 ·
   Category Groceries → Stationery", "Item 3 removed"), when, and who did it ("by Akash on Pixel"). It names
-  categories, tags and accounts, including ones you have since deleted; it never shows a code. An edit shows one
+  categories, tags, budgets and accounts, including ones you have since deleted; it never shows a code. A change
+  to the budgets reads "Budgets Goa trip → Goa trip, Wedding". An edit shows one
   entry for the payment's own fields and one for each item that changed, so a single save can appear as two lines.
   A transfer shows the payment's changes once, and "To account" when its destination changed.
 - **Edit** (bottom right) opens the form; saving returns here and the history shows the change.

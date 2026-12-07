@@ -54,6 +54,8 @@ internal fun Sheets(
         Sheet.CATEGORY ->
             CategoryPicker(categoriesFor(state), state.categoryId, picks.onCategoryPick, close)
         Sheet.TAGS -> TagPicker(state.choices.tags, state.tagIds, picks.onTagsDone, close)
+        Sheet.BUDGETS ->
+            BudgetPicker(state.offeredBudgets, state.choices.budgets, state.budgetIds, picks.onBudgetsDone, close)
         // The items' sheets are drawn by ItemSheets, which knows which item they are for.
         Sheet.ITEM_CATEGORY, Sheet.ITEM_TAGS -> Unit
     }

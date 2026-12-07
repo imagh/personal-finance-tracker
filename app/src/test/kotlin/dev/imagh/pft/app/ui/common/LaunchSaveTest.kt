@@ -79,6 +79,31 @@ class LaunchSaveTest {
     }
 
     @Test
+    fun `a missing or deleted record the form takes is neither vanished nor failed, and is not logged`() {
+        val seen = mutableListOf<LedgerError>()
+        val takes: (LedgerError) -> Boolean = {
+            seen += it
+            true
+        }
+
+        val lines =
+            run(refuses = takes) { throw LedgerError.NotFound("budget") } +
+                run(refuses = takes) { throw LedgerError.Deleted("budget") }
+
+        outcomes shouldBe emptyList()
+        seen.map { it::class } shouldBe listOf(LedgerError.NotFound::class, LedgerError.Deleted::class)
+        lines shouldBe emptyList()
+    }
+
+    @Test
+    fun `a missing or deleted record the form declines is still vanished`() {
+        run(refuses = { false }) { throw LedgerError.NotFound("budget") }
+        run(refuses = { false }) { throw LedgerError.Deleted("budget") }
+
+        outcomes shouldBe listOf(SaveOutcome.VANISHED, SaveOutcome.VANISHED)
+    }
+
+    @Test
     fun `a rule the form declines is a failure`() {
         val lines = run(refuses = { false }) { throw LedgerError.DuplicateName("category") }
 

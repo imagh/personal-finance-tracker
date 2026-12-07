@@ -1,24 +1,34 @@
 package dev.imagh.pft.app.ui.transactions
 
+import androidx.annotation.StringRes
+import dev.imagh.pft.R
 import dev.imagh.pft.app.ui.common.MomentWords
 import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.ledger.transaction.TxnState
 
-/** The fields a transaction history line can name; each has its own label in [HistoryTexts.field]. */
-internal enum class HistoryField {
-    AMOUNT,
-    DATE,
-    ACCOUNT,
-    FROM_ACCOUNT,
-    TO_ACCOUNT,
-    TITLE,
-    DESCRIPTION,
-    BANK_REF,
-    STATUS,
-    TYPE,
-    CATEGORY,
-    TAGS,
-    NOTE,
+/**
+ * The fields a transaction history line can name, each with the string resource of its label (an `Int`, so this
+ * file stays free of any lookup and a test needs no resources).
+ *
+ * @property label the label's string resource.
+ */
+internal enum class HistoryField(
+    @StringRes val label: Int,
+) {
+    AMOUNT(R.string.history_field_amount),
+    DATE(R.string.transaction_date_label),
+    ACCOUNT(R.string.transaction_account_label),
+    FROM_ACCOUNT(R.string.transaction_from_label),
+    TO_ACCOUNT(R.string.transaction_to_label),
+    TITLE(R.string.history_field_title),
+    DESCRIPTION(R.string.transaction_detail_note),
+    BANK_REF(R.string.transaction_detail_bank_ref),
+    STATUS(R.string.transaction_detail_status),
+    TYPE(R.string.transaction_type_label),
+    CATEGORY(R.string.transaction_detail_category),
+    TAGS(R.string.transaction_detail_tags),
+    NOTE(R.string.transaction_detail_item_note),
+    BUDGETS(R.string.transaction_detail_budgets),
 }
 
 /**

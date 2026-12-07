@@ -2,10 +2,12 @@ package dev.imagh.pft.app.ui.transactions
 
 import dev.imagh.pft.app.ui.common.HistoryNames
 import dev.imagh.pft.app.ui.common.named
+import dev.imagh.pft.budget.BudgetNames
 import dev.imagh.pft.ledger.audit.AuditEntry
 import dev.imagh.pft.ledger.audit.AuditQueries
 import dev.imagh.pft.ledger.identity.IdentityService
 import dev.imagh.pft.ledger.ids.AccountId
+import dev.imagh.pft.ledger.ids.BudgetId
 import dev.imagh.pft.ledger.ids.CategoryId
 import dev.imagh.pft.ledger.ids.TagId
 import dev.imagh.pft.ledger.ids.TransactionId
@@ -64,12 +66,14 @@ internal class DetailRead(
 
 /**
  * Reads the audit trail of a transaction and the names it needs: user and device through [IdentityService], an
- * account, category or tag through [RecordNames], which also names deleted ones. Reads only; nothing is logged.
+ * account, category or tag through [RecordNames] and a budget through [BudgetNames], which also name deleted ones.
+ * Reads only; nothing is logged.
  */
 internal class HistorySource(
     private val audit: AuditQueries,
     private val identity: IdentityService,
     private val names: RecordNames,
+    private val budgetNames: BudgetNames,
 ) {
     /** The history rows of [detail] and the names they point at, and those of the transaction's creator. */
     suspend fun read(detail: TransactionDetail): HistoryRead {
@@ -100,10 +104,15 @@ internal class HistorySource(
             accounts = refs.accounts.named { names.account(AccountId(it)) },
             categories = refs.categories.named { names.category(CategoryId(it)) },
             tags = refs.tags.named { names.tag(TagId(it)) },
+            budgets = refs.budgets.named { budgetNames.name(BudgetId(it)) },
             users = identity.users().associate { it.id to it.displayName },
             devices = devices.mapNotNull { id -> identity.device(id)?.let { id to it.label } }.toMap(),
         )
     }
+
+    /** The name of each budget in [ids] that has one, whatever its state (archived and deleted ones included). */
+    suspend fun budgetNames(ids: Set<BudgetId>): Map<BudgetId, String> =
+        ids.mapNotNull { id -> budgetNames.name(id)?.let { id to it } }.toMap()
 }
 
 /**
@@ -134,7 +143,10 @@ internal class DetailStore(
         runner.inTransaction {
             val found = if (raw.isBlank()) null else transactions.get(TransactionId(raw))
             val detail = found?.let { detailOf(it.transaction, it.lines) }
-            detail?.let { DetailRead(it, names(), history.read(it)) }
+            detail?.let {
+                val budgets = history.budgetNames(it.transaction.budgetIds)
+                DetailRead(it, names().copy(budgets = budgets), history.read(it))
+            }
         }
 
     private suspend fun detailOf(

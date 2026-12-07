@@ -17,6 +17,9 @@ internal enum class Sheet {
     /** The tags. */
     TAGS,
 
+    /** The budgets an expense is assigned to (slice D D4g). */
+    BUDGETS,
+
     /** The category of one item of a split form (which item is kept beside it). */
     ITEM_CATEGORY,
 

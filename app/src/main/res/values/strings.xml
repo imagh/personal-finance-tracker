@@ -374,6 +374,15 @@
     <string name="transaction_detail_verify">Mark verified</string>
     <string name="transaction_detail_category">Category</string>
     <string name="transaction_detail_tags">Tags</string>
+    <string name="transaction_detail_budgets">Budgets</string>
+    <!-- The Budgets field of the transaction form and its picker sheet (BudgetPicker, slice D D4g). -->
+    <string name="transaction_budgets_label">Budgets (optional)</string>
+    <string name="transaction_budgets_refused">A budget you chose can no longer take this. Choose again.</string>
+    <string name="budget_picker_title">Choose budgets</string>
+    <string name="budget_picker_done">Done</string>
+    <string name="budget_picker_empty">No budgets to add this to</string>
+    <string name="budget_picker_archived">Archived</string>
+    <string name="budget_picker_outside">Outside its dates, not counted</string>
     <string name="transaction_detail_note">Note</string>
     <string name="transaction_detail_item_note">Item note</string>
     <string name="transaction_detail_bank_ref">Bank reference</string>

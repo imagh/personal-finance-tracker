@@ -115,6 +115,9 @@ class RoomTestKit(
     /** Names by id, deleted records included. */
     val recordNames = services.recordNames
 
+    /** The name of a budget by id, deleted ones included. */
+    val budgetNames = services.budgetNames
+
     /** The zone the tests read months in: [ZONE]. */
     val zone: ZoneId = services.zone
 

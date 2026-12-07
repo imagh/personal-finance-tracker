@@ -105,7 +105,7 @@ class TransactionMotionTest {
         }
 
     private val editActions =
-        TransactionEditActions({}, { _, _ -> }, {}, TransactionPickActions({}, {}, {}, {}), {})
+        TransactionEditActions({}, { _, _ -> }, {}, TransactionPickActions({}, {}, {}, {}, {}), {})
 
     private val editState =
         TransactionEditUiState(loaded = true, names = names, date = LocalDate.of(2026, 11, 15))

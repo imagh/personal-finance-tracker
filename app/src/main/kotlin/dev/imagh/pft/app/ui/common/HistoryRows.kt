@@ -15,6 +15,8 @@ import java.time.Instant
  * @property tags tag names by id.
  * @property users household members' names.
  * @property devices device labels.
+ * @property budgets budget names by id (a transaction's history, D4g), archived and deleted ones included; empty
+ *   for a history that names none.
  */
 internal class HistoryNames(
     val accounts: Map<String, String>,
@@ -22,6 +24,7 @@ internal class HistoryNames(
     val tags: Map<String, String>,
     val users: Map<UserId, String>,
     val devices: Map<DeviceId, String>,
+    val budgets: Map<String, String> = emptyMap(),
 )
 
 /**
@@ -32,6 +35,7 @@ internal class HistoryNames(
  * @property tags tag ids.
  * @property users the users who wrote the rows.
  * @property devices the devices they wrote them on.
+ * @property budgets budget ids (a transaction's history, D4g); empty for a history that points at none.
  */
 internal class HistoryRefs(
     val accounts: Set<String>,
@@ -39,6 +43,7 @@ internal class HistoryRefs(
     val tags: Set<String>,
     val users: Set<UserId>,
     val devices: Set<DeviceId>,
+    val budgets: Set<String> = emptySet(),
 )
 
 /**

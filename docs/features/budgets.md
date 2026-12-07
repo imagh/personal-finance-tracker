@@ -27,6 +27,31 @@ A budget is a **spending limit over a period**, with an **alert level**: the sha
 - **Every create, edit, archive, delete and undo is recorded** in the audit trail with who did it and from which
   phone.
 
+## Adding transactions to a manual budget
+
+A manual budget ("I'll add them") counts only the expenses you put in it, and you do that **on the transaction form**,
+not on the budget:
+
+1. Add or edit an expense (Transactions tab, **+**, or **Edit** on its detail).
+2. Tap **Budgets (optional)** and tick the budgets it belongs to, then **Done**, then **Save**.
+
+- **Which budgets are offered.** Active manual budgets whose period contains the expense's date (a monthly budget
+  offers the period that contains the date, so an older expense can go into an earlier month; a no-end budget offers
+  every date from its start; a fixed-dates budget only its range). Budgets that count by category or tag are never
+  offered, and neither are archived ones, except a budget the expense is already in (see below). If nothing can be
+  offered, the field is not shown.
+- **One expense, several budgets.** The expense counts at its whole amount in each budget you tick; budgets running
+  at the same time do not share it. Only an expense can be added: an income or a transfer never counts in a budget,
+  and changing an expense to an income removes it from its budgets.
+- **A date outside the period does not count.** You can keep an expense in a budget whose period does not contain
+  its date (for example after you change the date); it is marked **Outside its dates, not counted** on the form and
+  simply is not in that budget's figures. An archived budget it is in is marked **Archived**. Either can be removed
+  with a tap, and neither is dropped by editing something else.
+- **The budget's own detail** lists exactly the expenses in it at their whole amounts; with none it says "Add
+  transactions to this budget from the transaction form". There is no picker on the budget itself.
+- **Deleting a transaction** drops it from the budget's figures; undoing the delete brings it back in. The
+  transaction's history shows every change to its budgets by name.
+
 ## The Budgets tab
 
 Open it from the fifth tab of the bar, **Budgets** (the bar now reads Home, Transactions, Budgets, Accounts, More).
