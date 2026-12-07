@@ -959,3 +959,11 @@ each entry short: what we learned, why it matters, and how to apply it next time
 - **Foundation:** E needs schema v7, so it was planned against the D-final head (`3aa8de9`) and starts from `main` after D-final merged (PR #122). The plan was then updated for agent usage round 2 (digest parts, `runner.py`, build phases per PR).
 - **How to apply:** slice E PRs brief agents by section of the slice E plan (the read guard refuses it whole) and use its "Build phases" list for `/orchestrate-pr`. Its §12 questions close when the owner approves E0.
 - **Decisions beyond the plan:** none.
+
+### 2026-12-07 — E1a: month arithmetic moves to `:core:ledger` (`AnchoredDates`)
+- **Learning:** (1) **Promoting a private helper to a shared module is proven by leaving the old consumer's tests unchanged and green**: `PeriodCalculatorTest` and its properties were not touched and still pass with `PeriodCalculator` delegating to `AnchoredDates`, so the move is behaviour-preserving. (2) **The month-end clamp needs a property plus the leap examples**: the property is `day == min(anchor.dayOfMonth, lengthOfMonth)` over many anchors and month counts, and the 29 Feb examples (28 Feb in a common year, 29 Feb in the next leap year) pin the leap case; a `minOf(day, 28)` mutant is killed by them. (3) **detekt `MaxLineLength` bites when a longer qualified call replaces a private one** (`AnchoredDates.monthsFrom(...)` in `PeriodCalculator`); wrap the line rather than suppress.
+- **Design:** `dev.imagh.pft.ledger.time.AnchoredDates` (`monthsFrom`, `monthsBetween`), pure and zone-free; `PeriodCalculator`'s private `monthsBetween` and `monthStep` are gone. Plan `2026-12-07-m1a-slice-e-recurring.md` ED3.
+- **Why:** recurring (E1b) needs the same "anchor day, clamped to the month's last day, never chained" rule that budget periods use; CLAUDE.md §3.4 promotes a helper on its second consumer.
+- **How to apply:** compute month-based dates from the anchor (`monthsFrom(anchor, k)`), never by adding a month to the previous result (31 Jan, 28 Feb would then give 28 Mar).
+- **Decisions beyond the plan:** none.
+- **Counts:** `:core:ledger` 679 tests, `:core:budget` 265 tests, all green.
