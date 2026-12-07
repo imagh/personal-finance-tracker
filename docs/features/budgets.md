@@ -1,8 +1,8 @@
 # Budgets
 
-Status: **The Budgets tab, its list, the create/edit form, the budget detail, Home's budget cards and Home's Budgets
-quick action are built** (plan slice D, steps D4b to D4h), with every budget read from the stored transactions; this
-page grows with each remaining step. PRD: M1a §4 (budgets), B-3 (unverified spending), B-4
+Status: **Built (plan slice D complete):** the Budgets tab and its list, the create/edit form, the budget detail with
+its past periods and history, Home's budget cards, Home's Budgets quick action and the Budgets field on the
+transaction form, with every budget read from the stored transactions. PRD: M1a §4 (budgets), B-3 (unverified spending), B-4
 (limit history). Plan: [2026-11-30-m1a-slice-d-budgets.md](../plans/2026-11-30-m1a-slice-d-budgets.md); the
 owner-approved look is [2026-12-02-budgets-cobalt-mockup.html](../plans/2026-12-02-budgets-cobalt-mockup.html).
 
@@ -53,7 +53,7 @@ not on the budget:
 
 ## The Budgets tab
 
-Open it from the fifth tab of the bar, **Budgets** (the bar now reads Home, Transactions, Budgets, Accounts, More).
+Open it from the **Budgets** tab of the bar (the bar now reads Home, Transactions, Budgets, Accounts, More).
 It is a list like Accounts: the title sits mid-header, the first row starts about 38% of the way down the screen and
 the header collapses to a bar when you scroll.
 

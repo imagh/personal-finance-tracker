@@ -9,7 +9,7 @@ spend per day. Pure Kotlin/JVM, no Android imports, no zone, no third-party runt
 
 **Built so far:** the period maths in `period/` (D1), the model, repositories and `BudgetService` (D2b),
 Room (D3), assigning transactions (D3b), and counting, progress, pace and `BudgetProgressService` (D2c).
-The screens follow in D4a to D4h.
+The screens (D4a to D4h) are in `app`; slice D is complete.
 
 ## Responsibilities & boundaries
 
