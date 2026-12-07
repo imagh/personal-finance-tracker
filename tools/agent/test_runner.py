@@ -74,6 +74,12 @@ class RepoTestCase(unittest.TestCase):
             "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
             "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid",
         }
+        # A git hook in a linked worktree (the pre-push hook) exports GIT_DIR and friends, which would point
+        # every `git -C <throwaway repo>` here at the real repository (it once staged this test's files into
+        # the real index). Clear them all for the test, and put them back afterwards.
+        self.saved_git_env = {k: v for k, v in os.environ.items() if k.startswith("GIT_")}
+        for key in self.saved_git_env:
+            del os.environ[key]
         self.saved_env = {k: os.environ.get(k) for k in self.env}
         self.saved_cwd = os.getcwd()
         os.environ.update(self.env)
@@ -88,6 +94,7 @@ class RepoTestCase(unittest.TestCase):
                 os.environ.pop(key, None)
             else:
                 os.environ[key] = value
+        os.environ.update(self.saved_git_env)
         self.tmp.cleanup()
 
     def git(self, *args):
@@ -175,6 +182,19 @@ class StampTest(RepoTestCase):
         self.behave("touch-tracked")
         self.cli("run", str(self.repo), "check-s5", "check")
         self.assertEqual([], self.stamps())
+
+    def test_the_stamp_hashes_the_named_worktree_even_with_an_inherited_git_dir(self):
+        other = Path(self.tmp.name) / "other"
+        other.mkdir()
+        subprocess.run(["git", "-C", str(other), "init", "-q"], check=True, capture_output=True)
+        os.environ["GIT_DIR"] = str(other / ".git")
+        try:
+            code, _ = self.cli("run", str(self.repo), "check-s6", "check")
+        finally:
+            del os.environ["GIT_DIR"]
+        self.assertEqual(0, code)
+        self.assertEqual([self.git("rev-parse", "HEAD^{tree}")], self.stamps())
+        self.assertFalse((other / ".git" / "index").exists(), "the other repository's index was written")
 
     def test_prepush_runs_check_when_the_pushed_tree_has_no_stamp(self):
         os.chdir(self.repo)

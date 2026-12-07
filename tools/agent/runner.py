@@ -177,9 +177,12 @@ def _stampable(args: List[str]) -> bool:
 
 def working_tree_hash(worktree: Path) -> Optional[str]:
     """The git tree of the working tree as it is (uncommitted and untracked files included, ignored ones
-    not), built in a temporary index so the real index is untouched. None if git fails."""
+    not), built in a temporary index so the real index is untouched. None if git fails. Inherited
+    GIT_DIR/GIT_WORK_TREE (a git hook in a linked worktree exports GIT_DIR) are dropped, so git looks at
+    the worktree named here and nowhere else."""
     with tempfile.TemporaryDirectory() as tmp:
-        env = dict(os.environ, GIT_INDEX_FILE=str(Path(tmp) / "index"))
+        env = {k: v for k, v in os.environ.items() if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")}
+        env["GIT_INDEX_FILE"] = str(Path(tmp) / "index")
         try:
             for command in (["read-tree", "HEAD"], ["add", "-A"]):
                 subprocess.run(["git", "-C", str(worktree)] + command, env=env, check=True,

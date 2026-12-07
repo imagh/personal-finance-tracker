@@ -3,6 +3,7 @@
 Part of the digest (`docs/learnings/DIGEST.md` is the index). Each bullet ends with its source entry's date: `grep -n '^### <date>' docs/learnings/README.md` finds the detail.
 
 ## Git, commits and worktrees
+- A git hook in a linked worktree exports `GIT_DIR`: a test or script that runs git on a throwaway repository must clear inherited `GIT_*` variables, or it acts on the real repository (it once staged a test's files into a worktree's index) [2026-12-07]
 - One worktree per session, folder named `personal-finance-tracker` (graphify titles the report after it); run `git branch --show-current` before committing; never check out, reset or commit in the root checkout; pass the worktree path to every spawned agent; `git worktree remove` after the push [2026-10-29]
 - Slice branches are `feat/<feature>-<slice>` (a ref cannot be a branch and a directory); PRs go into `feat/<feature>`; DS6 slices `feat/m1a-foundation-ds6<x>-<slug>` [2026-10-28, 2026-10-30]
 - Each commit is green on its own; verify middle commits in a detached worktree (cold build, see hang above); to split one new file across commits, generate the earlier version with a script that asserts removed symbols are gone, commit, copy the final back and confirm it is byte-identical [2026-11-14]
