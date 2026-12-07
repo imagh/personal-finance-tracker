@@ -45,6 +45,7 @@ internal fun NavGraphBuilder.homeTabRoot(
                 onOpen = { navController.navigate(Routes.transactionDetail(it.routeId())) },
                 onSeeAll = { navController.showThisMonthOnTransactions() },
                 onOpenBudget = { navController.navigate(Routes.budgetDetail(it.value)) },
+                onOpenBudgets = { navController.selectTab(Tab.BUDGETS) },
             ),
             Returned(
                 notFound = notFound,

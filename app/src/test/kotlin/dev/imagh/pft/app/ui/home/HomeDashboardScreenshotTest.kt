@@ -94,7 +94,10 @@ class HomeDashboardScreenshotTest {
         compose.setContent {
             PftTheme(ThemePrefs(dynamicColor = false)) {
                 Surface(Modifier.fillMaxSize().testTag("screen"), color = PftTheme.surfaces.canvas) {
-                    HomeScreen(state, HomeNavigation(onAdd = {}, onOpen = {}, onSeeAll = {}, onOpenBudget = {}))
+                    HomeScreen(
+                        state,
+                        HomeNavigation(onAdd = {}, onOpen = {}, onSeeAll = {}, onOpenBudget = {}, onOpenBudgets = {}),
+                    )
                 }
             }
         }

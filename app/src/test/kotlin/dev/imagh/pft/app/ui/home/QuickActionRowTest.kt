@@ -41,7 +41,7 @@ import kotlin.math.abs
 /**
  * `QuickActionRow` (Cobalt plan K6, D6): the row renders exactly the actions it is given, each a
  * button named by its text with a target of at least 48dp, the primary one filled with `brand`. It
- * never decides which actions exist: Budgets simply is not passed until slice D. Fake data only.
+ * never decides which actions exist: it shows what it is passed. Fake data only.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -114,7 +114,7 @@ class QuickActionRowTest {
     // --- exactly what it is given -----------------------------------------------------------------
 
     @Test
-    fun `three actions render three buttons, in the order given, and no Budgets`() {
+    fun `three actions render three buttons, in the order given, and only those`() {
         show(three)
         val labels =
             buttons().map {
@@ -128,7 +128,7 @@ class QuickActionRowTest {
     }
 
     @Test
-    fun `four actions render four buttons, so a later slice adds Budgets by passing it`() {
+    fun `four actions render four buttons, Budgets by being passed`() {
         show(four)
         assertEquals(4, buttons().size)
         compose.onNodeWithText("Budgets").assertHasClickAction()

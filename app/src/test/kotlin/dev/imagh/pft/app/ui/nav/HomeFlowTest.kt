@@ -1,5 +1,9 @@
 package dev.imagh.pft.app.ui.nav
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
@@ -47,7 +51,7 @@ import java.time.Instant
 
 /**
  * Home, the dashboard, end to end (slice C C4d): real in-memory Room through [PftNavHost] with a fixed clock
- * ("now" is 2026-11-15 10:00 in `Asia/Kolkata`). The balance card, the three quick actions and the form they open,
+ * ("now" is 2026-11-15 10:00 in `Asia/Kolkata`). The balance card, the four quick actions and the form they open,
  * the five newest entries under day headers with no totals, "See all", the empty state, and a row tap.
  *
  * Every test that comes back to Home writes a probe row first and waits for it on Home: Home reads again on every
@@ -105,6 +109,13 @@ class HomeFlowTest {
 
     /** The nodes whose whole description is [text]: a hero must not match the row that ends with its figure. */
     private fun described(text: String) = compose.onAllNodesWithContentDescription(text)
+
+    /** Budget words other than the Budgets quick action's own label (D4h), which is always there. */
+    private fun budgetWords() =
+        compose
+            .onAllNodes(hasText("budget", substring = true, ignoreCase = true) and !hasText("Budgets"))
+            .fetchSemanticsNodes()
+            .size shouldBe 0
 
     private fun count(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().size
 
@@ -214,19 +225,43 @@ class HomeFlowTest {
         described("Expense, ₹776.00").fetchSemanticsNodes().size shouldBe 1
         compose.onNode(hasText("In") and hasText("₹1,000.00")).assertExists()
         compose.onNode(hasText("Out") and hasText("₹776.00")).assertExists()
-        compose.onAllNodesWithText("budget", substring = true, ignoreCase = true).fetchSemanticsNodes().size shouldBe 0
+        budgetWords()
         compose.selectedTabs() shouldBe listOf("Home")
     }
 
     // --- Quick actions
 
     @Test
-    fun `the quick actions are exactly Expense, Income and Transfer, with no Budgets`() {
+    fun `the quick actions are Expense, Income, Transfer and Budgets last`() {
         runBlocking { world.start() }
         showHost()
 
-        listOf("Expense", "Income", "Transfer").forEach { quickAction(it).assertExists() }
-        count("Budgets") shouldBe 0
+        val labels =
+            compose
+                .onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+                .fetchSemanticsNodes()
+                .sortedWith(compareBy({ it.boundsInRoot.top }, { it.boundsInRoot.left }))
+                .map { node ->
+                    node.config
+                        .getOrNull(SemanticsProperties.Text)
+                        .orEmpty()
+                        .joinToString { it.text }
+                }.filter { it in listOf("Expense", "Income", "Transfer", "Budgets") }
+        labels shouldBe listOf("Expense", "Income", "Transfer", "Budgets")
+    }
+
+    @Test
+    fun `Budgets selects the Budgets tab`() {
+        runBlocking { world.start() }
+        showHost()
+
+        compose
+            .onNode(
+                hasText("Budgets") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button),
+            ).performClick()
+        awaitText("No budgets yet")
+
+        compose.selectedTabs() shouldBe listOf("Budgets")
     }
 
     @Test

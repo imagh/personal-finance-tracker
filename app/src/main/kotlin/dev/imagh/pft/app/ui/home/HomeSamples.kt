@@ -36,9 +36,8 @@ internal fun BalanceCardSamples() {
 }
 
 /**
- * `QuickActionRow` with fake data, twice: the three actions Home shows in M1a and the four it will
- * show once Budgets exists (slice D). The single source for the preview, the debug catalogue and the
- * goldens. Release builds drop it (R8; see `verifyReleaseShrink`).
+ * `QuickActionRow` with fake data, twice: three actions and four (Home shows four, Budgets last). The single source
+ * for the preview, the debug catalogue and the goldens. Release builds drop it (R8; see `verifyReleaseShrink`).
  */
 @Composable
 internal fun QuickActionRowSamples() {

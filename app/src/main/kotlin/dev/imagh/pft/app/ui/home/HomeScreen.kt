@@ -87,7 +87,7 @@ internal fun HomeScreen(
     val barClearance = LocalTabBarClearance.current
     val texts = rowTexts()
     val locale = LocalConfiguration.current.locales[0]
-    val quickActions = quickActions(navigation.onAdd)
+    val quickActions = quickActions(navigation.onAdd, navigation.onOpenBudgets)
     LazyColumn(modifier, contentPadding = WindowInsets.safeDrawing.asPaddingValues()) {
         if (state.loaded) {
             item(key = GREETING_KEY) { GreetingHeader(state.greeting, state.userName, actions = actions) }
@@ -147,18 +147,27 @@ private fun cardOf(
     )
 }
 
-/** Exactly Expense (the emphasised one), Income and Transfer; the labels reuse the money words. */
+/**
+ * Exactly Expense (the emphasised one), Income, Transfer and Budgets last; the first three reuse the money words and
+ * Budgets the tab's own name (`tab_budgets`) and symbol.
+ */
 @Composable
-private fun quickActions(onAdd: (TransactionType) -> Unit): List<QuickAction> {
+private fun quickActions(
+    onAdd: (TransactionType) -> Unit,
+    onOpenBudgets: () -> Unit,
+): List<QuickAction> {
     val expense = stringResource(R.string.money_expense)
     val income = stringResource(R.string.money_income)
     val transfer = stringResource(R.string.money_transfer)
+    val budgets = stringResource(R.string.tab_budgets)
     val latest by rememberUpdatedState(onAdd)
-    return remember(expense, income, transfer) {
+    val latestBudgets by rememberUpdatedState(onOpenBudgets)
+    return remember(expense, income, transfer, budgets) {
         listOf(
             QuickAction(expense, PftSymbol.ADD, onClick = { latest(TransactionType.EXPENSE) }, primary = true),
             QuickAction(income, PftSymbol.SOUTH_WEST, onClick = { latest(TransactionType.INCOME) }),
             QuickAction(transfer, PftSymbol.TRANSFER, onClick = { latest(TransactionType.TRANSFER) }),
+            QuickAction(budgets, PftSymbol.DONUT_SMALL, onClick = { latestBudgets() }),
         )
     }
 }
@@ -258,6 +267,7 @@ internal fun HomeRoute(
                 { latest.onOpen(it) },
                 { latest.onSeeAll() },
                 { latest.onOpenBudget(it) },
+                { latest.onOpenBudgets() },
             )
         }
     val snackbars = remember { SnackbarHostState() }

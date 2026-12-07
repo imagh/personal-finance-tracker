@@ -1,9 +1,8 @@
 # Budgets
 
-Status: **The Budgets tab, its list, the create/edit form, the budget detail and Home's budget cards are built** (plan
-slice D, steps D4b to D4f), with every budget read from the stored transactions. Assigning transactions to a budget
-from the transaction form (D4g) and Home's Budgets quick action (D4h) arrive in the later steps of the slice; this
-page grows with each. PRD: M1a §4 (budgets), B-3 (unverified spending), B-4
+Status: **The Budgets tab, its list, the create/edit form, the budget detail, Home's budget cards and Home's Budgets
+quick action are built** (plan slice D, steps D4b to D4h), with every budget read from the stored transactions; this
+page grows with each remaining step. PRD: M1a §4 (budgets), B-3 (unverified spending), B-4
 (limit history). Plan: [2026-11-30-m1a-slice-d-budgets.md](../plans/2026-11-30-m1a-slice-d-budgets.md); the
 owner-approved look is [2026-12-02-budgets-cobalt-mockup.html](../plans/2026-12-02-budgets-cobalt-mockup.html).
 
@@ -207,6 +206,12 @@ Each row has a three-dots button ("Actions for Groceries" for TalkBack) that ope
   is recorded in the audit trail and can be restored later.
 - If an action fails unexpectedly, a fixed "Couldn't ... Try again." message appears and nothing changes; the failure
   is logged as a kind and an action only, never a name or an amount.
+
+## Home: the Budgets quick action
+
+Home's row of quick actions is **Expense** (the filled one), **Income**, **Transfer** and, last, **Budgets**. Tap
+**Budgets** to open the Budgets tab (the same as tapping it in the bar). At large text the row wraps onto a second
+line rather than cutting a label. TalkBack reads it as one button, "Budgets".
 
 ## Home: the budget cards
 
