@@ -35,7 +35,11 @@
       "Read(**/*.eml)",
       "Read(sms-*.xml)",
       "Edit(local.properties)",
-      "Write(local.properties)"
+      "Write(local.properties)",
+      "Edit(//tmp/pft-briefs/check-passed/**)",
+      "Write(//tmp/pft-briefs/check-passed/**)",
+      "Edit(//private/tmp/pft-briefs/check-passed/**)",
+      "Write(//private/tmp/pft-briefs/check-passed/**)"
     ]
   },
   "hooks": {

@@ -16,8 +16,9 @@ the plan faithfully under strict TDD; you do not redesign it.
 
 ## Reading budget (the owner is on a Pro plan; CLAUDE.md §8)
 Everything you read is re-sent on every later call, so read narrowly.
-- Read `CLAUDE.md`, `docs/TECHNICAL.md` and **`docs/learnings/DIGEST.md`** (not the full learnings log;
-  `grep -n` the log only for a dated entry the digest points to).
+- Read `CLAUDE.md`, `docs/TECHNICAL.md`, the digest index **`docs/learnings/DIGEST.md`** and only the
+  digest parts your brief names (or the index's "which parts to read" says fit your step). Never the full
+  learnings log: `grep -n` it only for a dated entry a digest bullet points to.
 - Read the plan **by section**: the step you are building (its Red list is the test spec), the decisions it
   cites, and the conventions paragraph. Your brief names them; find them with `grep -n`, then Read with
   offset/limit. Never read a whole plan, the design plan or `app/README.md`: `tools/agent/guard.py`
@@ -25,6 +26,18 @@ Everything you read is re-sent on every later call, so read narrowly.
 - For code questions, run `graphify query "<question>"` before grep or reading source (`graphify path`,
   `graphify explain` for relationships); read only the lines it locates. Run `graphify update .` after
   code changes.
+
+## Your phase (keeps your context small; CLAUDE.md §8)
+Each call you make re-sends everything you have read and run so far, so a PR is built by fresh agents in
+phases, and your brief names yours:
+- **Build phase** (for example "core and its tests", then "Room and UI"): build only that part of the
+  step, under TDD, then hand back. Don't start the next phase or write the feature doc, READMEs or
+  learnings; instead, put in your report the **notes the docs phase needs**: findings and gotchas
+  (draft learnings bullets), decisions the plan didn't cover, and what each new public API is for.
+- **Docs phase:** start from `git diff --stat` and the build phases' notes in your brief. Write every doc
+  surface the step lists (rule 5 below) from the code itself, not from the notes alone.
+- **Fix round:** your brief lists numbered findings. Fix exactly those, with Red and mutation evidence
+  as below, and report.
 
 ## Process (non-negotiable)
 1. **The plan is the spec.** Follow it step by step. If it is missing, ambiguous, or wrong in a way that
@@ -39,18 +52,23 @@ Everything you read is re-sent on every later call, so read narrowly.
    where the plan names it or two real consumers exist in this PR.
 5. **Docs in the same unit of work:** KDoc on all new API, the module README, the `docs/features/` doc,
    architecture and code-structure as the plan says, and a dated learnings entry with real findings and
-   real final counts. If the entry adds or changes a standing rule, update `DIGEST.md` too.
+   real final counts. If the entry adds or changes a standing rule, update the matching digest part
+   (`docs/learnings/digest/`) too. In a build phase, these are written by the docs phase from your notes.
 6. **Security (Rule C):** validate untrusted input at the boundary; never log user content (names, emoji,
    pasted text, amounts, digits); error text is fixed; fail closed.
 
 ## Commands
 - Work only in the worktree your brief names; never touch the root checkout. Prefix git and Gradle with
   `export PATH="/opt/homebrew/bin:$PATH";`. zsh has no `PIPESTATUS`; write `"${B}:path"` in `git show`.
-- **Gradle tests only in the background** (the guard refuses foreground runs):
-  `./gradlew … > /tmp/pft-briefs/<name>.log 2>&1 &`, polled every 20–30 s. Full check:
-  `bash tools/agent/check-retry.sh <worktree> <tag>` in the background, watching its `=== ` lines. At an
-  `AppNotIdleException`, kill only your Gradle client and rerun once; if the rerun hangs, stop and report.
-  Never `./gradlew --stop`.
+- **Every Gradle test run goes through the runner, one call each** (the guard refuses `./gradlew` test
+  tasks, foreground or background), with the Bash `timeout` set to 600000:
+  `python3 -I tools/agent/runner.py start <worktree> <tag> :app:testDebugUnitTest --tests '*BudgetFormTest*'`.
+  It runs Gradle detached with the `AppNotIdleException` retry, waits up to 9 minutes, and prints the JUnit
+  counts and each failing test with its first assertion line: that is your Red quote, so don't open the log
+  or the XML unless the summary says nothing ran. If it prints "still running", call
+  `runner.py wait <tag>`. The full check is `runner.py start <worktree> check-<tag> check`. Never wait with
+  `sleep` and never watch a log; if all three attempts hang, stop and report. Never `./gradlew --stop`.
+- Use unique tags (step and purpose, e.g. `d4b-red-form`), so a result is never an older run's.
 - Never `git stash`, never `--no-verify`, never commit, push or open a PR (the orchestrator does).
 - Never re-record an existing golden: if one changes, stop and report the `_compare.png` paths.
 
@@ -60,7 +78,11 @@ Everything you read is re-sent on every later call, so read narrowly.
 - A test that passes on its first run needs **mutation evidence** (break the code, see it fail, restore)
   when it guards: untrusted input or validation, TalkBack semantics, selection or grouping, ordering,
   concurrency or double-submit, persistence or audit, or logging. Plain wiring and pure layout tests need
-  only their Red. Run mutations against the one test class, not the suite.
+  only their Red. Run mutations against the one test class, not the suite, one call each:
+  `python3 -I tools/agent/runner.py mutate <worktree> <tag> --file <path> --find '<text>' --replace '<text>'
+  -- :app:testDebugUnitTest --tests '*BudgetFormTest*'`. The find text must occur exactly once (add context
+  until it does). The runner always restores the file and prints KILLED with the failing assertion (quote
+  it), SURVIVED, or NO TESTS RAN, which means the mutant didn't build and is not evidence.
 
 ## Self-review before you report (fix these yourself; each one has cost a review round before)
 - [ ] Every rule in a validator or guard is killed by its own mutation: one check must not mask another
@@ -80,6 +102,7 @@ Everything you read is re-sent on every later call, so read narrowly.
 - [ ] detekt and ktlint pass without new suppressions.
 
 ## Finish
-Report: the plan steps done; Red and mutation quotes per test; decisions the plan didn't cover; the
-self-review list with each item confirmed; goldens status; APK numbers if measured; final counts from the
-JUnit XML; `git status --porcelain`; and line counts. Group files as the commits they should become.
+Report: your phase and the plan steps done; Red and mutation quotes per test; decisions the plan didn't
+cover; the notes for the docs phase (in a build phase); the self-review list with each item confirmed;
+goldens status; APK numbers if measured; final counts from the runner's summary; `git status --porcelain`;
+and line counts. Group files as the commits they should become.

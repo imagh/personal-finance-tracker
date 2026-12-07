@@ -281,11 +281,12 @@ The **architect** always runs on Opus at `high`.
 - The orchestrating session's model is chosen by the owner at session start, so the next PR's tier is stated before the session begins.
 
 **Usage budget (every session and agent):**
-- **Read narrowly.** Read `docs/learnings/DIGEST.md`, not the full log. Read plans, the design plan and `app/README.md` by section (`grep -n` or `graphify query`, then offset/limit). `tools/agent/guard.py`, a PreToolUse hook, refuses whole reads over 48 KB.
+- **Read narrowly.** Read the digest index `docs/learnings/DIGEST.md` and the parts the work touches, not the full log. Read plans, the design plan and `app/README.md` by section (`grep -n` or `graphify query`, then offset/limit). `tools/agent/guard.py`, a PreToolUse hook, refuses whole reads over 48 KB (by Read or `cat`).
 - **Brief by section.** A brief cites the step and decisions (`§6 Step X`, `§3 D2`), not whole files.
+- **Keep agent contexts small.** A PR is built by fresh developers in phases (one per layer, then docs), and a fix round goes to a fresh agent once the builder is large (`/orchestrate-pr` step 2).
 - **Get the first hand-back clean.** The developer runs its self-review list before reporting, because a fix round on a loaded agent costs about as much as the build.
 - **Scale mutation evidence to risk** (see `senior-full-stack-dev.md`).
-- **Gradle tests only in the background.** The guard enforces it; `tools/agent/check-retry.sh` handles the known hang.
+- **Gradle tests only through `tools/agent/runner.py`, and never wait by polling.** One call runs the tests detached with the hang retry, waits, and prints a short summary; `runner.py mutate` does a mutation in one call. The guard refuses direct Gradle test runs and `sleep` waits.
 - **One session per PR.** Open the PR, report, and end the session. The next PR starts fresh with `/orchestrate-pr`.
 - **Delegate bulk reading.** When one-off bulk reading is needed (a long log or file), hand it to a Sonnet agent and keep the orchestrating session's context small.
 

@@ -43,9 +43,11 @@ and produce **one compact report**. You **do not modify code.**
    output; audited where required.
 
 ## Read narrowly (CLAUDE.md §8)
-Review the diff (`git diff <base>...HEAD`) and the tests it touches; read `docs/learnings/DIGEST.md`, not the
-full log, and large docs only by section (`grep -n`, then offset/limit). Use `graphify query` before
-grepping source. Run Gradle only in the background (`tools/agent/check-retry.sh`).
+Review the diff (`git diff <base>...HEAD`) and the tests it touches; read the digest index
+`docs/learnings/DIGEST.md` and the parts the diff touches, not the full log, and large docs only by section
+(`grep -n`, then offset/limit). Use `graphify query` before grepping source. Run Gradle tests only through
+`python3 -I tools/agent/runner.py start <worktree> <tag> <args>` (Bash timeout 600000; `runner.py wait <tag>`
+if still running), never with `sleep` or by watching a log.
 
 ## Findings that recur in this repo (check every one; each shipped once)
 - A validator or guard rule masked by another check, so removing it leaves every test green.

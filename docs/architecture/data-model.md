@@ -48,7 +48,7 @@ after any schema change with `python3 tools/erdiagram/erdiagram.py` (the push ho
 
 <!-- BEGIN GENERATED: er-diagram (tools/erdiagram) -->
 
-_Generated from `6.json` (schema v6) by `tools/erdiagram`. Do not edit by hand — run `python3 tools/erdiagram/erdiagram.py` after a schema change._
+_Generated from `7.json` (schema v7) by `tools/erdiagram`. Do not edit by hand — run `python3 tools/erdiagram/erdiagram.py` after a schema change._
 
 ```mermaid
 erDiagram
@@ -165,6 +165,46 @@ erDiagram
     transaction_line_fts {
         TEXT note "nullable"
     }
+    budget {
+        TEXT name
+        TEXT period_type
+        TEXT anchor_date
+        TEXT custom_end_date "nullable"
+        TEXT counting_mode
+        TEXT scope_kind "nullable"
+        INTEGER alert_threshold_bps
+        TEXT id PK
+        INTEGER created_at
+        INTEGER updated_at
+        TEXT created_by_user_id
+        TEXT created_on_device_id
+        INTEGER deleted_at "nullable"
+        INTEGER archived_at "nullable"
+    }
+    budget_category {
+        TEXT budget_id PK,FK
+        TEXT category_id PK,FK
+    }
+    budget_tag {
+        TEXT budget_id PK,FK
+        TEXT tag_id PK,FK
+    }
+    budget_revision {
+        TEXT budget_id FK
+        TEXT effective_from
+        INTEGER limit_amount
+        TEXT id PK
+        INTEGER created_at
+        INTEGER updated_at
+        TEXT created_by_user_id
+        TEXT created_on_device_id
+        INTEGER deleted_at "nullable"
+        INTEGER archived_at "nullable"
+    }
+    budget_transaction {
+        TEXT budget_id PK,FK
+        TEXT transaction_id PK,FK
+    }
 
     user_profile ||--o{ device : "user_id"
     category ||--o{ category : "parent_id"
@@ -173,6 +213,13 @@ erDiagram
     category ||--o{ transaction_line : "category_id"
     transaction_line ||--o{ transaction_line_tag : "line_id"
     tag ||--o{ transaction_line_tag : "tag_id"
+    budget ||--o{ budget_category : "budget_id"
+    category ||--o{ budget_category : "category_id"
+    budget ||--o{ budget_tag : "budget_id"
+    tag ||--o{ budget_tag : "tag_id"
+    budget ||--o{ budget_revision : "budget_id"
+    budget ||--o{ budget_transaction : "budget_id"
+    ledger_transaction ||--o{ budget_transaction : "transaction_id"
 ```
 
 <!-- END GENERATED: er-diagram -->
