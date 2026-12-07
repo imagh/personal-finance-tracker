@@ -919,12 +919,12 @@ Each has a recommended default that applies unless the owner says otherwise. **A
 
 | # | Question | Default |
 |---|---|---|
-| Q1 | Keep Home and search on load-on-demand (reload on resume and after own actions) and leave `Flow` and kotlinx-coroutines out of core in slice C? (M1a `:130` expected coroutines here; §2.2 item 11) | **Yes.** Revisit in E4 or M1b, when background inserts exist |
+| Q1 | Keep Home and search on load-on-demand (reload on resume and after own actions) and leave `Flow` and kotlinx-coroutines out of core in slice C? (M1a `:130` expected coroutines here; §2.2 item 11) | **Yes.** Revisit in E4 or M1b, when background inserts exist. **Revisited 2026-12-07:** E keeps core free of `Flow`; the foreground catch-up exposes a run counter and screens reload when it ticks (slice E plan §2.2 item 15, ED14) |
 | Q2 | Defer the bottom `NavigationBar` until a third tab exists (Budgets, D4), keeping More and adding Search in Home's header? | ~~**Yes.** A two-tab bar is chrome without choice~~ **Reversed 2026-11-25:** tab bar now (Home · Transactions · Accounts · More), CR D8; Search moves to the Transactions tab header |
 | Q3 | Is a transaction's title optional? (Blank is stored as none, and the row shows the category, then the type) | **Optional.** M1b captures may have no payee |
 | Q4 | Refuse deleting an account, category or tag that a live transaction or item uses ("archive it instead"), and refuse restoring a transaction whose account, category or tag was deleted since? | **Yes to both** |
 | Q5 | Ship the add form first with the existing `AmountField`, and add the `AmountKeypad` and shared-element motion in a separate polish PR (C6) after search? | **Yes.** It keeps C4b one session and lets you judge the keypad on the emulator |
 | Q6 | No time-of-day picker in M1a: a new entry takes the current time, and changing the date keeps the time? | **Yes** |
 | Q7 | Move `spendingLinesBetween` from C3 to budgets (D2/D3), its first consumer? | **Yes** |
-| Q8 | Drop `recurring_rule_id` from v5 and add it in E3 with `ALTER TABLE`, as F2 and G1 do for their links? | **Yes** |
+| Q8 | Drop `recurring_rule_id` from v5 and add it in E3 with `ALTER TABLE`, as F2 and G1 do for their links? | **Yes** to dropping it from v5. **Amended 2026-12-07:** E3 does not add it either; the link lives only on `recurring_occurrence.transaction_id` (slice E plan §2.2 item 2, §12 Q2) |
 | Q9 | Accept the split into 13 PRs with the new ids (C1d, C3a/C3b, C4a/C4b/C4c, C5a/C5b, C6), where IT's "C4b items editor" becomes C4c? | **Yes** |

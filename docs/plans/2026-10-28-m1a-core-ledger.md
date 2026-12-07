@@ -172,7 +172,7 @@ Room DB `pft.db`, starting at v1. Each slice adds tables through its own migrati
 | v5 (C1) | `transaction_line_tag` | (line_id, tag_id) PK, index on (tag_id); replaces `transaction_tag` |
 | v6 (C3) | `transaction_fts`, `transaction_line_fts` | FTS4 content tables over title, description and over `transaction_line.note` |
 | v7 (D3) | `budget`, `budget_scope`, `budget_revision` (**amended 2026-11-30:** `budget_category` and `budget_tag` replace `budget_scope`, `budget.scope_kind` and `counting_mode` (AUTO/MANUAL) added, `budget_transaction` holds manual assignments, `period_type` adds YEARLY and NONE, `alert_threshold_pct` becomes `alert_threshold_bps`; see the slice D plan §4) | budget: name, period_type (WEEKLY/MONTHLY/CUSTOM), anchor_date, custom_end NULL, alert_threshold_pct, archived; scope rows: (budget_id, category_id or tag_id); revision: (budget_id, effective_from, limit_amount) |
-| v8 (E3) | `recurring_rule`, `recurring_occurrence` | rule: kind (RECURRING/SUBSCRIPTION/EMI), template fields (type, amount, account_id, to_account_id NULL, category_id, title, tag ids via `recurring_rule_tag`), frequency (DAILY/WEEKLY/MONTHLY/YEARLY), interval, start_date, end_date NULL, max_count NULL, mode (AUTO/CONFIRM), status (ACTIVE/PAUSED/CANCELLED), provider NULL, loan_id NULL; occurrence: (rule_id, due_date) **UNIQUE**, state (PENDING/CREATED/SKIPPED), transaction_id NULL |
+| v8 (E3) | `recurring_rule`, `recurring_occurrence` (**amended 2026-12-07:** plus `recurring_rule_tag`; kind is RECURRING/SUBSCRIPTION only, no `provider` (the name is the provider) and no `loan_id`, both of which slice F adds; `ledger_transaction` gets no `recurring_rule_id`; see the slice E plan §4) | rule: kind (RECURRING/SUBSCRIPTION/EMI), template fields (type, amount, account_id, to_account_id NULL, category_id, title, tag ids via `recurring_rule_tag`), frequency (DAILY/WEEKLY/MONTHLY/YEARLY), interval, start_date, end_date NULL, max_count NULL, mode (AUTO/CONFIRM), status (ACTIVE/PAUSED/CANCELLED), provider NULL, loan_id NULL; occurrence: (rule_id, due_date) **UNIQUE**, state (PENDING/CREATED/SKIPPED), transaction_id NULL |
 | v9 (F2) | `loan`; ALTER `ledger_transaction` ADD `loan_id`, `neutralised_by_loan_id` | loan: lender, account_fragment NULL, emi_amount, start_date, principal NULL, interest_rate_bps NULL (integer basis points, no float), tenure_months NULL, status |
 | v10 (G1) | `goal`; ALTER `ledger_transaction` ADD `goal_id` | goal: name, target_amount, target_date NULL, archived |
 
@@ -367,6 +367,8 @@ Adds `:core:budget` to settings.
 
 ### Slice E — Recurring and subscriptions (`feat/m1a-recurring`)
 
+**Amendment (2026-12-07, slice E plan):** slice E is planned in [`2026-12-07-m1a-slice-e-recurring.md`](2026-12-07-m1a-slice-e-recurring.md), which reviewed the steps below, the itemised amendment and the slice C, design-system and Cobalt notes against the code after slice D. Its §6 replaces the E1..E4 step text and the PR row (now E1a, E1b, E2a..E2d, E3, E4a..E4f); §2.2 lists what changed. In short: the month-end date rule moves from `:core:budget` into `:core:ledger` (`AnchoredDates`) and both slices use it; the schedule is `RecurrenceSchedule`; catch-up takes every due date from the start through today minus the dates already recorded (no watermark), one deterministic id per (rule, date) under a `UNIQUE` index; confirm and skip act on a (rule, date), so a bill can be confirmed early; dates inside a pause are recorded as skipped on resume; an automatic date that cannot be created waits in "Needs you" instead of being dropped; the transaction link lives only on `recurring_occurrence.transaction_id`; `EMI` and `loan_id` wait for slice F; Upcoming is a Home section plus a Recurring row in More, not a tab.
+
 Adds `:core:recurring`.
 
 **E1 — Occurrence engine (pure, R-1)**
@@ -389,6 +391,7 @@ Adds `:core:recurring`.
 ### Slice F — Loans and EMIs (`feat/m1a-loans`)
 
 **F1 — Core**
+- **Forward note (2026-12-07, slice E plan §2.2 item 1):** slice E ships `RuleKind { RECURRING, SUBSCRIPTION }` and no `recurring_rule.loan_id`. F1 adds the `EMI` kind (stored by name, so additive) and F2's v9 migration adds `recurring_rule.loan_id`.
 - **Red:** `LoanServiceTest`: create a loan (lender required, EMI > 0, optional principal, rate in bps, tenure) as an audited CREATE; `withSchedule=true` also creates an EMI-kind CONFIRM monthly `RecurringRule` linked to the loan with category LOAN_EMI (LN-4). `linkEmi(txn, loan)` requires an EXPENSE and is audited. `progress(loan)` = paid (Σ linked live EMIs), count, and remaining payable (`emi × (tenure − count)`, or unknown). `markConverted(purchaseTxn, loan)` sets `neutralised_by_loan_id`, is audited, and `TransactionQueries.spendingBetween` then excludes it (LN-5; this updates the C3 test). An EMI confirmed from the recurring rule is auto-linked to the loan.
 - **Green:** `core/ledger/.../loan/{Loan,LoanRepository,LoanService,LoanProgress}.kt`. `LoanService` takes `RecurringService`? **No**: that would make ledger depend on recurring. Instead `LoanScheduleService` lives in `:core:recurring` (which already depends on ledger) and composes `LoanService` and `RecurringService`.
 - **Amendment (2026-11-10, itemised transactions):** an EMI is one `LOAN_EMI` line; `markConverted` on an itemised purchase removes all its lines from `spendingLinesBetween`.
@@ -419,7 +422,7 @@ Added 2026-11-01: the owner un-deferred PRD D-1 (decision 32, roadmap R-2). This
 
 **H1 — App lock (SEC-2)**
 - **Red:** `AppLockPolicyTest` (JVM, app): locked at cold start; unlocked after success; re-locks when background time ≥ timeout (timeout read from the `app_setting`, default 60 s, audited on change); stays unlocked below the timeout; a device with no secure credential → `Unavailable` (fail closed, the UI shows "Set a screen lock"). `LockGateTest` (Robolectric Compose): content is not composed while locked.
-- **Green:** `app/.../security/{AppLockPolicy,LockGate,BiometricAuthenticator}.kt` (BiometricPrompt `BIOMETRIC_STRONG or DEVICE_CREDENTIAL`), and a settings screen for the timeout. Catch-up (E4) runs only after unlock.
+- **Green:** `app/.../security/{AppLockPolicy,LockGate,BiometricAuthenticator}.kt` (BiometricPrompt `BIOMETRIC_STRONG or DEVICE_CREDENTIAL`), and a settings screen for the timeout. Catch-up (E4) runs only after unlock. (Forward note, 2026-12-07: slice E's E4a starts catch-up on foreground once the database is open and set up; H1 moves that start behind unlock. Slice E plan §2.2 item 12.)
 
 **H2 — Diagnostics screen (§3.7)**
 - **Red:** `DiagnosticsViewModelTest`: shows schema version, row counts per table, last catch-up time, app version and DB encryption = on, and the rendered text contains no amounts or names (asserted against seeded data containing a known payee and amount).
@@ -456,7 +459,7 @@ Added 2026-11-01: the owner un-deferred PRD D-1 (decision 32, roadmap R-2). This
 | C1a, C1b, C1c, C1d, C2, C3a, C3b, C4a, C4b, C4c, C5a, C5b, C6 | model; itemisation; Room v5; in-use refusals; transfers; reads; FTS v6; Home list; plain form; items editor; detail; search; keypad and motion (amended 2026-11-18, see [`2026-11-18-m1a-slice-c-transactions.md`](2026-11-18-m1a-slice-c-transactions.md) §6) | `feat/m1a-transactions` | B-final, P0 (2026-11-18), sequential | each is one behaviour |
 | C-final | transactions | `main` | C1a–C6 | **Owner can start daily manual entry here** |
 | D1, D2a, D2b, D2c, D3, D3b, D4a..D4h | period maths; spending read; model and service; calculator and progress; Room v7; assigning transactions; UI (amended 2026-11-30, see [`2026-11-30-m1a-slice-d-budgets.md`](2026-11-30-m1a-slice-d-budgets.md) §6) | `feat/m1a-budgets` | C-final | |
-| E1, E2, E3, E4 | engine; service; Room; UI+trigger | `feat/m1a-recurring` | C-final (parallel with D allowed) | |
+| E1a, E1b, E2a..E2d, E3, E4a..E4f | shared date maths; engine; ledger ids; models; catch-up; lifecycle and reads; Room v8; trigger; UI (amended 2026-12-07, see [`2026-12-07-m1a-slice-e-recurring.md`](2026-12-07-m1a-slice-e-recurring.md) §6) | `feat/m1a-recurring` | D-final | |
 | F1, F2, F3 | loan core (+schedule via recurring); Room; UI | `feat/m1a-loans` | E-final | needs recurring for LN-4 |
 | G1, G2 | goals core+Room; UI | `feat/m1a-goals` | C-final | |
 | I0, I1, I2… | Cashew format spike (docs); ledger import; per-entity import | `feat/m1a-cashew-import` | I0: none; I1: C-final; later PRs: each of D–G | one import concern each (PRD D-1) |
