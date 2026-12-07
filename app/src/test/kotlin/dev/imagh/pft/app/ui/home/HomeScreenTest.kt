@@ -43,8 +43,8 @@ import java.time.YearMonth
  * The stateless Home screen, rendered from fake state: the greeting header (the word the state names and the
  * user's name, nothing before the first read, no bell or gear, a decorative avatar), the caller's header
  * actions, the balance card (this month's spend as the hero, In and Out as words; alone, with no pager, while no budget
- * is pinned), the quick actions (exactly Expense, Income and Transfer), and the empty recent list. Rows under day
- * headers are covered end to end by `HomeFlowTest`, with real data.
+ * is pinned), the quick actions (exactly Expense, Income, Transfer and Budgets), and the empty recent list. Rows under
+ * day headers are covered end to end by `HomeFlowTest`, with real data.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w393dp-h851dp-xxhdpi")
@@ -70,6 +70,7 @@ class HomeScreenTest {
 
     private val added = mutableListOf<TransactionType>()
     private var seeAll = 0
+    private var budgets = 0
 
     private fun show(
         state: HomeUiState = LOADED,
@@ -80,12 +81,25 @@ class HomeScreenTest {
             CompositionLocalProvider(LocalTabBarClearance provides clearance) {
                 HomeScreen(
                     state,
-                    HomeNavigation(onAdd = { added += it }, onOpen = {}, onSeeAll = { seeAll++ }, onOpenBudget = {}),
+                    HomeNavigation(
+                        onAdd = { added += it },
+                        onOpen = {},
+                        onSeeAll = { seeAll++ },
+                        onOpenBudget = {},
+                        onOpenBudgets = { budgets++ },
+                    ),
                     actions = actions,
                 )
             }
         }
     }
+
+    /** Budget words other than the Budgets quick action's own label (D4h), which is always there. */
+    private fun budgetWords() =
+        compose
+            .onAllNodes(hasText("budget", substring = true, ignoreCase = true) and !hasText("Budgets"))
+            .fetchSemanticsNodes()
+            .size shouldBe 0
 
     private fun count(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().size
 
@@ -186,7 +200,7 @@ class HomeScreenTest {
     fun `with no pinned budget the month card is alone, with no pager, no dots and no budget words`() {
         show()
 
-        compose.onAllNodesWithText("budget", substring = true, ignoreCase = true).fetchSemanticsNodes().size shouldBe 0
+        budgetWords()
         compose.onAllNodesWithText("days left", substring = true).fetchSemanticsNodes().size shouldBe 0
         compose.onAllNodesWithTag(HomeCardTags.PAGER).fetchSemanticsNodes().size shouldBe 0
         compose.onAllNodesWithTag(HomeCardTags.INDICATOR).fetchSemanticsNodes().size shouldBe 0
@@ -212,12 +226,20 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `the buttons are exactly Expense, Income, Transfer and the empty Add, with no Budgets and no See all`() {
+    fun `the buttons are exactly Expense, Income, Transfer, Budgets and the empty Add, with no See all`() {
         show()
 
-        buttonLabels() shouldBe listOf("Expense", "Income", "Transfer", "Add transaction")
-        count("Budgets") shouldBe 0
+        buttonLabels() shouldBe listOf("Expense", "Income", "Transfer", "Budgets", "Add transaction")
         count("See all") shouldBe 0
+    }
+
+    @Test
+    fun `the Budgets quick action asks to open the Budgets tab once`() {
+        show()
+
+        compose.onNode(hasText("Budgets") and hasClickAction()).performClick()
+
+        budgets shouldBe 1
     }
 
     @Test
@@ -240,7 +262,10 @@ class HomeScreenTest {
             density = LocalDensity.current.density
             PftTheme(ThemePrefs(dynamicColor = false)) {
                 CompositionLocalProvider(LocalTabBarClearance provides BAR_CLEARANCE) {
-                    HomeScreen(LOADED, HomeNavigation(onAdd = {}, onOpen = {}, onSeeAll = {}, onOpenBudget = {}))
+                    HomeScreen(
+                        LOADED,
+                        HomeNavigation(onAdd = {}, onOpen = {}, onSeeAll = {}, onOpenBudget = {}, onOpenBudgets = {}),
+                    )
                 }
             }
         }

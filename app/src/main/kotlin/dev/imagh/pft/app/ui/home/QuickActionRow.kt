@@ -73,9 +73,9 @@ internal fun quickActionColors(
 /**
  * Home's quick actions (Cobalt plan D6, step K6): a row of tiles, each a rounded icon tile over its
  * label, that renders **exactly** the [actions] it is given, in order. It never decides which
- * actions exist: Budgets is simply not passed until slice D builds its destination, so the row shows
- * three buttons and no dead one. It is inset by the screen gutter like `GroupedSection`. Plain data
- * in, no ViewModel: Home passes it Expense, Income and Transfer (slice C, C4d); the samples and the debug
+ * actions exist: a caller passes only actions with a destination, so the row never shows a dead button.
+ * It is inset by the screen gutter like `GroupedSection`. Plain data in, no ViewModel: Home passes it
+ * Expense, Income, Transfer and Budgets (slice C C4d, slice D D4h); the samples and the debug
  * catalogue render it with fake data.
  *
  * **Accessibility.** Each action is one button, named by its label (the icon is decorative), whose
