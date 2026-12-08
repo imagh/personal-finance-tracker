@@ -77,6 +77,24 @@ class LogEventTest {
     }
 
     @Test
+    fun `recurring_catch_up_ran renders four counts and whole milliseconds, nothing else`() {
+        val event =
+            LogEvent.RecurringCatchUpRan(
+                created = 3,
+                pending = 2,
+                blocked = 1,
+                failedRules = 4,
+                took = Duration.ofNanos(12_999_999),
+            )
+        assertEquals("recurring_catch_up_ran created=3 pending=2 blocked=1 failed_rules=4 ms=12", event.line())
+    }
+
+    @Test
+    fun `recurring_catch_up_failed is only its name, with no exception, rule, amount or date`() {
+        assertEquals("recurring_catch_up_failed", LogEvent.RecurringCatchUpFailed.line())
+    }
+
+    @Test
     fun `a zero duration renders as 0 ms`() {
         assertEquals("db_opened schema=1 ms=0", LogEvent.DbOpened(1, Duration.ZERO).line())
     }
