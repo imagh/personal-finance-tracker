@@ -241,7 +241,7 @@ class RecurringCatchUp(
                     .forRule(rule.meta.id)
                     .map { it.dueDate }
                     .toSet()
-            reachable = dueDate == nextUnhandled(rule, today, handled)
+            reachable = dueDate == RuleDates.next(rule, handled, today.plusDays(1))
         }
         if (!reachable || !OccurrenceEngine.isDueDate(rule.schedule, dueDate)) throw LedgerError.InvalidRange()
     }
@@ -311,17 +311,6 @@ private fun LedgerError.isUnusableReference() =
         this is LedgerError.Deleted ||
         this is LedgerError.Archived ||
         this is LedgerError.KindMismatch
-
-/** The first due date after [today] that is not in [handled], or null when the schedule has ended. */
-private fun nextUnhandled(
-    rule: RecurringRule,
-    today: LocalDate,
-    handled: Set<LocalDate>,
-): LocalDate? {
-    var next = OccurrenceEngine.firstOnOrAfter(rule.schedule, today.plusDays(1))
-    while (next != null && next in handled) next = OccurrenceEngine.firstOnOrAfter(rule.schedule, next.plusDays(1))
-    return next
-}
 
 /**
  * Plan ED5's final states for an action that would leave a date as [target]: [existing] itself when it already
