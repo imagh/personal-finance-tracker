@@ -63,3 +63,6 @@ Part of the digest (`docs/learnings/DIGEST.md` is the index). Each bullet ends w
 - Put new goldens in their own new test class and record only that class (`--tests '*NewClass'`): recording an old class re-writes its goldens; a screen that gains a control behind a nullable parameter (`add: RowAction? = null`) leaves the old goldens unchanged [2026-11-28]
 - Capture by node bounds (`onNodeWithTag`) and split tall pages; set font scale via `LocalDensity(Density(density, fontScale))` [2026-10-29]
 - Re-record after a Robolectric, Compose or OS upgrade; review every changed PNG in the PR [2026-10-29]
+- A clamp to a maximum date does not stop `LocalDate` overflow in `ceilDiv(days, every) * every`: guard it explicitly and test the guard over every frequency and several steps (one `every = 1` case let the mutant survive) [2026-12-07]
+- "Never chained" date properties compare with a JDK oracle (`start.plusMonths(k * every)`), not the engine against itself [2026-12-07]
+- ktlint splits a six-argument `Arb.bind` into one parameter per line: model grouped fields (an ending) as a small data class [2026-12-07]
