@@ -65,7 +65,7 @@ internal class RecurringFixture private constructor() {
             kit.transfers,
         )
 
-    /** The rule with its status changed straight in the store (the lifecycle API arrives in step E2d). */
+    /** The rule with its status set straight in the store: a starting state without going through the service. */
     suspend fun withStatus(
         rule: RecurringRule,
         status: RuleStatus,
