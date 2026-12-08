@@ -50,6 +50,7 @@ app/                    # thin Android layer (Compose, Room/SQLCipher impls, Key
     security/                            # A4b: DbKeyManager (wrapped SQLCipher key, fail closed), DbKeyUnavailable, KekSource +
                                          # AndroidKeystoreKek (the Keystore KEK), WrappedKeyFormat (66-byte file, format v1)
     log/                                 # A5a: SafeLog (the only logger) + LogEvent (typed, cannot hold text)
+    recurring/                           # E4a: ForegroundCatchUp (DefaultLifecycleObserver on ProcessLifecycleOwner; runs core's RecurringCatchUp on ON_START, single-flight, only with an identity; exposes runs: StateFlow<Int>); AppContainer registers it through its attachCatchUp seam
     di/                                  # A5b: AppContainer (opens the database once, off the main thread; open(): AppStart), AppStart (Ready(services) | KeyUnavailable),
                                          # AppServices (the production object graph over an open PftDatabase; RoomTestKit builds the same class)
     ui/                                  # LaunchViewModel (+ LaunchState), PftRoot (the root composable)

@@ -61,6 +61,20 @@ production wiring of the core services over Room; the test kit `RoomTestKit` bui
 in a constructor, and the main thread never waits for the database. Details: [persistence-and-security.md](persistence-and-security.md)
 and `app/README.md` "`di` and startup".
 
+### Foreground catch-up (E4a)
+
+Recurring rules generate their transactions through core's `RecurringCatchUp.catchUp(today, zone)`. The only
+caller is `app/.../recurring/ForegroundCatchUp`, a `DefaultLifecycleObserver` that `AppContainer` registers on
+`ProcessLifecycleOwner` once the database is open and setup is done (through the `attachCatchUp` seam; tests pass a
+no-op). It runs on every `ON_START`, the cold-start replay included, on the container's IO scope. It skips a run
+when there is no identity yet or one is already in flight (single-flight, `Mutex.tryLock`), so it is the app's only
+background writer and never overlaps itself; the unique `(rule, due date)` index and deterministic ids remain the
+backstop. It logs counts and a duration only. H1 forward delta: once an app lock exists, run it only after unlock.
+
+**Why core still has no `Flow`** (slice C question 1, resolved here): the trigger exposes `runs: StateFlow<Int>`,
+which ticks after a run that wrote something. Home and the Recurring screen collect it and reload through their
+ViewModels, as they already do on resume. Core stays plain suspend functions; no reactive layer is added to it.
+
 ### Navigation model (Cobalt K7)
 
 One `NavHost` in `PftNavHost` over nested graphs: the root graph holds `SETUP` and `MAIN`; `MAIN` holds one

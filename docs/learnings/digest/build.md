@@ -24,6 +24,8 @@ Part of the digest (`docs/learnings/DIGEST.md` is the index). Each bullet ends w
 - Emulator: develop on `pft35`; cold boot with `emulator -avd pft35 -no-window -no-audio -no-snapshot-load -no-snapshot-save -gpu host` (snapshot boot can hang with adb `offline`); use a throwaway AVD on another port for spikes; only release-signed builds go to the owner's phone, never enable USB debugging on it; feed the emulator redacted fixtures only [2026-10-28, 2026-10-30]
 - Python in `tools/` must run on the system Python 3.9.6 (the pre-push hooks use the pusher's `python3`): `from __future__ import annotations` for `X | None`; test with `/usr/bin/python3` too [2026-11-18]
 
+- Regenerating `app/gradle.lockfile` after a dependency declaration: `./gradlew :app:resolveAndLockAll --write-locks --dependency-verification=lenient`; it also drops two junit lines from `buildscript-gradle.lockfile`, restore that file with `git checkout` [2026-12-08]
+
 ## APK size and release shrink
 - R8 minify and resource shrinking are on for release; `:app:verifyReleaseShrink` (in `check`) fails if `MainActivity` is unmapped or a `mustBeRemoved` class survives. A slice that adds preview/sample code adds its compiled class prefix to `mustBeRemoved` (from `app/build/tmp/kotlin-classes/release`); keep rules only for what R8 reports broken, with a comment [2026-10-30]
 - Measure `assembleRelease` (unsigned) before and after a slice, base built in a temporary detached worktree removed afterwards; read per-entry sizes (`unzip -lv`), not the total (16 KB zip alignment turns small growth into 16 KB steps); re-measure whenever a slice makes a library or `PftSymbol` reachable from release [2026-10-30, 2026-11-02, 2026-11-17]

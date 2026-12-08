@@ -43,7 +43,7 @@ class LaunchViewModelTest {
         database.close()
     }
 
-    private fun readyContainer() = AppContainer({ DatabaseStartup.Ready(database) })
+    private fun readyContainer() = AppContainer({ DatabaseStartup.Ready(database) }, attachCatchUp = {})
 
     private fun launch(container: AppContainer): LaunchViewModel =
         ViewModelProvider(store, LaunchViewModel.factory(container, Dispatchers.IO))[LaunchViewModel::class.java]
@@ -58,10 +58,13 @@ class LaunchViewModelTest {
         val gate = CountDownLatch(1)
         val vm =
             launch(
-                AppContainer({
-                    gate.await(10, TimeUnit.SECONDS)
-                    DatabaseStartup.Ready(database)
-                }),
+                AppContainer(
+                    {
+                        gate.await(10, TimeUnit.SECONDS)
+                        DatabaseStartup.Ready(database)
+                    },
+                    attachCatchUp = {},
+                ),
             )
 
         try {
@@ -111,7 +114,7 @@ class LaunchViewModelTest {
     @Test
     fun `an unavailable key is KeyUnavailable with its reason`() =
         runSuspending {
-            val vm = launch(AppContainer({ DatabaseStartup.KeyUnavailable(Reason.KEK_MISSING) }))
+            val vm = launch(AppContainer({ DatabaseStartup.KeyUnavailable(Reason.KEK_MISSING) }, attachCatchUp = {}))
 
             vm.settled() shouldBe LaunchState.KeyUnavailable(Reason.KEK_MISSING)
         }
