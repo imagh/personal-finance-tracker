@@ -29,7 +29,8 @@ import java.time.Clock
  * - **independent of any one caller:** the open belongs to the container, not to the first caller's
  *   coroutine, so a caller that is cancelled (a screen closed mid-open) does not abort it for the others;
  * - **one background writer, owned here:** once the services exist the container builds the one
- *   [ForegroundCatchUp] of the process and hands it to `attachCatchUp`;
+ *   [ForegroundCatchUp] of the process, hands it to `attachCatchUp` and surfaces its `runs` counter on
+ *   [AppStart.Ready.catchUpRuns] for the screens that reload on it;
  * - **fail closed:** a key that cannot be produced is the value [AppStart.KeyUnavailable]; any other
  *   failure is rethrown to every caller, and nothing is cached as [AppStart.Ready]. The container never
  *   retries, so a failed start cannot create a second database over the first attempt.
@@ -62,8 +63,9 @@ class AppContainer(
             when (val started = openDatabase()) {
                 is DatabaseStartup.Ready -> {
                     val services = AppServices(started.database, EpochMillis.clock(baseClock))
-                    attachCatchUp(ForegroundCatchUp(services.recurringCatchUp, services.identity, scope))
-                    AppStart.Ready(services)
+                    val catchUp = ForegroundCatchUp(services.recurringCatchUp, services.identity, scope)
+                    attachCatchUp(catchUp)
+                    AppStart.Ready(services, catchUp.runs)
                 }
                 is DatabaseStartup.KeyUnavailable -> AppStart.KeyUnavailable(started.reason)
             }

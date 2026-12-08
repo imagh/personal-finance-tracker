@@ -240,6 +240,16 @@ class AppContainerTest {
         }
 
     @Test
+    fun `Ready carries the run counter of the one trigger the container attached`() =
+        runSuspending {
+            val container = container { DatabaseStartup.Ready(newDatabase()) }
+
+            val start = container.open() as AppStart.Ready
+
+            start.catchUpRuns shouldBeSameInstanceAs attached.single().runs
+        }
+
+    @Test
     fun `no trigger is attached when the key cannot be produced`() =
         runSuspending {
             val container = container { DatabaseStartup.KeyUnavailable(Reason.KEK_MISSING) }
@@ -284,7 +294,7 @@ class AppContainerTest {
                     yesterday,
                 )
             val container = container { DatabaseStartup.Ready(database) }
-            container.open()
+            val runs = (container.open() as AppStart.Ready).catchUpRuns
             val trigger = attached.single()
             val owner =
                 object : LifecycleOwner {
@@ -296,7 +306,7 @@ class AppContainerTest {
                 handleLifecycleEvent(Lifecycle.Event.ON_START)
             }
 
-            withTimeout(10_000) { trigger.runs.first { it > 0 } }
+            withTimeout(10_000) { runs.first { it > 0 } }
 
             kit.occurrenceRepository
                 .forRule(rule.meta.id)
