@@ -18,6 +18,12 @@ object RecurringLimits {
     /** How many days ahead of today the app lists upcoming dates and the Home reminder looks. */
     const val LOOKAHEAD_DAYS = 7
 
+    /**
+     * The widest window [RecurringOverview.upcoming] answers (a year), so a daily rule cannot make one read
+     * build billions of dates.
+     */
+    const val MAX_LOOKAHEAD_DAYS = 366
+
     /** Upcoming rows the Home screen shows. */
     const val HOME_ROWS = 3
 

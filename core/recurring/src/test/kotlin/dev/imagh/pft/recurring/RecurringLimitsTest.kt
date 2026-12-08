@@ -11,6 +11,7 @@ class RecurringLimitsTest :
             RecurringLimits.MAX_COUNT shouldBe 1_200
             RecurringLimits.MAX_PAST_START_DAYS shouldBe 366
             RecurringLimits.LOOKAHEAD_DAYS shouldBe 7
+            RecurringLimits.MAX_LOOKAHEAD_DAYS shouldBe 366
             RecurringLimits.HOME_ROWS shouldBe 3
             RecurringLimits.DETAIL_DATES shouldBe 24
         }
