@@ -2,18 +2,21 @@
 
 ## Purpose
 
-The recurring-rule logic of the household ledger (PRD R-1 to R-5): when a rule falls due, and, in later
-steps of slice E, the rule model, its catch-up and its confirm and skip actions. Pure Kotlin/JVM, no Android
+The recurring-rule logic of the household ledger (PRD R-1 to R-5): when a rule falls due, the rule and
+occurrence models with rule create, edit, delete and restore, and, in later steps of slice E, pause, resume
+and cancel, catch-up and the confirm and skip actions. Pure Kotlin/JVM, no Android
 imports, no zone, no third-party runtime dependency (only `:core:ledger` and, through it, `:core:money`).
 
-**Built so far (step E1b):** the schedule and the occurrence engine in `schedule/`, and `RecurringLimits`.
-The rule and occurrence models, the services and the screens arrive in E2a to E4f (plan
-`docs/plans/2026-12-07-m1a-slice-e-recurring.md`).
+**Built so far (steps E1b and E2b):** the schedule and the occurrence engine in `schedule/`,
+`RecurringLimits`, the rule and occurrence models, their repository interfaces, the template check and
+`RecurringService` (create, edit, delete, restore, get). Pause, resume, cancel, catch-up and the reads arrive
+in E2c and E2d, Room in E3 and the screens in E4 (plan `docs/plans/2026-12-07-m1a-slice-e-recurring.md`).
 
 ## Responsibilities & boundaries
 
 - **Owns:** `Frequency`, `RecurrenceSchedule` and `OccurrenceEngine` (the dates a schedule falls due on, as
-  calendar dates), and `RecurringLimits` (the static bounds).
+  calendar dates), `RecurringLimits` (the static bounds), the rule and occurrence models, the rule rules
+  (`RecurringService`) and the check of what a rule points at (`RecurringTemplateCheck`).
 - **Does not own:** the month arithmetic (`AnchoredDates` is in `:core:ledger`, shared with `:core:budget`),
   persistence (Room implements the repository interfaces in `app`, from E3), the conversion of a date to
   epoch milliseconds (a time-zone matter, done by the caller), UI, logging, money (`:core:money`), ids,
@@ -24,6 +27,10 @@ The rule and occurrence models, the services and the screens arrive in E2a to E4
   the end date, the count, the start). It refuses anything out of range with `LedgerError.InvalidRange`
   (a fixed message; no date or number appears in an error), and the engine runs it on every call, so an
   invalid or corrupt stored schedule never produces a date.
+- **Untrusted input, rules:** `RecurringRuleDraft` and `RecurringRuleEdit` are untrusted until the service
+  has validated them (name, amount, shape of the accounts and category, schedule, first date), before any
+  write. A refused call writes no row and no audit entry. `RecurringRule` and `Occurrence` also fail closed on
+  construction with `IllegalArgumentException` (fixed message) when their parts disagree.
 - **No logging, no user text in errors.** Nothing here logs.
 
 ## Public interface
@@ -56,10 +63,48 @@ the start, and the engine stops at the range end, so a range near year 9999 is s
 month counts are `Long`, and a range is clamped to years 1 to 9999 before any date is built, so no input
 overflows `LocalDate`.
 
+Package `dev.imagh.pft.recurring`.
+
+| API | Behaviour |
+|-----|-----------|
+| `RecurringRule` | The rule: name, `kind`, `type`, `amount`, accounts, `categoryId`, `tagIds`, the schedule as flat fields (`frequency`, `repeatEvery`, `startDate`, `endDate`, `maxCount`; `schedule` offers them as a `RecurrenceSchedule`), `mode`, `status`, `statusSince`. `init` fails closed: a transfer has a destination and no category, other types have no destination, a subscription is an expense, `statusSince` is null exactly when ACTIVE, and the schedule passes `schedule.validated()` (so a bad one is `LedgerError.InvalidRange`, not `IllegalArgumentException`). Amount positivity is the service's check (and the Room mapper's in E3). |
+| `RuleKind`, `RuleMode`, `RuleStatus` | `RECURRING` / `SUBSCRIPTION`; `AUTO` / `CONFIRM`; `ACTIVE` / `PAUSED` / `CANCELLED`. |
+| `RecurringRuleDraft`, `RecurringRuleEdit` | What the user enters for a new rule, and for an edit (name, amount, accounts, category, tags, end or count, mode). Untrusted until validated. |
+| `Occurrence`, `OccurrenceState` | What became of one due date: `PENDING`, `CREATED` or `SKIPPED`. `transactionId` is set exactly when CREATED. At most one per `(rule, due date)`. |
+| `RecurringRuleRepository`, `OccurrenceRepository` | The store interfaces Room implements in E3. |
+| `RecurringStores(rules, occurrences)` | Holds both stores, so a service constructor stays within detekt's limit. |
+| `RecurringTemplateCheck(accounts, categories, tags)` | Public class with `internal` operations (so `RecurringService`'s public constructor can take it): `requireNew` refuses a new reference that is missing, deleted or archived (a category also of the wrong kind); `problems` reads which references of a rule are unusable now. |
+| `TemplateProblem(record, recordId, state)` | One unusable reference: `TemplateRecord` (`ACCOUNT`, `DESTINATION`, `CATEGORY`, `TAG`), the id (never a name), and `ProblemState` (`MISSING`, `DELETED`, `ARCHIVED`; DELETED wins over ARCHIVED). |
+| `RecurringService(runner, writer, stores, templateCheck, ids)` | `create(draft, today)`, `edit(id, edit)`, `delete(id)`, `restore(id)`, `get(id)`. |
+
+**Rule rules (plan ED11, ED12).**
+
+- Names are required, trimmed, at most 100 characters, and **not unique**. The amount is positive and within
+  the ledger's maximum.
+- The first date of a **new** rule may be at most `MAX_PAST_START_DAYS` (366) days before today; an edit
+  never re-checks it. Kind, type, frequency, "every" and start date are fixed after creation (plan §12 Q1);
+  an edit changes only the rest, and one that changes nothing writes nothing.
+- A subscription that is not an expense is `KindMismatch`. A transfer with no destination is
+  `NotFound("account")`, with the same account `SameAccount`, with a category `TransferCannotBeItemised`; a
+  destination on a non-transfer is `InvalidRange`. There is no per-rule tag limit.
+- **References are checked where they change (ED11).** A new account, destination, category or tag must be
+  live and unarchived; one the rule already had may be stale, so an edit never makes the user fix a field
+  they did not touch. A kept category is still read for its kind.
+- Edit is allowed on a paused or cancelled rule. Delete is a tombstone and restore undoes it (both audited
+  and idempotent); restore does not check the references, and a rule's occurrences are never touched.
+
 ## Data it owns
 
-Nothing yet. The rule and occurrence tables (schema v8) arrive in E2b and E3; this step has no state, no
-persistence and no audit.
+The rules and their occurrences (the Room tables, schema v8, arrive in E3). Every write goes through
+`AuditedWriter`, so each create, edit, delete and restore is audited under the types `recurring_rule` and
+`recurring_occurrence`. A CREATE entry omits null fields; `tag_ids` is the ids sorted by text and joined with
+`,` (null when there are none), so the same set always audits the same way. Enums are audited by name, dates
+as ISO text and the amount in paise.
+
+The in-memory fakes (`InMemoryRecurringRuleRepository`, `InMemoryOccurrenceRepository`) are under
+`src/test/.../fakes/` and stay in this module's tests until slice F moves them to `testFixtures`.
+`InMemoryOccurrenceRepository` mirrors the table's UNIQUE `(rule, due date)`: it throws
+`IllegalStateException` on a duplicate, on update too (exempting the row's own id).
 
 ## Configuration
 
@@ -91,7 +136,11 @@ The year limits (1 to 9999) are the range `BudgetSchedule` and `TransactionFilte
 ./gradlew :core:recurring:check    # tests, ktlint, detekt and the 90% JaCoCo line-coverage floor
 ```
 
-Tests are Kotest `FunSpec`s under `src/test/kotlin/dev/imagh/pft/recurring/`. `RecurrenceScheduleTest`
+Tests are Kotest `FunSpec`s under `src/test/kotlin/dev/imagh/pft/recurring/`. The rule side (E2b) has
+`RecurringRuleTest` and `OccurrenceTest` (construction and audit fields), `RecurringRuleDraftTest` and
+`RecurringRuleEditTest` (the pure checks), `RecurringTemplateCheckTest`, and `RecurringServiceCreateTest`,
+`RecurringServiceEditTest` and `RecurringServiceLifecycleTest` against the real `AuditedWriter` and the
+in-memory ledger store (outcomes and audit entries, never mock calls). The schedule side: `RecurrenceScheduleTest`
 checks each `validated()` rule at both edges of its bound. `OccurrenceEngineTest` has the example sequences
 (daily, weekly from a Wednesday, monthly from 31 Jan, monthly every 2, yearly from 29 Feb 2028), the end
 date, the count, ranges, year 9999 and agreement between `isDueDate`, `firstOnOrAfter` and `dueDates`.
