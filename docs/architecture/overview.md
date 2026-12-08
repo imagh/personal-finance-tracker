@@ -24,11 +24,12 @@ modules that have **no Android imports**, so they build and test on a plain JVM 
   :core:money   :core:ledger  :core:budget  :core:recurring     (pure Kotlin/JVM)
         ^           ^  ^           |             |
         +-----------+  +-----------+-------------+
-          money <- ledger <- budget ; ledger <- recurring
+          money <- ledger <- {budget, recurring}
 ```
 
-`:app`, `:core:money`, `:core:ledger` and `:core:budget` exist today (`budget` so far holds the pure
-period maths, slice D step D1). `recurring` is added in the slice that needs it (plan §3.1). There
+`:app`, `:core:money`, `:core:ledger`, `:core:budget` and `:core:recurring` exist today. `app` depends on
+all of them; `budget` and `recurring` each depend only on `ledger` (through it, `money`), never on each
+other. `recurring` so far holds the schedule and the occurrence engine (slice E step E1b). There
 is no `core/shared` package yet; promote shared code to it the day a module that must not depend
 on `ledger` needs it (likely parsing in M1b).
 
