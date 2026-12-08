@@ -137,6 +137,9 @@ enum class EntityKind {
 
     /** A budget (slice D, first emitted by the Budgets tab's list actions). */
     BUDGET,
+
+    /** A recurring rule or subscription, or one of its dates (slice E, the Recurring screen's confirm sheet). */
+    RECURRING_RULE,
 }
 
 /**
@@ -164,6 +167,12 @@ enum class EntityAction {
 
     /** Show a budget on Home, or remove it from there (slice D D4d). */
     PIN_TO_HOME,
+
+    /** Accept a recurring date as a transaction (slice E E4b). */
+    CONFIRM,
+
+    /** Decline a recurring date (slice E E4b). */
+    SKIP,
 }
 
 /**
