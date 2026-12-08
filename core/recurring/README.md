@@ -4,20 +4,21 @@
 
 The recurring-rule logic of the household ledger (PRD R-1 to R-5): when a rule falls due, the rule and
 occurrence models with rule create, edit, delete and restore, catch-up and the confirm and skip actions,
-and, in later steps of slice E, pause, resume and cancel. Pure Kotlin/JVM, no Android
+pause, resume and cancel, and the reads the screens show (what needs the user, what is coming, one rule's detail). Pure Kotlin/JVM, no Android
 imports, no zone, no third-party runtime dependency (only `:core:ledger` and, through it, `:core:money`).
 
-**Built so far (steps E1b, E2b and E2c):** the schedule and the occurrence engine in `schedule/`,
+**Built so far (steps E1b, E2b, E2c and E2d):** the schedule and the occurrence engine in `schedule/`,
 `RecurringLimits`, the rule and occurrence models, their repository interfaces, the template check,
-`RecurringService` (create, edit, delete, restore, get) and `RecurringCatchUp` (catch-up, confirm, skip).
-Pause, resume, cancel and the reads arrive in E2d, Room in E3 and the screens in E4 (plan `docs/plans/2026-12-07-m1a-slice-e-recurring.md`).
+`RecurringService` (create, edit, delete, restore, get, pause, resume, cancel), `RecurringCatchUp` (catch-up,
+confirm, skip) and `RecurringOverview` (the reads). Room arrives in E3 and the screens in E4 (plan `docs/plans/2026-12-07-m1a-slice-e-recurring.md`).
 
 ## Responsibilities & boundaries
 
 - **Owns:** `Frequency`, `RecurrenceSchedule` and `OccurrenceEngine` (the dates a schedule falls due on, as
   calendar dates), `RecurringLimits` (the static bounds), the rule and occurrence models, the rule rules
   (`RecurringService`) and the check of what a rule points at (`RecurringTemplateCheck`), and catch-up, confirm and skip
-(`RecurringCatchUp`), which write transactions only through the ledger's `createRecurring` entry points.
+(`RecurringCatchUp`), which write transactions only through the ledger's `createRecurring` entry points, the status changes
+  (`RecurringService`) and the read side (`RecurringOverview`, which never writes).
 - **Does not own:** the month arithmetic (`AnchoredDates` is in `:core:ledger`, shared with `:core:budget`),
   persistence (Room implements the repository interfaces in `app`, from E3), the conversion of a date to
   epoch milliseconds (a time-zone matter, done by the caller), UI, logging, money (`:core:money`), ids,
@@ -79,7 +80,14 @@ Package `dev.imagh.pft.recurring`.
 | `RecurringStores(rules, occurrences)` | Holds both stores, so a service constructor stays within detekt's limit. |
 | `RecurringTemplateCheck(accounts, categories, tags)` | Public class with `internal` operations (so `RecurringService`'s public constructor can take it): `requireNew` refuses a new reference that is missing, deleted or archived (a category also of the wrong kind); `problems` reads which references of a rule are unusable now. |
 | `TemplateProblem(record, recordId, state)` | One unusable reference: `TemplateRecord` (`ACCOUNT`, `DESTINATION`, `CATEGORY`, `TAG`), the id (never a name), and `ProblemState` (`MISSING`, `DELETED`, `ARCHIVED`; DELETED wins over ARCHIVED). |
-| `RecurringService(runner, writer, stores, templateCheck, ids)` | `create(draft, today)`, `edit(id, edit)`, `delete(id)`, `restore(id)`, `get(id)`. |
+| `RecurringService(runner, writer, stores, templateCheck, ids)` | `create(draft, today)`, `edit(id, edit)`, `delete(id)`, `restore(id)`, `get(id)`, `pause(id, today)`, `resume(id, today)`, `cancel(id, today)`. |
+| `RecurringOverview(...)` | The reads (below): `lists(today)`, `upcoming(today, days)`, `home(today)`, `detail(id, today)`. |
+| `DueItem(rule, dueDate, overdue, blocked)` | One date the user may act on. |
+| `RuleSummary(rule, nextDue)` | One row of the active or inactive list. |
+| `RecurringLists(needsYou, active, inactive)` | The rules screen. |
+| `HomeUpcoming(needsYou, upcoming, total)` | The Home reminder; `total` counts every waiting and upcoming date, shown or not. |
+| `RuleDetail(rule, nextDue, recent, problems)` | One rule's detail; `recent` is the newest 24 occurrences, newest first; `problems` are the ED11 unusable references. |
+| `RuleDates` | `internal` (`next`, `between`): the one place "which dates is this rule due on" is answered for a rule. It delegates to `OccurrenceEngine`; catch-up and the reads both use it. |
 
 **Rule rules (plan ED11, ED12).**
 
@@ -126,6 +134,33 @@ Package `dev.imagh.pft.recurring`.
   refuse a non-due or out-of-range date with `InvalidRange`, and refuse a deleted rule.
 - A transfer occurrence's `transactionId` is the OUT leg's id.
 
+**Pause, resume and cancel (plan E2d).**
+
+- **pause** makes an ACTIVE rule PAUSED since today; pausing a PAUSED rule is a no-op that keeps the first date;
+  a CANCELLED rule is `InvalidRange`. **cancel** makes ACTIVE or PAUSED CANCELLED since today (a PAUSED rule keeps
+  its pause date); cancelling a CANCELLED rule is a no-op.
+- **resume** makes a PAUSED or CANCELLED rule ACTIVE and, in the same transaction, writes one SKIPPED occurrence
+  (audited MANUAL, one entry each) for every due date strictly after the day it stopped and strictly before
+  today that has no row. Today's date and the stop day itself are left to catch-up; nothing past the end date
+  or count is written. Resuming an ACTIVE rule is a no-op. If any insert fails, the rule is still PAUSED and no
+  row or audit entry exists, so a retry works. A cancelled long-ago daily rule writes one SKIPPED per day in one
+  transaction, bounded by the schedule's end.
+- All three refuse a deleted or unknown rule with `NotFound` / `Deleted`. A restored rule's gap is filled by the
+  next catch-up, not by restore.
+
+**The reads (plan ED13).** Each runs in one transaction, never writes, and leaves deleted rules off every list.
+
+| API | Behaviour |
+|-----|-----------|
+| `lists(today)` | `needsYou`: waiting dates of live rules of any status, oldest first, then name key, then id (`overdue` is before today; `blocked` is an AUTO date the ledger refused). `active`: ACTIVE rules by next due date, a rule with none last. `inactive`: PAUSED and CANCELLED rules by name. |
+| `upcoming(today, days)` | ACTIVE rules' dates in `[today, today + days]`, both inclusive (day 7 in, day 8 out), as `DueItem`s with `overdue` and `blocked` false; a rule due twice in the window appears twice. `days` outside `0..MAX_LOOKAHEAD_DAYS` is `InvalidRange`. |
+| `home(today)` | At most `HOME_ROWS` (3) rows, waiting dates first, then upcoming ones (the 7-day look-ahead) in the room left; `total` counts all for "See all". |
+| `detail(id, today)` | `RuleDetail?`: null for an unknown or deleted rule. |
+
+A rule's *next due* date is the first date from today on with no occurrence row, so a date confirmed or
+skipped early is passed over. The reads load every live rule and then its occurrences (N+1), which is fine at
+household scale; E3 may add one query.
+
 ## Data it owns
 
 The rules and their occurrences (the Room tables, schema v8, arrive in E3). Every write goes through
@@ -150,9 +185,10 @@ audited when they change, in later steps.
 | `MAX_EVERY` | 99 | Largest "every N" of a schedule |
 | `MAX_COUNT` | 1,200 | Most dates a schedule may be limited to |
 | `MAX_PAST_START_DAYS` | 366 | How far back a new rule's first date may be (used from E2b) |
-| `LOOKAHEAD_DAYS` | 7 | How many days ahead upcoming dates and the Home reminder look (used from E4) |
-| `HOME_ROWS` | 3 | Upcoming rows on Home (used from E4) |
-| `DETAIL_DATES` | 24 | Dates a rule's detail lists under "Upcoming" (used from E4) |
+| `LOOKAHEAD_DAYS` | 7 | How many days ahead the Home reminder looks (`home`) |
+| `MAX_LOOKAHEAD_DAYS` | 366 | Widest window `upcoming` answers, so a daily rule cannot build billions of dates |
+| `HOME_ROWS` | 3 | Rows on Home (`home`) |
+| `DETAIL_DATES` | 24 | Occurrences a rule's detail lists as `recent` (`detail`) |
 
 The year limits (1 to 9999) are the range `BudgetSchedule` and `TransactionFilter` use.
 
@@ -169,7 +205,10 @@ The year limits (1 to 9999) are the range `BudgetSchedule` and `TransactionFilte
 ./gradlew :core:recurring:check    # tests, ktlint, detekt and the 90% JaCoCo line-coverage floor
 ```
 
-Tests are Kotest `FunSpec`s under `src/test/kotlin/dev/imagh/pft/recurring/`. Catch-up (E2c) has
+Tests are Kotest `FunSpec`s under `src/test/kotlin/dev/imagh/pft/recurring/`. E2d has `RuleDatesTest` (pure),
+`RecurringStatusTest` (pause, resume, cancel, including resume's atomicity with a store that fails on the Nth
+skipped insert) and `RecurringOverviewTest` (the reads; one test compares rules, occurrences and audit before
+and after all four to show a read never writes). Catch-up (E2c) has
 `RecurringCatchUpTest` and `RecurringConfirmTest` against the real ledger and in-memory store, with the
 failure doubles in `fakes/OccurrenceRepositoryDoubles.kt`. The rule side (E2b) has
 `RecurringRuleTest` and `OccurrenceTest` (construction and audit fields), `RecurringRuleDraftTest` and
