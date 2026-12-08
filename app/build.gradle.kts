@@ -110,6 +110,8 @@ dependencies {
     implementation(project(":core:ledger"))
     // Budgets: the models, services and repository interfaces this module persists with Room (slice D3).
     implementation(project(":core:budget"))
+    // Recurring rules and subscriptions: the models, services and repository interfaces persisted with Room (E3).
+    implementation(project(":core:recurring"))
     implementation(libs.room.runtime)
     // Encrypts pft.db (SEC-1); loaded by DatabaseFactory, keyed by DbKeyManager.
     implementation(libs.sqlcipher.android)
