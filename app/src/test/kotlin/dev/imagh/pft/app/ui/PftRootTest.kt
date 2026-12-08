@@ -69,7 +69,7 @@ class PftRootTest {
             kit.settingsRepository.put(AppSetting(SettingKeys.CURRENT_DEVICE_ID, "no-such-device", kit.clock.instant()))
         }
 
-        show(AppContainer({ DatabaseStartup.Ready(database) }))
+        show(AppContainer({ DatabaseStartup.Ready(database) }, attachCatchUp = {}))
         waitForText("Code: IDENTITY_CORRUPT")
 
         compose.onNodeWithText("Your data can't be opened").assertIsDisplayed()
@@ -82,7 +82,7 @@ class PftRootTest {
     fun `a ready, initialised database shows Home and no fail-closed screen`() {
         runBlocking { RoomTestKit(database).initialise() }
 
-        show(AppContainer({ DatabaseStartup.Ready(database) }))
+        show(AppContainer({ DatabaseStartup.Ready(database) }, attachCatchUp = {}))
         compose.awaitHomeLoaded()
 
         compose.onNodeWithText(HOME_MARKER).assertIsDisplayed()
@@ -93,7 +93,7 @@ class PftRootTest {
 
     @Test
     fun `a ready, fresh database shows Setup and no fail-closed screen`() {
-        show(AppContainer({ DatabaseStartup.Ready(database) }))
+        show(AppContainer({ DatabaseStartup.Ready(database) }, attachCatchUp = {}))
         waitForText("Welcome")
 
         compose.onNodeWithText("Set up this phone").assertIsDisplayed()
@@ -102,7 +102,7 @@ class PftRootTest {
 
     @Test
     fun `an unavailable key shows the fail-closed screen with the reason code`() {
-        show(AppContainer({ DatabaseStartup.KeyUnavailable(Reason.KEK_MISSING) }))
+        show(AppContainer({ DatabaseStartup.KeyUnavailable(Reason.KEK_MISSING) }, attachCatchUp = {}))
         waitForText("Code: KEK_MISSING")
 
         compose.onNodeWithText("Your data can't be opened").assertIsDisplayed()
@@ -114,10 +114,13 @@ class PftRootTest {
         val release = java.util.concurrent.CountDownLatch(1)
         try {
             show(
-                AppContainer({
-                    release.await(10, java.util.concurrent.TimeUnit.SECONDS)
-                    DatabaseStartup.KeyUnavailable(Reason.KEK_MISSING)
-                }),
+                AppContainer(
+                    {
+                        release.await(10, java.util.concurrent.TimeUnit.SECONDS)
+                        DatabaseStartup.KeyUnavailable(Reason.KEK_MISSING)
+                    },
+                    attachCatchUp = {},
+                ),
             )
             compose.waitForIdle()
 
