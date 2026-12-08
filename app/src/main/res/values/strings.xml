@@ -176,6 +176,8 @@
     <string name="more_subtitle">%1$s · %2$s</string>
     <string name="more_categories">Categories</string>
     <string name="more_tags">Tags</string>
+    <string name="more_recurring">Recurring</string>
+    <string name="more_recurring_supporting">Rules and subscriptions</string>
     <!-- Budgets list (BudgetsScreen, BudgetRowMapper): the row words, the pills and the fixed messages. -->
     <string name="budgets_title">Budgets</string>
     <string name="budgets_empty">No budgets yet</string>
@@ -422,6 +424,57 @@
     <string name="history_change">%1$s %2$s → %3$s</string>
     <!-- "Category Groceries": label and value, for what an added item was added with. -->
     <string name="history_fact">%1$s %2$s</string>
+    <!-- Recurring (slice E): the words of a rule's row. "Every month" and "Every 2 weeks" are plurals so the count agrees. -->
+    <plurals name="recurring_every_day">
+        <item quantity="one">Every day</item>
+        <item quantity="other">Every %d days</item>
+    </plurals>
+    <plurals name="recurring_every_week">
+        <item quantity="one">Every week</item>
+        <item quantity="other">Every %d weeks</item>
+    </plurals>
+    <plurals name="recurring_every_month">
+        <item quantity="one">Every month</item>
+        <item quantity="other">Every %d months</item>
+    </plurals>
+    <plurals name="recurring_every_year">
+        <item quantity="one">Every year</item>
+        <item quantity="other">Every %d years</item>
+    </plurals>
+    <string name="recurring_due">Due %1$s</string>
+    <string name="recurring_next">next %1$s</string>
+    <string name="recurring_no_more_dates">no more dates</string>
+    <string name="recurring_adds_automatically">adds automatically</string>
+    <string name="recurring_asks_you">asks you</string>
+    <string name="recurring_chip_overdue">Overdue</string>
+    <string name="recurring_chip_today">Today</string>
+    <string name="recurring_subscription">Subscription</string>
+    <string name="recurring_paused_since">Paused since %1$s</string>
+    <string name="recurring_cancelled">Cancelled</string>
+    <string name="recurring_couldnt_add">Couldn\'t add automatically</string>
+    <!-- %1$s is the unusable records, already worded: "the account is archived; a tag was deleted". -->
+    <string name="recurring_couldnt_add_because">Couldn\'t add automatically: %1$s</string>
+    <string name="recurring_record_account">the account</string>
+    <string name="recurring_record_destination">the destination account</string>
+    <string name="recurring_record_category">the category</string>
+    <string name="recurring_record_tag">a tag</string>
+    <string name="recurring_state_archived">is archived</string>
+    <string name="recurring_state_deleted">was deleted</string>
+    <string name="recurring_state_missing">no longer exists</string>
+    <string name="recurring_active_count">%1$d active</string>
+    <!-- The Recurring screen (slice E E4b): its title, sections, add button and empty state. -->
+    <string name="recurring_title">Recurring</string>
+    <string name="recurring_needs_you">Needs you</string>
+    <string name="recurring_active">Active</string>
+    <string name="recurring_inactive_header">Paused and cancelled (%1$d)</string>
+    <string name="recurring_add">Add rule</string>
+    <string name="recurring_empty">No recurring rules yet</string>
+    <!-- The confirm sheet: the two fields and the three buttons. -->
+    <string name="recurring_sheet_amount">Amount</string>
+    <string name="recurring_sheet_date">Date</string>
+    <string name="recurring_confirm">Confirm</string>
+    <string name="recurring_skip">Skip</string>
+    <string name="recurring_edit_rule">Edit rule</string>
     <string name="history_none">none</string>
     <string name="history_unknown">unknown</string>
     <!-- "by Akash on Pixel": %1$s is the household member, %2$s the device. -->
