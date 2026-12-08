@@ -6,15 +6,17 @@ import dev.imagh.pft.ledger.ids.Uuid7
 import dev.imagh.pft.ledger.tx.TransactionRunner
 import dev.imagh.pft.ledger.validation.LedgerError
 import dev.imagh.pft.ledger.validation.Validation
+import dev.imagh.pft.recurring.schedule.OccurrenceEngine
 import java.time.LocalDate
 
 /** The kind of record, for errors (never a name). */
 private const val RULE = "recurring_rule"
 
 /**
- * Recurring rules: create, edit, delete, restore and read (plan ED12). A concrete service: it states the
- * rules' rules and leaves the transaction, attribution and audit trail to [AuditedWriter]. Pausing, resuming
- * and cancelling, catch-up, confirm, skip and the lists are other classes' work.
+ * Recurring rules: create, edit, pause, resume, cancel, delete, restore and read (plan ED12). A concrete
+ * service: it states the rules' rules and leaves the transaction, attribution and audit trail to
+ * [AuditedWriter]. Catch-up, confirm and skip are [RecurringCatchUp]'s work and the lists are
+ * [RecurringOverview]'s.
  *
  * **Rules** (each is checked before anything is written, so a refused call writes no row and no audit entry,
  * and each reference check runs in the same transaction as the write it guards):
@@ -30,8 +32,13 @@ private const val RULE = "recurring_rule"
  * **Edit.** The kind, type, frequency, "every" and first date, and the status, never change. An edit audits
  * only the fields that changed, and one that changes nothing writes nothing.
  *
+ * **Status.** [pause], [cancel] and [resume] are each an audited UPDATE of `status` and `status_since`, and a
+ * repeat of the state a rule is already in writes nothing. Resuming also records the dates inside the pause as
+ * skipped, in the same transaction (its KDoc has the rule).
+ *
  * **Lifecycle.** Delete is a tombstone and [restore] undoes it, each idempotent and audited. A restore does
- * not look at the references (ED11 allows an unusable one), and a rule's occurrences are never touched.
+ * not look at the references (ED11 allows an unusable one), and delete and restore never touch a rule's
+ * occurrences.
  *
  * Nothing here logs or puts user text in an error (CLAUDE.md §3.7).
  *
@@ -49,6 +56,7 @@ class RecurringService(
     private val ids: Uuid7,
 ) {
     private val rules = stores.rules
+    private val occurrences = stores.occurrences
 
     /**
      * Creates the rule [draft] describes, ACTIVE, audited as a CREATE.
@@ -97,6 +105,80 @@ class RecurringService(
         }
 
     /**
+     * Puts an ACTIVE rule on hold since [today] (audited UPDATE of `status` and `status_since`). Dates up to
+     * and including [today] are still processed by catch-up; nothing falls due after it until [resume].
+     * Already paused: a no-op that keeps the first pause date.
+     *
+     * @throws LedgerError.NotFound / [LedgerError.Deleted] for an unknown or deleted rule.
+     * @throws LedgerError.InvalidRange for a cancelled rule, which is resumed rather than paused.
+     */
+    suspend fun pause(
+        id: RecurringRuleId,
+        today: LocalDate,
+    ): RecurringRule =
+        runner.inTransaction {
+            val rule = Validation.requireNotDeleted(rules.get(id), RULE)
+            when (rule.status) {
+                RuleStatus.PAUSED -> rule
+                RuleStatus.CANCELLED -> throw LedgerError.InvalidRange()
+                RuleStatus.ACTIVE -> setStatus(id, RuleStatus.PAUSED, today)
+            }
+        }
+
+    /**
+     * Stops a rule for good, since [today] (audited UPDATE of `status` and `status_since`). A paused rule keeps
+     * the date it was paused, because nothing after it was ever due. Already cancelled: a no-op that keeps the
+     * first date. A cancelled rule can still be resumed (re-subscribing).
+     *
+     * @throws LedgerError.NotFound / [LedgerError.Deleted] for an unknown or deleted rule.
+     */
+    suspend fun cancel(
+        id: RecurringRuleId,
+        today: LocalDate,
+    ): RecurringRule =
+        runner.inTransaction {
+            val rule = Validation.requireNotDeleted(rules.get(id), RULE)
+            when (rule.status) {
+                RuleStatus.CANCELLED -> rule
+                RuleStatus.PAUSED -> setStatus(id, RuleStatus.CANCELLED, rule.statusSince)
+                RuleStatus.ACTIVE -> setStatus(id, RuleStatus.CANCELLED, today)
+            }
+        }
+
+    /**
+     * Makes a PAUSED or CANCELLED rule ACTIVE again (audited UPDATE) and, **in the same transaction**, records
+     * every due date strictly after the day it stopped and strictly before [today] that has no occurrence as
+     * SKIPPED (audited as the user, one entry each), so the pause is visible and nothing is silently dropped or
+     * back-filled (plan ED10, §12 Q7). Dates a row already covers are left alone; dates past the rule's end
+     * date or count are not due and get no row. [today]'s own date, if due, is left to the next catch-up, and
+     * so is the day the rule stopped (catch-up had already handled it). Already active: a no-op.
+     *
+     * @throws LedgerError.NotFound / [LedgerError.Deleted] for an unknown or deleted rule.
+     */
+    suspend fun resume(
+        id: RecurringRuleId,
+        today: LocalDate,
+    ): RecurringRule =
+        runner.inTransaction {
+            val rule = Validation.requireNotDeleted(rules.get(id), RULE)
+            val stoppedOn = rule.statusSince // set exactly when the rule is not active (RecurringRule's init)
+            if (stoppedOn == null) {
+                rule
+            } else {
+                val handled = occurrences.forRule(id).map { it.dueDate }.toSet()
+                val resumed = setStatus(id, RuleStatus.ACTIVE, null)
+                val missing =
+                    OccurrenceEngine.dueDates(rule.schedule, stoppedOn.plusDays(1), today.minusDays(1)) - handled
+                for (date in missing) {
+                    writer.create(occurrences, RecurringIds.occurrence(id, date)) {
+                        Occurrence(it, id, date, OccurrenceState.SKIPPED, null)
+                    }
+                }
+                resumed
+            }
+        }
+
+    /**
      * Deletes rule [id] as a tombstone (audited DELETE); already deleted is a no-op. Its occurrences stay.
      *
      * @throws LedgerError.NotFound for an unknown rule.
@@ -112,4 +194,11 @@ class RecurringService(
 
     /** Rule [id], whatever its status, or null if there is no such rule or it is deleted. */
     suspend fun get(id: RecurringRuleId): RecurringRule? = rules.getLive(id)
+
+    /** One audited UPDATE of the rule's status and the date it began. */
+    private suspend fun setStatus(
+        id: RecurringRuleId,
+        status: RuleStatus,
+        since: LocalDate?,
+    ): RecurringRule = writer.update(rules, id) { it.copy(status = status, statusSince = since) }
 }
