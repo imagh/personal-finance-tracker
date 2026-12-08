@@ -32,6 +32,7 @@ internal class RecurringFixture private constructor() {
     val occurrenceRepository = InMemoryOccurrenceRepository(kit.store)
     val templateCheck = RecurringTemplateCheck(kit.accountRepository, kit.categoryRepository, kit.tagRepository)
     val service = serviceWith(ruleRepository)
+    val catchUp = catchUpWith(occurrenceRepository)
     val trail get() = kit.store.auditLog.entries
 
     /** The set-up identity. */
@@ -53,6 +54,23 @@ internal class RecurringFixture private constructor() {
         rules: RecurringRuleRepository,
         writer: AuditedWriter = kit.writer,
     ) = RecurringService(kit.store, writer, RecurringStores(rules, occurrenceRepository), templateCheck, kit.ids)
+
+    /** A catch-up over the same fakes but the given occurrence repository (to inject a failing or stale store). */
+    fun catchUpWith(occurrences: OccurrenceRepository) =
+        RecurringCatchUp(
+            kit.store,
+            kit.writer,
+            RecurringStores(ruleRepository, occurrences),
+            kit.transactions,
+            kit.transfers,
+        )
+
+    /** The rule with its status changed straight in the store (the lifecycle API arrives in step E2d). */
+    suspend fun withStatus(
+        rule: RecurringRule,
+        status: RuleStatus,
+        since: LocalDate?,
+    ): RecurringRule = kit.writer.update(ruleRepository, rule.meta.id) { it.copy(status = status, statusSince = since) }
 
     /** A monthly schedule starting on [start]. */
     fun monthly(start: LocalDate = day(2026, 12, 1)) = RecurrenceSchedule(Frequency.MONTHLY, 1, start, null, null)

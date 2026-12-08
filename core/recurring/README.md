@@ -3,20 +3,21 @@
 ## Purpose
 
 The recurring-rule logic of the household ledger (PRD R-1 to R-5): when a rule falls due, the rule and
-occurrence models with rule create, edit, delete and restore, and, in later steps of slice E, pause, resume
-and cancel, catch-up and the confirm and skip actions. Pure Kotlin/JVM, no Android
+occurrence models with rule create, edit, delete and restore, catch-up and the confirm and skip actions,
+and, in later steps of slice E, pause, resume and cancel. Pure Kotlin/JVM, no Android
 imports, no zone, no third-party runtime dependency (only `:core:ledger` and, through it, `:core:money`).
 
-**Built so far (steps E1b and E2b):** the schedule and the occurrence engine in `schedule/`,
-`RecurringLimits`, the rule and occurrence models, their repository interfaces, the template check and
-`RecurringService` (create, edit, delete, restore, get). Pause, resume, cancel, catch-up and the reads arrive
-in E2c and E2d, Room in E3 and the screens in E4 (plan `docs/plans/2026-12-07-m1a-slice-e-recurring.md`).
+**Built so far (steps E1b, E2b and E2c):** the schedule and the occurrence engine in `schedule/`,
+`RecurringLimits`, the rule and occurrence models, their repository interfaces, the template check,
+`RecurringService` (create, edit, delete, restore, get) and `RecurringCatchUp` (catch-up, confirm, skip).
+Pause, resume, cancel and the reads arrive in E2d, Room in E3 and the screens in E4 (plan `docs/plans/2026-12-07-m1a-slice-e-recurring.md`).
 
 ## Responsibilities & boundaries
 
 - **Owns:** `Frequency`, `RecurrenceSchedule` and `OccurrenceEngine` (the dates a schedule falls due on, as
   calendar dates), `RecurringLimits` (the static bounds), the rule and occurrence models, the rule rules
-  (`RecurringService`) and the check of what a rule points at (`RecurringTemplateCheck`).
+  (`RecurringService`) and the check of what a rule points at (`RecurringTemplateCheck`), and catch-up, confirm and skip
+(`RecurringCatchUp`), which write transactions only through the ledger's `createRecurring` entry points.
 - **Does not own:** the month arithmetic (`AnchoredDates` is in `:core:ledger`, shared with `:core:budget`),
   persistence (Room implements the repository interfaces in `app`, from E3), the conversion of a date to
   epoch milliseconds (a time-zone matter, done by the caller), UI, logging, money (`:core:money`), ids,
@@ -31,6 +32,9 @@ in E2c and E2d, Room in E3 and the screens in E4 (plan `docs/plans/2026-12-07-m1
   has validated them (name, amount, shape of the accounts and category, schedule, first date), before any
   write. A refused call writes no row and no audit entry. `RecurringRule` and `Occurrence` also fail closed on
   construction with `IllegalArgumentException` (fixed message) when their parts disagree.
+- **Never silent (catch-up).** A date the ledger refuses because a reference is deleted or archived becomes a
+  PENDING "blocked" occurrence, not a dropped date; any other error is counted in `failedRules`. See
+  *Catch-up, confirm and skip* below.
 - **No logging, no user text in errors.** Nothing here logs.
 
 ## Public interface
@@ -93,6 +97,35 @@ Package `dev.imagh.pft.recurring`.
 - Edit is allowed on a paused or cancelled rule. Delete is a tombstone and restore undoes it (both audited
   and idempotent); restore does not check the references, and a rule's occurrences are never touched.
 
+**Catch-up, confirm and skip (plan E2c).**
+
+| API | Behaviour |
+|-----|-----------|
+| `RecurringCatchUp(...)` | `catchUp(today, zone): CatchUpResult`, `confirm(ruleId, dueDate, adjust, today, zone): Occurrence`, `skip(ruleId, dueDate, today): Occurrence`. |
+| `CatchUpResult` | Counts only (no amounts, payees, ids or text): `created`, `pending`, `blocked`, `failedRules`. |
+| `ConfirmAdjust(amount: Paise?, occurredOn: LocalDate?)` | The optional adjusted amount and date for a confirm; untrusted, still validated. |
+| `RecurringIds` | `internal`: the deterministic ids (occurrence, transaction, transfer group, plan ED6); only core uses it and tests pin them. |
+
+- **Catch-up** writes every due date from a rule's start through its last day (today while ACTIVE; the day it
+  was paused or cancelled otherwise), **minus** dates that already have an occurrence row, each in its own
+  transaction. AUTO rules give an UNVERIFIED `RECURRING` transaction and a CREATED occurrence (audit
+  RECURRING); CONFIRM (ask-first) rules give a PENDING occurrence and no transaction. It is idempotent (a
+  second run writes nothing), never writes a future date, and never recreates a transaction the user
+  deleted (its CREATED occurrence guards the date).
+- **Never silent.** An AUTO date the ledger refuses because a referenced account, category or tag is deleted
+  or archived becomes a PENDING "blocked" occurrence, counted in `blocked` (waiting for the user). Any other
+  unexpected error for a rule is counted in `failedRules`; the other rules still run, nothing is written for
+  the failed date and the next run retries it. `CancellationException` is never swallowed. Nothing is
+  logged in core.
+- **`pending` and `blocked`.** `pending` counts CONFIRM dates only; blocked AUTO dates are in `blocked`.
+  Both are PENDING rows, so the UI's "waiting" figure is `pending + blocked`.
+- **Confirm** (user) writes a VERIFIED transaction with the deterministic id (audit MANUAL) and sets the
+  occurrence to CREATED, with an optional adjusted amount and date. Confirming again is a no-op (a malformed
+  adjustment is still refused). **Skip** sets SKIPPED. Both act on a waiting date or the rule's next
+  upcoming date (the first due date after today with no row, ACTIVE rules only, so paying early works),
+  refuse a non-due or out-of-range date with `InvalidRange`, and refuse a deleted rule.
+- A transfer occurrence's `transactionId` is the OUT leg's id.
+
 ## Data it owns
 
 The rules and their occurrences (the Room tables, schema v8, arrive in E3). Every write goes through
@@ -136,7 +169,9 @@ The year limits (1 to 9999) are the range `BudgetSchedule` and `TransactionFilte
 ./gradlew :core:recurring:check    # tests, ktlint, detekt and the 90% JaCoCo line-coverage floor
 ```
 
-Tests are Kotest `FunSpec`s under `src/test/kotlin/dev/imagh/pft/recurring/`. The rule side (E2b) has
+Tests are Kotest `FunSpec`s under `src/test/kotlin/dev/imagh/pft/recurring/`. Catch-up (E2c) has
+`RecurringCatchUpTest` and `RecurringConfirmTest` against the real ledger and in-memory store, with the
+failure doubles in `fakes/OccurrenceRepositoryDoubles.kt`. The rule side (E2b) has
 `RecurringRuleTest` and `OccurrenceTest` (construction and audit fields), `RecurringRuleDraftTest` and
 `RecurringRuleEditTest` (the pure checks), `RecurringTemplateCheckTest`, and `RecurringServiceCreateTest`,
 `RecurringServiceEditTest` and `RecurringServiceLifecycleTest` against the real `AuditedWriter` and the
