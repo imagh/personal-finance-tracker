@@ -967,3 +967,10 @@ each entry short: what we learned, why it matters, and how to apply it next time
 - **How to apply:** compute month-based dates from the anchor (`monthsFrom(anchor, k)`), never by adding a month to the previous result (31 Jan, 28 Feb would then give 28 Mar).
 - **Decisions beyond the plan:** none.
 - **Counts:** `:core:ledger` 679 tests, `:core:budget` 265 tests, all green.
+
+### 2026-12-07 — E2a: ledger entry points for generated transactions
+- **Learning:** (1) **A new `LedgerError` fails the app's exhaustive `when` (`LedgerErrorMapping.toFieldError`) at compile time**, so the app-side Red is a compile failure; the real test is the form-level list in `FieldStateTest`, not a separate mapping test. (2) **detekt `LongParameterList` flags at 6 parameters, not 7**: group per-call facts in an internal value (`Provenance`; a private `Leg` in `TransferService`) instead of passing state, source and audit source separately. (3) **`ktlintFormat` then `ktlintCheck` in one `runner.py` call can race**; run the check in a separate call.
+- **Design:** `TransactionService.createRecurring` and `TransferService.createRecurring` (ED6 ids, ED7 entry points), `Provenance`, `TransactionLines.create(..., source)`, `LedgerError.AlreadyHandled` (form-level), `RecurringRuleId`, `OccurrenceId`. Unconfirmed is `UNVERIFIED` with audit source `RECURRING`; confirmed is `VERIFIED` with audit source `MANUAL`; `source` stays `RECURRING`.
+- **Why:** only the ledger services write transactions, so the sum invariant cannot be skipped by `:core:recurring`; an existing id fails and writes nothing, so a retried catch-up cannot double-create.
+- **How to apply:** `:core:recurring` calls `createRecurring` with `NameBasedId` ids from rule and due date; E4 maps `AlreadyHandled` to a form-level message.
+- **Decisions beyond the plan:** none.
