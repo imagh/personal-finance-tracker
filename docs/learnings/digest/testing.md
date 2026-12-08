@@ -67,3 +67,5 @@ Part of the digest (`docs/learnings/DIGEST.md` is the index). Each bullet ends w
 - "Never chained" date properties compare with a JDK oracle (`start.plusMonths(k * every)`), not the engine against itself [2026-12-07]
 - ktlint splits a six-argument `Arb.bind` into one parameter per line: model grouped fields (an ending) as a small data class [2026-12-07]
 - A table-backed UNIQUE rule is mirrored in the in-memory fake (`InMemoryOccurrenceRepository` throws `IllegalStateException` on a duplicate `(rule, due date)`, on update too, exempting the row's own id); a `runner.py mutate` find text must match the ktlint-formatted source (wrapped chains; multi-line text works); a mutant that replaces a nullable guard with `false` can break smart-casting and give NO TESTS RAN, so keep the check and add `&& false` [2026-12-07]
+
+- A test double that fails every time hides a mutation that retries: make it fail once; a check duplicated by a downstream validator (confirm amount, also in the ledger) survives mutation unless a test reaches it where the downstream does not run (a repeat confirm on a created date); `:core:recurring:ktlintFormat` fixes chain-wrapping [2026-12-08]
