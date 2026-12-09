@@ -3,10 +3,14 @@ package dev.imagh.pft.app.ui.recurring
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -27,6 +31,8 @@ import dev.imagh.pft.recurring.RuleStatus
 import dev.imagh.pft.recurring.TemplateProblem
 import dev.imagh.pft.recurring.TemplateRecord
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.comparables.shouldBeGreaterThan
+import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
@@ -274,5 +280,52 @@ class RecurringDetailScreenTest {
 
         listOf("Pause", "Edit", "Confirm early", "Skip").forEach { compose.onNodeWithText(it).assertIsEnabled() }
         compose.onNodeWithContentDescription("More options").assertIsEnabled()
+    }
+
+    // --- the history
+
+    private val history =
+        RecurringHistoryRead(
+            listOf(
+                RecurringHistoryFixtures.created(),
+                RecurringHistoryFixtures.status("e2", "2026-11-03T06:00:00Z", "ACTIVE", "PAUSED"),
+            ),
+            RecurringHistoryFixtures.names,
+        )
+
+    private fun headingTop(text: String) =
+        compose
+            .onNodeWithText(text)
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+            .fetchSemanticsNode()
+            .positionInRoot.y
+
+    @Test
+    fun `the History sits below the Dates under its own heading, newest first, each entry spoken once`() {
+        show(state(datedRead.copy(history = history)))
+
+        // A heading, below the Dates.
+        headingTop("History") shouldBeGreaterThan headingTop("Dates")
+        val paused = compose.onNode(hasContentDescription("Paused, ", substring = true))
+        val created = compose.onNode(hasContentDescription("Created, ", substring = true))
+        paused.fetchSemanticsNode().positionInRoot.y shouldBeLessThan created.fetchSemanticsNode().positionInRoot.y
+        created.assert(hasContentDescription("Name Netflix", substring = true))
+        // One description per entry: the visible title is not a second node ("Created" is only in the description).
+        compose.onAllNodesWithText("Created").assertCountEquals(0)
+        compose.onAllNodes(hasContentDescription("by Akash on Pixel", substring = true)).assertCountEquals(2)
+    }
+
+    @Test
+    fun `a rule whose history has no rows draws no History heading`() {
+        show(state(datedRead.copy(history = RecurringHistoryRead(emptyList(), RecurringHistoryFixtures.names))))
+
+        compose.onAllNodesWithText("History").assertCountEquals(0)
+    }
+
+    @Test
+    fun `a read without a history draws no History heading`() {
+        show(state(datedRead))
+
+        compose.onAllNodesWithText("History").assertCountEquals(0)
     }
 }

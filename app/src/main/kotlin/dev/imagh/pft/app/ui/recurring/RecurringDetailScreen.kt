@@ -41,6 +41,9 @@ import dev.imagh.pft.recurring.RuleStatus
  * - **Actions.** The bottom bar has Edit and, by status, Pause or Resume. Every button is off while an action is in
  *   flight. The confirm sheet is the shared [ConfirmOccurrenceSheet].
  *
+ * - **History.** Last in the body: what happened to the rule and its dates, newest first, from the audit trail (the
+ *   shared history block, as the budget and the transaction detail draw theirs).
+ *
  * Nothing is drawn but the header until [RecurringDetailUiState.loaded] and the rule was found.
  *
  * @param state what to show.
@@ -73,7 +76,7 @@ internal fun RecurringDetailScreen(
         bottomBar = status?.let { { DetailBottomBar(it, state.working, actions) } },
         snackbarHost = { SnackbarHost(snackbars) },
     ) {
-        if (model != null) detailBody(model, state.working, actions)
+        if (model != null) detailBody(model, state.working, actions, read?.history, state.zone)
     }
     state.sheet?.let { ConfirmOccurrenceSheet(it, today, actions.sheet, failure = sheetFailure) }
 }

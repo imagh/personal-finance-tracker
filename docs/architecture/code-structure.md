@@ -87,6 +87,7 @@ app/                    # thin Android layer (Compose, Room/SQLCipher impls, Key
                                          # E4c: RecurringEditViewModel (+ UiState, Rules, Validation, Lookups), RecurringEditScreen (+ Fields, RepeatFields, EndsField, RadioChoice, Actions), SchedulePreview (+ Lines); route recurring/edit?id=
                                          # E4d: RecurringDetailViewModel (+ UiState, Reads), RecurringDetailScreen (+ Body, Actions, Texts, Mapper), RecurringDetailRoute (route recurring/detail?id=),
                                          # ConfirmSheetDriver (+ SheetHost: the confirm sheet's rules, shared by the list and the detail), RecurringReturnedMessages, SheetFailure
+                                         # E4e: RecurringHistorySource (+ RecurringHistoryRead), RecurringHistoryMapper, RecurringHistoryTexts, RecurringHistoryWords, RecurringValueRendering (the detail's History section)
     ui/tags/                             # B5b: TagsViewModel (+ TagsUiState), TagsScreen (+ TagsActions, TagsNavigation), TagsRoute (reload on resume, Undo),
                                          # TagEditViewModel (+ TagEditUiState), TagEditScreen (+ TagEditActions), TagEditRoute, TagsSamples (goldens)
     ui/startup/                          # DataUnavailableScreen (the fail-closed screen: key unavailable, identity corrupt)

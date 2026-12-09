@@ -3,6 +3,7 @@ package dev.imagh.pft.app.ui.recurring
 import dev.imagh.pft.app.log.EntityAction
 import dev.imagh.pft.app.testing.awaitMain
 import dev.imagh.pft.app.testing.awaitSettled
+import dev.imagh.pft.ledger.audit.AuditAction
 import dev.imagh.pft.ledger.transaction.TransactionType
 import dev.imagh.pft.recurring.OccurrenceState
 import dev.imagh.pft.recurring.ProblemState
@@ -10,6 +11,7 @@ import dev.imagh.pft.recurring.RuleMode
 import dev.imagh.pft.recurring.TemplateProblem
 import dev.imagh.pft.recurring.TemplateRecord
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.robolectric.shadows.ShadowLog
@@ -50,8 +52,44 @@ internal class RecurringDetailViewModelTest : RecurringDetailViewModelTestBase()
         read.names.category shouldBe "Groceries"
         read.names.tags shouldBe listOf("Trip")
         vm.state.value.today shouldBe today
+        vm.state.value.zone shouldBe zone
         vm.state.value.outcome shouldBe null
         readRuns.runs shouldBe 1
+    }
+
+    @Test
+    fun `the history is part of the read, with the rule's rows, its dates' rows and the names they point at`() {
+        val rent = rule("Rent", tags = setOf(world.trip.meta.id))
+        catchUpNow()
+
+        val history = checkNotNull(detail(rent).read().history)
+
+        history.entries.map { it.entityType to it.action } shouldContainExactlyInAnyOrder
+            listOf(
+                "recurring_rule" to AuditAction.CREATE,
+                "recurring_occurrence" to AuditAction.CREATE,
+            )
+        history.names.accounts shouldBe mapOf(world.bank.meta.id.value to "HDFC")
+        history.names.categories shouldBe mapOf(world.groceries.meta.id.value to "Groceries")
+        history.names.tags shouldBe mapOf(world.trip.meta.id.value to "Trip")
+        history.names.users.values
+            .toList() shouldBe listOf("Akash")
+        history.names.devices.values
+            .toList() shouldBe listOf("Pixel")
+    }
+
+    @Test
+    fun `the history is read again with the rest after an action, and still in one transaction per read`() {
+        val rent = rule("Rent")
+        val vm = detail(rent)
+        checkNotNull(vm.read().history).entries.size shouldBe 1
+
+        vm.onAction(DetailAction.Pause)
+        awaitMain { !vm.state.value.working }
+
+        checkNotNull(vm.read().history).entries.map { it.action } shouldContainExactlyInAnyOrder
+            listOf(AuditAction.CREATE, AuditAction.UPDATE)
+        readRuns.runs shouldBe 2
     }
 
     @Test

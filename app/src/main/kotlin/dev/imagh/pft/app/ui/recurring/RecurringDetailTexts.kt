@@ -181,7 +181,8 @@ internal fun recurringDetailWords(resources: Resources): RecurringDetailWords =
             ),
     )
 
-private fun modeLabel(mode: RuleMode): Int =
+/** The string behind a rule mode's name ("Ask me first", "Add automatically"). */
+internal fun modeLabel(mode: RuleMode): Int =
     when (mode) {
         RuleMode.CONFIRM -> R.string.recurring_mode_confirm
         RuleMode.AUTO -> R.string.recurring_mode_auto

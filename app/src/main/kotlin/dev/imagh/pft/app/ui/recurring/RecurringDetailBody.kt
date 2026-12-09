@@ -16,24 +16,31 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.imagh.pft.R
+import dev.imagh.pft.app.ui.common.AuditHistoryList
 import dev.imagh.pft.app.ui.common.FactsSection
 import dev.imagh.pft.app.ui.common.GroupedSection
 import dev.imagh.pft.app.ui.common.RowBadge
 import dev.imagh.pft.app.ui.common.StatusChip
 import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.app.ui.transactions.SectionHeading
+import dev.imagh.pft.app.ui.transactions.historyTexts
+import java.time.ZoneId
 
 /**
- * The detail's body under the header, as lazy items: the status chips, what needs attention, the facts and the Dates.
- * [working] disables the next date's two buttons while an action is in flight.
+ * The detail's body under the header, as lazy items: the status chips, what needs attention, the facts, the Dates and,
+ * last, the History. [working] disables the next date's two buttons while an action is in flight. [history] is the
+ * audit rows behind the History (none draws no section) and [zone] is the zone its times are shown in.
  */
 internal fun LazyListScope.detailBody(
     model: RecurringDetailModel,
     working: Boolean,
     actions: RecurringDetailActions,
+    history: RecurringHistoryRead?,
+    zone: ZoneId,
 ) {
     item(key = "chips") { Chips(model.chips) }
     model.attention?.let { item(key = "attention") { Notice(it) } }
@@ -41,7 +48,25 @@ internal fun LazyListScope.detailBody(
     if (model.next != null || model.dates.isNotEmpty()) {
         item(key = "dates") { Dates(model, working, actions) }
     }
+    item(key = "history") { History(history, zone) }
     item(key = "end") { Spacer(Modifier.height(PftTheme.spacing.xl)) }
+}
+
+/** The rule's history, newest first, under its heading, drawn by the shared block; nothing when there is none. */
+@Composable
+private fun History(
+    read: RecurringHistoryRead?,
+    zone: ZoneId,
+) {
+    if (read == null) return
+    val texts = recurringHistoryTexts(historyTexts(zone).moment)
+    val entries =
+        remember(read, texts, zone) { RecurringHistoryMapper.toHistory(read.entries, read.names, texts, zone) }
+    if (entries.isEmpty()) return
+    Column {
+        SectionHeading(stringResource(R.string.recurring_detail_history))
+        AuditHistoryList(entries)
+    }
 }
 
 /** The status in words: each chip has its text, so the status never rests on colour. */
