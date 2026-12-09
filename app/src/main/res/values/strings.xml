@@ -478,6 +478,60 @@
     <string name="recurring_confirm">Confirm</string>
     <string name="recurring_skip">Skip</string>
     <string name="recurring_edit_rule">Edit rule</string>
+    <!-- The rule form (slice E E4c): titles, fields, choices and the preview line. -->
+    <string name="recurring_form_new_title">New rule</string>
+    <string name="recurring_form_edit_title">Edit rule</string>
+    <string name="recurring_kind_label">Kind</string>
+    <string name="recurring_kind_repeating">Repeating</string>
+    <string name="recurring_name_label">Name</string>
+    <string name="recurring_provider_label">Provider</string>
+    <string name="recurring_amount_label">Amount</string>
+    <string name="recurring_every_label">Every</string>
+    <string name="recurring_unit_label">Unit</string>
+    <string name="recurring_unit_sheet_title">Choose unit</string>
+    <plurals name="recurring_unit_day">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
+    <plurals name="recurring_unit_week">
+        <item quantity="one">week</item>
+        <item quantity="other">weeks</item>
+    </plurals>
+    <plurals name="recurring_unit_month">
+        <item quantity="one">month</item>
+        <item quantity="other">months</item>
+    </plurals>
+    <plurals name="recurring_unit_year">
+        <item quantity="one">year</item>
+        <item quantity="other">years</item>
+    </plurals>
+    <string name="recurring_starts_label">First due on</string>
+    <string name="recurring_repeats_label">Repeats</string>
+    <string name="recurring_fixed_note">These are fixed once a rule is added. To change them, cancel it and add another.</string>
+    <string name="recurring_ends_label">Ends</string>
+    <string name="recurring_ends_sheet_title">When does it end?</string>
+    <string name="recurring_ends_never">Never</string>
+    <string name="recurring_ends_on_date">On a date</string>
+    <string name="recurring_ends_after_count">After a number of times</string>
+    <string name="recurring_ends_on_label">Ends on</string>
+    <string name="recurring_count_label">Number of times</string>
+    <string name="recurring_mode_label">When due</string>
+    <string name="recurring_mode_confirm">Ask me first</string>
+    <string name="recurring_mode_auto">Add automatically</string>
+    <string name="recurring_mode_confirm_hint">Each date waits in Needs you until you confirm it.</string>
+    <string name="recurring_mode_auto_hint">Each date is added to your transactions as soon as it falls due.</string>
+    <!-- The preview under the schedule: "Next: Mon, Jan 5" (%1$s is the formatted date). -->
+    <string name="recurring_preview_next">Next: %1$s</string>
+    <plurals name="recurring_preview_past_wait">
+        <item quantity="one">%d past date will wait for you</item>
+        <item quantity="other">%d past dates will wait for you</item>
+    </plurals>
+    <plurals name="recurring_preview_past_added">
+        <item quantity="one">%d past date will be added now</item>
+        <item quantity="other">%d past dates will be added now</item>
+    </plurals>
+    <string name="recurring_preview_today_wait">It falls due today and will wait for you</string>
+    <string name="recurring_preview_today_added">It falls due today and will be added now</string>
     <string name="history_none">none</string>
     <string name="history_unknown">unknown</string>
     <!-- "by Akash on Pixel": %1$s is the household member, %2$s the device. -->
