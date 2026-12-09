@@ -1,8 +1,8 @@
 # Recurring
 
-Status: **Partly built (plan slice E, step E4c):** the Recurring screen, the "Needs you" list, the confirm sheet and
-the create and edit form. A rule's detail and history, pause/resume/cancel from the app and Home's Upcoming
-arrive in later steps (E4d to E4f), and this page grows with them. PRD: R-1 to R-5. Plan:
+Status: **Partly built (plan slice E, step E4d):** the Recurring screen, the "Needs you" list, the confirm sheet,
+the create and edit form, and a rule's detail with Pause, Resume, Cancel and Delete. A rule's history and Home's
+Upcoming arrive in later steps (E4e, E4f), and this page grows with them. PRD: R-1 to R-5. Plan:
 [2026-12-07-m1a-slice-e-recurring.md](../plans/2026-12-07-m1a-slice-e-recurring.md); the look is in
 [2026-12-07-m1a-slice-e-recurring-mockups.html](../plans/2026-12-07-m1a-slice-e-recurring-mockups.html).
 
@@ -25,6 +25,8 @@ rules yet". The **Add rule** button opens the form (see below).
   **Subscription** badge for a subscription, and its amount. A rule with no date left reads "Every month · no more
   dates". A rule with a date waiting is in both lists.
 - **Paused and cancelled (n).** Collapsed; tap to open. Rows read "Paused since 3 Nov" or "Cancelled".
+
+Tap any row (under Needs you, Active, or Paused and cancelled) to open that rule's detail.
 
 The amount is shown without a sign decision of its own: an expense reads like an expense row elsewhere, an income
 like an income, a transfer with no sign.
@@ -67,6 +69,45 @@ Ends and When due can be changed; the change is saved as one audited edit.
 "Every" and the count accept digits only; anything else is refused with a message on the field. A save that fails
 shows a fixed "Couldn't save. Try again." and keeps what you typed; it never repeats a name or an amount.
 
+## A rule's detail
+
+Opening a rule shows its name (a subscription's provider), a line under it ("Every month · next 1 Jan", "Paused
+since 3 Nov" or "Stopped since 3 Nov") and its amount. Below:
+
+- **Status** in words: "Subscription" for a subscription, and "Active", "Paused" or "Cancelled". (The "since" date
+  is the line under the name; the chip says only the state.)
+- **Needs attention** when something the rule uses can no longer be used, for example "Needs attention: account
+  archived". Edit the rule to fix it.
+- **Facts:** Repeats, First due, Ends, When due, Account (From and To account for a transfer), Category and Tags.
+  An archived or deleted account or category is still named here.
+- **Dates:** the next date with **Confirm early** and **Skip**, then the most recent dates: "1 Dec · Added" (tap to
+  open the transaction it added), "1 Oct · Waiting" (tap to confirm or skip it), "1 Nov · Skipped" and "1 Sep ·
+  Added, then deleted" (no tap). **Confirm early** and **Skip** on the next date both open the same sheet as a
+  waiting date, where you choose Confirm or Skip.
+
+The bottom bar has **Edit** and **Pause** (or **Resume** for a paused or cancelled rule). The menu at the top has
+**Cancel rule** (not on a cancelled rule) and **Delete rule**. Every button is off while one action is working, so a
+double tap does it once.
+
+- **Pause** stops new dates from being added or asked. Dates that fall during the pause are not asked for later.
+- **Resume** starts the rule again. The dates that fell inside the pause are recorded as **Skipped**, so they show in
+  Dates and nothing is added for them.
+- **Cancel** stops the rule for good: it moves under "Paused and cancelled" and reads "Stopped since 3 Nov". Resume
+  brings it back.
+- **Delete** goes back to the list and offers **Undo** there for ten seconds. Undo restores the rule. The dates it
+  missed meanwhile are not added silently: they fill in through the next check for due dates (when the app next
+  comes to the foreground), and appear under Needs you or as transactions as the rule says.
+
+Cancel and Delete ask no question first: Resume undoes a cancel and Undo a delete. If an action fails, a fixed
+"Couldn't pause it. Try again." (or resume, cancel, delete) appears and nothing changes. If the rule was changed or
+deleted from elsewhere, the screen reads again and shows how it really stands.
+
+If the rule no longer exists (it was deleted while you looked at it, or the link is stale), the screen goes back to
+the list with a fixed "That rule no longer exists" notice.
+
+A transaction a rule added can be deleted from its own detail; the rule's Dates then read "Added, then deleted"
+once the rule is read again. There is no Undo for that on the rule's detail.
+
 ## "Couldn't add automatically"
 
 A rule that adds by itself cannot do it when something it uses is unusable: the account or destination account is
@@ -82,7 +123,7 @@ screen refreshes by itself; it also refreshes whenever you come back to it.
 ## For TalkBack
 
 Each row reads its name, its due state and its amount once; a chip is text, not colour alone. Every button is at
-least 48dp tall.
+least 48dp tall, and on the detail each fact reads "label, value" as one item.
 
 ## Privacy
 

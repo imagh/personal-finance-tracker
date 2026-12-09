@@ -29,7 +29,7 @@ app/                    # thin Android layer (Compose, Room/SQLCipher impls, Key
                                          # GroupedSection, AuditHistoryList (+ HistoryEntry; C5a: resolved history in one island), TransactionRow (+ TransactionRowModel) and DayGroup (K5), EmptyState, CategoryGlyph + GlyphSource (the badge and the icon_key parser);
                                          # FieldState/FieldError/FieldCheck + LedgerErrorMapping (A5d), NameField, EditFormScaffold (A5d);
                                          # EntityListScreen + EntityRow/RowGlyph/RowAction/RowAmount + UndoDeleteSnackbar (B2a: the one entity list screen; C4d: the optional trailing money figure; D4a: the optional `progress` meter),
-                                         # CategoryIconGlyph (B4a: CategoryIcon to GlyphSource), EntityActionText (the fixed failure strings);
+                                         # FactsSection (E4d: a detail's label/value island, moved from ui/budgets), CategoryIconGlyph (B4a: CategoryIcon to GlyphSource), EntityActionText (the fixed failure strings);
                                          # PftBottomSheet (the one ModalBottomSheet opt-in), AccountPicker (B2c: stateless account sheet),
                                          # CategoryPicker (B4b: stateless category sheet), TagPicker (B5b: stateless multi-select tag sheet), TileGrid + selectionRing (the grids' shared layout and ring),
                                          # launchSave + SaveOutcome (B4b: the entity forms' save shape);
@@ -70,7 +70,7 @@ app/                    # thin Android layer (Compose, Room/SQLCipher impls, Key
                                          # (+ BudgetEditActions, BudgetEditNavigation, BudgetEditFields: PeriodSheet, SegmentedChoice, AlertAtField), BudgetEditRoute,
                                          # CategoryScopePicker (multi-select, local: one consumer)
                                          # D4d: BudgetDetailViewModel (+ BudgetDetailUiState, BudgetDetailReads, PeriodStep), BudgetDetailScreen (+ BudgetDetailActions,
-                                         # BudgetDetailBody, BudgetDetailFacts, BudgetDetailMapper, BudgetDetailTexts), BudgetDetailRoute (+ BudgetDetailNavigation),
+                                         # BudgetDetailBody, BudgetDetailMapper, BudgetDetailTexts), BudgetDetailRoute (+ BudgetDetailNavigation),
                                          # PastPeriods (rows over the shared EntitySection)
                                          # D4e: BudgetHistoryMapper (pure: audit rows to labelled history), BudgetHistorySource (+ BudgetHistoryRead; reads
                                          # AuditQueries.forBudget and the names), BudgetHistoryTexts, BudgetHistoryWords, BudgetValueRendering
@@ -85,6 +85,8 @@ app/                    # thin Android layer (Compose, Room/SQLCipher impls, Key
     ui/recurring/                        # E4b: RecurringViewModel (+ RecurringUiState), RecurringScreen (+ RecurringActions), RecurringRoute, ConfirmOccurrenceSheet,
                                          # ConfirmSheetState (+ BlockedReason, SheetChange), Verdict, RecurringRowMapper, RecurringTexts; pushed from More (ui/nav/RecurringRoutes.kt)
                                          # E4c: RecurringEditViewModel (+ UiState, Rules, Validation, Lookups), RecurringEditScreen (+ Fields, RepeatFields, EndsField, RadioChoice, Actions), SchedulePreview (+ Lines); route recurring/edit?id=
+                                         # E4d: RecurringDetailViewModel (+ UiState, Reads), RecurringDetailScreen (+ Body, Actions, Texts, Mapper), RecurringDetailRoute (route recurring/detail?id=),
+                                         # ConfirmSheetDriver (+ SheetHost: the confirm sheet's rules, shared by the list and the detail), RecurringReturnedMessages, SheetFailure
     ui/tags/                             # B5b: TagsViewModel (+ TagsUiState), TagsScreen (+ TagsActions, TagsNavigation), TagsRoute (reload on resume, Undo),
                                          # TagEditViewModel (+ TagEditUiState), TagEditScreen (+ TagEditActions), TagEditRoute, TagsSamples (goldens)
     ui/startup/                          # DataUnavailableScreen (the fail-closed screen: key unavailable, identity corrupt)
