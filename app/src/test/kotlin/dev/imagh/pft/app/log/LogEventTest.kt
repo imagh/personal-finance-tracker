@@ -77,6 +77,22 @@ class LogEventTest {
     }
 
     @Test
+    fun `entity_action_failed renders a recurring rule pause, resume and cancel by their codes only`() {
+        assertEquals(
+            "entity_action_failed kind=RECURRING_RULE action=PAUSE",
+            LogEvent.EntityActionFailed(EntityKind.RECURRING_RULE, EntityAction.PAUSE).line(),
+        )
+        assertEquals(
+            "entity_action_failed kind=RECURRING_RULE action=RESUME",
+            LogEvent.EntityActionFailed(EntityKind.RECURRING_RULE, EntityAction.RESUME).line(),
+        )
+        assertEquals(
+            "entity_action_failed kind=RECURRING_RULE action=CANCEL",
+            LogEvent.EntityActionFailed(EntityKind.RECURRING_RULE, EntityAction.CANCEL).line(),
+        )
+    }
+
+    @Test
     fun `recurring_catch_up_ran renders four counts and whole milliseconds, nothing else`() {
         val event =
             LogEvent.RecurringCatchUpRan(

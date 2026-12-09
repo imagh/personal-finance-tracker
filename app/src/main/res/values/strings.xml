@@ -299,6 +299,9 @@
     <string name="entity_failed_pin_home">Couldn\'t change what Home shows. Try again.</string>
     <string name="entity_failed_confirm">Couldn\'t add it. Try again.</string>
     <string name="entity_failed_skip">Couldn\'t skip it. Try again.</string>
+    <string name="entity_failed_pause">Couldn\'t pause it. Try again.</string>
+    <string name="entity_failed_resume">Couldn\'t resume it. Try again.</string>
+    <string name="entity_failed_cancel">Couldn\'t cancel it. Try again.</string>
     <string name="entity_delete_in_use">In use by transactions. Archive it instead.</string>
     <string name="accounts_add">Add account</string>
     <string name="accounts_not_found">That account no longer exists</string>
@@ -472,6 +475,7 @@
     <string name="recurring_inactive_header">Paused and cancelled (%1$d)</string>
     <string name="recurring_add">Add rule</string>
     <string name="recurring_empty">No recurring rules yet</string>
+
     <!-- The confirm sheet: the two fields and the three buttons. -->
     <string name="recurring_sheet_amount">Amount</string>
     <string name="recurring_sheet_date">Date</string>
