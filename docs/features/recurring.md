@@ -1,8 +1,8 @@
 # Recurring
 
-Status: **Partly built (plan slice E, step E4b):** the Recurring screen, the "Needs you" list and the confirm sheet.
-Creating and editing a rule, a rule's detail and history, pause/resume/cancel from the app and Home's Upcoming
-arrive in later steps (E4c to E4f), and this page grows with them. PRD: R-1 to R-5. Plan:
+Status: **Partly built (plan slice E, step E4c):** the Recurring screen, the "Needs you" list, the confirm sheet and
+the create and edit form. A rule's detail and history, pause/resume/cancel from the app and Home's Upcoming
+arrive in later steps (E4d to E4f), and this page grows with them. PRD: R-1 to R-5. Plan:
 [2026-12-07-m1a-slice-e-recurring.md](../plans/2026-12-07-m1a-slice-e-recurring.md); the look is in
 [2026-12-07-m1a-slice-e-recurring-mockups.html](../plans/2026-12-07-m1a-slice-e-recurring-mockups.html).
 
@@ -14,7 +14,7 @@ them today.
 
 **More**, then **Recurring** ("Rules and subscriptions"). It is a pushed screen with a Back button; the tab bar is
 hidden. The subtitle reads "3 active" (the number of active rules). With no rules the screen says "No recurring
-rules yet". The **Add rule** button is on the screen; the form behind it arrives in a later step.
+rules yet". The **Add rule** button opens the form (see below).
 
 ## What the screen shows
 
@@ -41,6 +41,31 @@ filled in from the rule. Change either (the date may be any day from 1900 to 210
 Both buttons are disabled while the app is working, so a double tap adds one transaction. If it fails, a fixed
 "Couldn't add it. Try again." (or "Couldn't skip it. Try again.") appears inside the sheet and what you typed is kept.
 If the date was already handled meanwhile (for example from another place), the sheet closes and the list refreshes.
+
+## Adding and editing a rule
+
+**Add rule** opens a form; **Edit rule** on a blocked date's sheet opens the same form for that rule.
+
+- **Kind.** Repeating or Subscription. A subscription is always an expense and its name field reads "Provider".
+- **Type.** Expense, Income or Transfer (not shown for a subscription). A transfer has "From account" and "To
+  account" and no category.
+- **Name, Amount, Account, Category, Tags** as in the transaction form.
+- **Every** (1 to 99) and a unit (days, weeks, months, years), and **First due on**.
+- **Ends.** Never, On a date, or After a number of times (1 to 1200).
+- **When due.** **Ask me first** (the default: each date waits under Needs you) or **Add automatically**.
+
+A line under the form previews the schedule: "Next: 1 Jan", and, when the first date is today or earlier, "3 past
+dates will be added now" or "will wait for you". **Saving a new rule checks for dates already due once**, so they
+appear straight away (under Needs you, or as transactions). A transaction a rule adds by itself is **unverified**
+(you can verify it later) and counts in budgets that include automatic transactions. If that check fails, the rule
+is still saved and the check is retried when the app next comes to the foreground.
+
+**Editing** keeps Kind, Type, Every, the unit and First due as plain read-only facts: they are fixed when the rule
+is created, so to change them, cancel the rule and add another. Name, Amount, Account, To account, Category, Tags,
+Ends and When due can be changed; the change is saved as one audited edit.
+
+"Every" and the count accept digits only; anything else is refused with a message on the field. A save that fails
+shows a fixed "Couldn't save. Try again." and keeps what you typed; it never repeats a name or an amount.
 
 ## "Couldn't add automatically"
 

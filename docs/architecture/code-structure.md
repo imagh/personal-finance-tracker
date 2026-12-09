@@ -84,6 +84,7 @@ app/                    # thin Android layer (Compose, Room/SQLCipher impls, Key
                                          # B4c: EmojiInputValidator (the untrusted-paste check), EmojiTab (quick-pick + field), IconChoice (the Symbol | Emoji switch)
     ui/recurring/                        # E4b: RecurringViewModel (+ RecurringUiState), RecurringScreen (+ RecurringActions), RecurringRoute, ConfirmOccurrenceSheet,
                                          # ConfirmSheetState (+ BlockedReason, SheetChange), Verdict, RecurringRowMapper, RecurringTexts; pushed from More (ui/nav/RecurringRoutes.kt)
+                                         # E4c: RecurringEditViewModel (+ UiState, Rules, Validation, Lookups), RecurringEditScreen (+ Fields, RepeatFields, EndsField, RadioChoice, Actions), SchedulePreview (+ Lines); route recurring/edit?id=
     ui/tags/                             # B5b: TagsViewModel (+ TagsUiState), TagsScreen (+ TagsActions, TagsNavigation), TagsRoute (reload on resume, Undo),
                                          # TagEditViewModel (+ TagEditUiState), TagEditScreen (+ TagEditActions), TagEditRoute, TagsSamples (goldens)
     ui/startup/                          # DataUnavailableScreen (the fail-closed screen: key unavailable, identity corrupt)

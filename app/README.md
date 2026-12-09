@@ -445,9 +445,9 @@ Tests (D4c): `BudgetEditViewModelTest` (create), `BudgetEditViewModelEditTest` (
 
 Tests (D4d): `BudgetDetailViewModelTest` and `BudgetDetailViewModelActionsTest` (real in-memory Room through `RoomTestKit`, on `BudgetDetailViewModelTestBase`: the period and its untrusted forms, one read at start and the first resume skipped (proved with `PftDatabase.awaitSettled`, no sleep), the stepper's ends, past periods, the days in the clock's zone, counted amounts, covers names, the pin and its refusal, archive, unarchive, the Undo and what is logged), `BudgetDetailMapperTest` (JUnit 5, pure), `BudgetDetailScreenTest` (fake state: the words, the ends, the facts, the overflow items, archived and single-period budgets), `HeaderPeriodBoundsTest`, `TransactionRowMapperTest`/`TransactionRowTest` additions, `BudgetDetailFlowTest` (`ui/nav`, through `PftNavHost` over real Room: the plan's flows end to end, including the stored pin list and its audit rows) and the goldens `budget-detail-{under,threshold,over,past-period,no-end}-{light,dark}`. Core: `BudgetSettingKeysTest`, `BudgetServiceHomePinsTest`.
 
-### `ui/recurring` (E4b)
+### `ui/recurring` (E4b, E4c)
 
-Package `dev.imagh.pft.app.ui.recurring`, with `ui/nav/RecurringRoutes.kt`. The Recurring screen is **pushed from More** (not a tab: `Routes.RECURRING` under `MAIN`, tab bar hidden, Back). Concrete, no new interfaces. Create/edit, the rule detail, history and Home's Upcoming are later steps (E4c to E4f); `Routes.RECURRING_DETAIL` and `RECURRING_EDIT` (`recurringDetail(id)`, `recurringEdit(id?)`) exist and the screen already navigates to them, but they are **not registered yet**, so those taps throw until E4c/E4d land.
+Package `dev.imagh.pft.app.ui.recurring`, with `ui/nav/RecurringRoutes.kt`. The Recurring screen is **pushed from More** (not a tab: `Routes.RECURRING` under `MAIN`, tab bar hidden, Back). Concrete, no new interfaces. The rule detail, history and Home's Upcoming are later steps (E4d to E4f). E4c registers `Routes.RECURRING_EDIT` (`recurring/edit?id=`, `recurringEdit(id?)`): the FAB and the blocked sheet's "Edit rule" reach it. `RECURRING_DETAIL` (`recurringDetail(id)`) is **not registered yet**, so a row tap throws until E4d lands.
 
 | Symbol | What it is |
 |---|---|
@@ -459,6 +459,19 @@ Package `dev.imagh.pft.app.ui.recurring`, with `ui/nav/RecurringRoutes.kt`. The 
 `EntityListScreen` gains `subtitle` and `archivedLabel` parameters (the collapsed section's title), used here. `LogEvent.EntityKind.RECURRING_RULE` and `EntityAction.CONFIRM`/`SKIP` (with `failureRes()`) join the log enum. `PftSymbol.REPEAT` (`sym_repeat`) was imported through `tools/material-symbols` in its own commit and moved the six `category-glyph-symbols-*` goldens.
 
 Tests (`app/src/test/.../ui/recurring/`, `ui/nav/`): `RecurringRowMapperTest`, `RecurringTextsTest`, `RecurringViewModelTest` (real Room, a counting `TransactionRunner` for the double tap), `RecurringScreenTest`, `ConfirmOccurrenceSheetTest`, `RecurringFlowTest` (More to Recurring, confirm, skip, blocked date), `RecurringRoutesTest`, `MoreScreenTest`, and the goldens `recurring-list-{light,dark,paused-light,paused-dark,large-text-light}`, `recurring-confirm-sheet-{light,dark}`, `recurring-confirm-blocked-{light,dark}`.
+
+**Create and edit form (E4c).** One screen for both (`RecurringEditScreen`, `RecurringEditRoute` in `ui/nav/RecurringRoutes.kt`; no id is create).
+
+| Symbol | What it is |
+|---|---|
+| `RecurringEditViewModel(recurring, overview, lookups, clock, ruleId, catchUp)` + `.factory(services, clock, ruleId)`, `RecurringEditUiState` | `onChange(change)` and `submit()` only. Create offers every field; **edit shows Kind, Type, Every/Unit and First due as read-only facts** (fixed at creation) and sends one audited update of the rest. `submit` validates through core again; a refusal maps to a field error or the fixed "Couldn't save. Try again." (`launchSave`'s refusal hook). **A new rule runs `catchUp` once before `saved`**, so dates already due appear at once; a failure there keeps the save and logs only `RecurringCatchUpFailed` (retried on the next foreground). The route id is compared as text, never parsed |
+| `RecurringEditRules`, `RecurringEditValidation`, `RecurringEditLookups` | Pure form rules (what each kind and type shows or hides, "Every" 1 to 99 and the count 1 to 1200 accept **ASCII digits only**), the field checks (core's validators), and the account, category and tag choices |
+| `SchedulePreview(next, dueNow, mode)`, `SchedulePreviewLines` | The live "Next: ..." line and, for a first date of today or earlier, "N past dates will be added now" (automatic) or "will wait for you" (ask first). `dueNow` counts dates up to and including today, which is what catch-up writes, and is 0 when editing |
+| `RecurringEditFields`, `RepeatFields`, `EndsField`, `RadioChoice`, `RecurringEditActions` | The composables: Name ("Provider" for a subscription), Amount, From/To account, Category, Tags, Every + Unit, First due, Ends (Never, On a date, After a number of times), When due (Ask me first, the default, or Add automatically) |
+
+`SegmentedChoice`, `Hint` and `ProblemLine` moved from `ui/budgets` to `ui/common` (`SegmentedChoice.kt`, `FormLines.kt`) now that two forms use them. `FieldError` gains `OutOfRange`, `Unavailable` and `StartTooOld`.
+
+Form tests: `RecurringEditRulesTest`, `RecurringEditPreviewTest`, `RecurringEditViewModelTest` (real Room), `RecurringEditScreenTest`, `RecurringEditCatchUpTest`, `RecurringEditFlowTest` (FAB to save, edit from a blocked sheet), and the goldens `recurring-edit-{create-light,create-dark,create-large-text-light,edit-light,errors-light,subscription-light,transfer-light}`.
 
 ### `ui/tags` (B5b)
 
