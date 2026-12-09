@@ -203,9 +203,12 @@ internal object RecurringRowMapper {
         }
 }
 
-/** The order a blocked date's records are read in, stated here: the account first, the tags last. */
-private val RECORD_ORDER =
+/**
+ * The order a rule's unusable records are read in, stated here: the account first, the tags last (the blocked date's
+ * reasons and the detail's "Needs attention" line share it).
+ */
+internal val RECORD_ORDER =
     listOf(TemplateRecord.ACCOUNT, TemplateRecord.DESTINATION, TemplateRecord.CATEGORY, TemplateRecord.TAG)
 
-/** The order of what is wrong with a record: archived, deleted, then missing. */
-private val STATE_ORDER = listOf(ProblemState.ARCHIVED, ProblemState.DELETED, ProblemState.MISSING)
+/** The order of what is wrong with a record, shared likewise: archived, deleted, then missing. */
+internal val STATE_ORDER = listOf(ProblemState.ARCHIVED, ProblemState.DELETED, ProblemState.MISSING)
