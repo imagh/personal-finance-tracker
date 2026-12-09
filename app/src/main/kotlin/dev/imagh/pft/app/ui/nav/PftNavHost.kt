@@ -29,6 +29,8 @@ import dev.imagh.pft.app.ui.common.LocalTabBarClearance
 import dev.imagh.pft.app.ui.more.MoreRoute
 import dev.imagh.pft.app.ui.setup.SetupRoute
 import dev.imagh.pft.app.ui.theme.PftMotion
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import java.time.Clock
 
 /**
@@ -87,6 +89,9 @@ import java.time.Clock
  *   with the deleted id, and the screen it returns to offers Undo; an unknown, deleted or malformed id pops it
  *   with "That transaction no longer exists".
  *
+ * - **More to Recurring** is a push (see [recurringRoutes]) to a direct child of `MAIN`, so the bar is hidden on it
+ *   and Back returns to More; Home's "See all" will push it too. The Recurring list reloads when [catchUpRuns] ticks.
+ *
  * - **Transactions to search** is a push (see [transactionsTabRoot], [searchRoute]) from the tab's Search action; the
  *   bar is hidden on it. A result's row tap pushes the detail, Back from the detail returns to the search with its
  *   text and results, and Back again to the Transactions tab. A delete from the detail pops back here with Undo.
@@ -102,6 +107,9 @@ import java.time.Clock
  * @param clock gives the clock for each read of the Transactions tab: its instant is "now" and its zone is the
  *   user's. Production asks the system for both every time, so a device zone change shows on the next read;
  *   a test passes a fixed one.
+ * @param catchUpRuns the foreground catch-up's run counter (`ForegroundCatchUp.runs`), which the Recurring list reloads
+ *   on. The default never ticks, for a host with no trigger (a test that calls `catchUp` itself and ticks its own
+ *   counter passes one).
  */
 @Composable
 fun PftNavHost(
@@ -110,6 +118,7 @@ fun PftNavHost(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
     clock: () -> Clock = { Clock.systemDefaultZone() },
+    catchUpRuns: StateFlow<Int> = NEVER_TICKS,
 ) {
     val destination = navController.currentBackStackEntryAsState().value?.destination
     val selected = TAB_ORDER.firstOrNull { tab -> destination.isIn(tab.graph) }
@@ -125,7 +134,7 @@ fun PftNavHost(
 
     Box(modifier) {
         CompositionLocalProvider(LocalTabBarClearance provides clearance) {
-            SharedElementHost { PftNavGraph(navController, services, hasIdentity, clock) }
+            SharedElementHost { PftNavGraph(navController, services, hasIdentity, clock, catchUpRuns) }
         }
         if (barShown && selected != null) {
             PftTabBar(
@@ -145,6 +154,7 @@ private fun PftNavGraph(
     services: AppServices,
     hasIdentity: Boolean,
     clock: () -> Clock,
+    catchUpRuns: StateFlow<Int>,
 ) {
     NavHost(
         navController = navController,
@@ -182,6 +192,7 @@ private fun PftNavGraph(
                         services,
                         onOpenCategories = { navController.navigate(Routes.CATEGORIES) },
                         onOpenTags = { navController.navigate(Routes.TAGS) },
+                        onOpenRecurring = { navController.navigate(Routes.RECURRING) },
                     )
                 }
                 categoryRoutes(navController, services)
@@ -190,6 +201,7 @@ private fun PftNavGraph(
             transactionEditRoute(navController, services, clock)
             transactionDetailRoute(navController, services, clock)
             searchRoute(navController, services, clock)
+            recurringRoutes(navController, services, clock, catchUpRuns)
         }
     }
 }
@@ -214,3 +226,6 @@ internal fun NavController.selectTab(tab: Tab) {
 
 /** Whether this destination is, or sits inside, the graph [graph]. */
 private fun NavDestination?.isIn(graph: String): Boolean = this?.hierarchy?.any { it.route == graph } == true
+
+/** The run counter of a host with no foreground trigger: it never ticks, so nothing reloads on it. */
+private val NEVER_TICKS: StateFlow<Int> = MutableStateFlow(0)

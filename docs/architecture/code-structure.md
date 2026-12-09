@@ -63,7 +63,7 @@ app/                    # thin Android layer (Compose, Room/SQLCipher impls, Key
     ui/home/                             # A5f/K8/C4d: HomeScreen (stateless dashboard: GreetingHeader, BalanceCard, QuickActionRow, recent DayGroups), HomeRoute, HomeViewModel (+ HomeUiState), HomeNavigation, Greeting, Initials, GreetingHeader
                                          # K6: BalanceCard (+ BalanceCardModel, CardSurface), QuickActionRow (+ QuickAction), HomeSamples (catalogue only)
                                          # D4f: HomeReads (the ViewModel's read holder), HomeCardPager, BudgetHomeCard, BudgetCardMapper (+ BudgetCardModel, BudgetCardWords)
-    ui/more/                             # B2a: MoreScreen (stateless; K7: the Categories and Tags rows, the attribution subtitle, no Back), MoreViewModel (+ MoreUiState), MoreRoute
+    ui/more/                             # B2a: MoreScreen (stateless; K7: the Categories and Tags rows, E4b: the Recurring row, the attribution subtitle, no Back), MoreViewModel (+ MoreUiState), MoreRoute
     ui/budgets/                          # D4b: BudgetsViewModel (+ BudgetsUiState), BudgetsScreen (+ BudgetsActions, BudgetsNavigation), BudgetsRoute (reload on resume, Undo),
                                          # BudgetRowMapper (state, pill, supporting line, meter, glyph; the only budget-specific drawing logic), BudgetTexts;
                                          # D4c: BudgetEditViewModel (+ BudgetEditUiState, BudgetEditChange, BudgetEditRules, BudgetEditValidation), BudgetEditScreen
@@ -82,6 +82,8 @@ app/                    # thin Android layer (Compose, Room/SQLCipher impls, Key
                                          # B4b: CategoryEditViewModel (+ CategoryEditUiState), CategoryEditScreen (+ CategoryEditActions), CategoryEditRoute,
                                          # SymbolGrid, ColourSwatches, SpokenName;
                                          # B4c: EmojiInputValidator (the untrusted-paste check), EmojiTab (quick-pick + field), IconChoice (the Symbol | Emoji switch)
+    ui/recurring/                        # E4b: RecurringViewModel (+ RecurringUiState), RecurringScreen (+ RecurringActions), RecurringRoute, ConfirmOccurrenceSheet,
+                                         # ConfirmSheetState (+ BlockedReason, SheetChange), Verdict, RecurringRowMapper, RecurringTexts; pushed from More (ui/nav/RecurringRoutes.kt)
     ui/tags/                             # B5b: TagsViewModel (+ TagsUiState), TagsScreen (+ TagsActions, TagsNavigation), TagsRoute (reload on resume, Undo),
                                          # TagEditViewModel (+ TagEditUiState), TagEditScreen (+ TagEditActions), TagEditRoute, TagsSamples (goldens)
     ui/startup/                          # DataUnavailableScreen (the fail-closed screen: key unavailable, identity corrupt)
