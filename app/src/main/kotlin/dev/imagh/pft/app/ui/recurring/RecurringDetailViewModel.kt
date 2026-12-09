@@ -48,6 +48,8 @@ import java.time.LocalDate
  *   transaction), keeps the state, sets [RecurringDetailUiState.failedAction] (a fixed message, never exception text)
  *   and logs one enum-only `entity_action_failed` event with [EntityKind.RECURRING_RULE]. A cancellation is rethrown.
  * - **Delete** ends the detail with [DetailOutcome.Deleted]; the list offers Undo (see [RecurringViewModel.restore]).
+ * - **History.** The audit rows of the rule and of its dates, with the names they point at, are part of the same read
+ *   ([RecurringDetailRead.history]), so they refresh with it after every action and sheet write.
  * - **Not logged.** The rule's name, amounts, dates and ids are shown, never logged (CLAUDE.md §3.7).
  *
  * @param ruleId the navigation argument as it arrived: untrusted, null or blank means none.
@@ -186,12 +188,14 @@ internal class RecurringDetailViewModel(
 
     /** Reads the rule for the clock's day and publishes it (or the not-found outcome) in one update. */
     private suspend fun load() {
-        val today = LocalDate.now(clock())
+        val now = clock()
+        val today = LocalDate.now(now)
         val read = id?.let { reads.read(it, today) }
         mutableState.update {
             it.copy(
                 loaded = true,
                 today = today,
+                zone = now.zone,
                 read = read,
                 working = false,
                 outcome = if (read == null) DetailOutcome.NotFound else it.outcome,
@@ -219,6 +223,7 @@ internal class RecurringDetailViewModel(
                             services.recurringOverview,
                             services.recordNames,
                             services.transactions,
+                            RecurringHistorySource(services.auditQueries, services.identity, services.recordNames),
                         ),
                         services.recurring,
                         services.recurringCatchUp,

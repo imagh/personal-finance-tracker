@@ -11,8 +11,8 @@ import java.time.LocalDate
 
 /**
  * What the rule detail reads (plan ED13, ED18), in **one transaction**, so the rule, its dates, the names of what it
- * references and which of its added dates still have their transaction all come from one moment. Reads only:
- * nothing is generated or written, and nothing is logged.
+ * references, which of its added dates still have their transaction and its history all come from one moment. Reads
+ * only: nothing is generated or written, and nothing is logged.
  *
  * @param runner runs the whole read as one transaction.
  * @param overview core's detail of a rule: its next date, its newest occurrences and the references it can no longer
@@ -20,12 +20,14 @@ import java.time.LocalDate
  * @param recordNames the name of an account, category or tag **whatever its state**, so an archived or deleted
  *   reference is still named.
  * @param transactions finds out whether the transaction an occurrence added still exists.
+ * @param history the audit rows of the rule and of its dates, with the names they point at (the History section).
  */
 internal class RecurringDetailReads(
     private val runner: TransactionRunner,
     val overview: RecurringOverview,
     private val recordNames: RecordNames,
     private val transactions: TransactionService,
+    private val history: RecurringHistorySource,
 ) {
     /**
      * Rule [id] as of [today], or null when there is no such live rule. A rule whose rows are corrupt is not caught:
@@ -44,6 +46,7 @@ internal class RecurringDetailReads(
                         detail.recent
                             .mapNotNull { it.transactionId }
                             .filterTo(HashSet<TransactionId>()) { transactions.get(it) != null },
+                    history = history.read(id),
                 )
             }
         }

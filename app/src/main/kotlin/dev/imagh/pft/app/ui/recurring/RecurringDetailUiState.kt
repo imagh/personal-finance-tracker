@@ -5,6 +5,8 @@ import dev.imagh.pft.ledger.ids.RecurringRuleId
 import dev.imagh.pft.ledger.ids.TransactionId
 import dev.imagh.pft.recurring.RuleDetail
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 /**
  * The names a rule's references have, whatever state the record is in (archived or deleted too, so the facts always
@@ -24,17 +26,21 @@ internal data class RuleNames(
 
 /**
  * One consistent read of a rule's detail (plan ED13, ED18): what core's `RecurringOverview.detail` found, the names
- * its references have, and which of its added dates still have their transaction.
+ * its references have, which of its added dates still have their transaction, and its history.
  *
  * @property detail the rule, its next date, its newest occurrences and the references it can no longer use.
  * @property names the names of the rule's references.
  * @property liveTransactions the ids of the occurrences' transactions that exist and are not deleted; a created date
  *   whose transaction is not in here reads "Added, then deleted".
+ * @property history the audit rows behind the History section and the names they need, read in the same transaction.
+ *   The production read always sets it; null exists only so a test can build a read without it (the section is
+ *   then not drawn).
  */
 internal data class RecurringDetailRead(
     val detail: RuleDetail,
     val names: RuleNames,
     val liveTransactions: Set<TransactionId>,
+    val history: RecurringHistoryRead? = null,
 )
 
 /** How the detail ended, as far as the screen is concerned: it pops back, once. */
@@ -68,6 +74,7 @@ internal sealed interface DetailAction {
  *
  * @property loaded false until the first read finishes, so nothing flashes.
  * @property today the day the read was made for (the clock's zone).
+ * @property zone the user's zone (the clock's), for the history's times.
  * @property read what the last read found; null before it and when the rule is not found.
  * @property sheet the open confirm sheet (the next date, or a waiting one), or null.
  * @property working an action on the rule is in flight: its buttons are disabled.
@@ -78,6 +85,7 @@ internal sealed interface DetailAction {
 internal data class RecurringDetailUiState(
     val loaded: Boolean = false,
     val today: LocalDate = LocalDate.ofEpochDay(0),
+    val zone: ZoneId = ZoneOffset.UTC,
     val read: RecurringDetailRead? = null,
     val sheet: ConfirmSheetState? = null,
     val working: Boolean = false,

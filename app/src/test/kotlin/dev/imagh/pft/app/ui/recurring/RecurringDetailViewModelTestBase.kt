@@ -54,7 +54,13 @@ internal abstract class RecurringDetailViewModelTestBase {
     protected val readRuns = CountingRunner(kit.runner)
 
     protected val reads =
-        RecurringDetailReads(readRuns, kit.recurringOverview, kit.recordNames, kit.transactions)
+        RecurringDetailReads(
+            readRuns,
+            kit.recurringOverview,
+            kit.recordNames,
+            kit.transactions,
+            RecurringHistorySource(kit.auditQueries, kit.identity, kit.recordNames),
+        )
 
     @Before
     fun start() {

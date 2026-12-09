@@ -574,6 +574,23 @@
     </plurals>
     <string name="recurring_preview_today_wait">It falls due today and will wait for you</string>
     <string name="recurring_preview_today_added">It falls due today and will be added now</string>
+    <!-- The recurring rule detail's History section (RecurringHistoryMapper); titles and phrases also use history_*. -->
+    <string name="recurring_detail_history">History</string>
+    <string name="recurring_history_paused">Paused</string>
+    <string name="recurring_history_cancelled">Cancelled</string>
+    <string name="recurring_history_resumed">Resumed</string>
+    <!-- "Resumed · 2 dates skipped": the dates inside the pause that the resume recorded as skipped. -->
+    <plurals name="recurring_history_resumed_skipping">
+        <item quantity="one">Resumed · %d date skipped</item>
+        <item quantity="other">Resumed · %d dates skipped</item>
+    </plurals>
+    <string name="recurring_history_status">Status</string>
+    <!-- "1 Dec: skipped": a due date and what became of it. -->
+    <string name="recurring_history_dated">%1$s: %2$s</string>
+    <string name="recurring_history_added_automatically">added automatically</string>
+    <string name="recurring_history_confirmed">you confirmed</string>
+    <string name="recurring_history_skipped">skipped</string>
+    <string name="recurring_history_waiting">waiting for you</string>
     <string name="history_none">none</string>
     <string name="history_unknown">unknown</string>
     <!-- "by Akash on Pixel": %1$s is the household member, %2$s the device. -->
