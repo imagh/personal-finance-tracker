@@ -127,6 +127,9 @@
     <string name="field_invalid_percent">Enter a whole number from 1 to 100</string>
     <string name="field_ends_before_start">Must be on or after the start date</string>
     <string name="field_too_many">Choose at most %1$d</string>
+    <string name="field_out_of_range">Enter a whole number from %1$d to %2$d</string>
+    <string name="field_unavailable">No longer available. Choose another</string>
+    <string name="field_start_too_old">The first date can be at most %1$d days ago</string>
     <!-- Date field (DateField): the dialog's two buttons. -->
     <string name="date_picker_ok">OK</string>
     <string name="date_picker_cancel">Cancel</string>
