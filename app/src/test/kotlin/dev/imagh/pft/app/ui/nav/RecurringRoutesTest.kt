@@ -8,8 +8,8 @@ import org.robolectric.annotation.Config
 
 /**
  * The recurring routes (slice E E4b, plan ED15): the list takes no argument, and the detail and the form take only a
- * rule's id, encoded, because the id arrives at the other end as untrusted text. The detail and the form are
- * registered by E4c and E4d; the strings are fixed here so the list's navigation already points at them.
+ * rule's id, encoded, because the id arrives at the other end as untrusted text. The form and the detail
+ * are registered by E4c and E4d.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])

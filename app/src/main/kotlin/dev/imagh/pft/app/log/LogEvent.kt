@@ -173,6 +173,15 @@ enum class EntityAction {
 
     /** Decline a recurring date (slice E E4b). */
     SKIP,
+
+    /** Put a recurring rule on hold (slice E E4d). */
+    PAUSE,
+
+    /** Start a paused or cancelled recurring rule again (slice E E4d). */
+    RESUME,
+
+    /** Stop a recurring rule for good (slice E E4d). */
+    CANCEL,
 }
 
 /**

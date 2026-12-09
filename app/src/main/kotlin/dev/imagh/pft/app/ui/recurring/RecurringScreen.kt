@@ -9,10 +9,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -26,8 +24,8 @@ import dev.imagh.pft.app.ui.common.EntityListScreen
 import dev.imagh.pft.app.ui.common.EntityRow
 import dev.imagh.pft.app.ui.common.EntitySection
 import dev.imagh.pft.app.ui.common.RowAction
-import dev.imagh.pft.app.ui.common.failureRes
 import dev.imagh.pft.app.ui.theme.PftTheme
+import dev.imagh.pft.app.ui.transactions.Returned
 import dev.imagh.pft.ledger.category.Category
 import dev.imagh.pft.recurring.RecurringRule
 import kotlinx.coroutines.flow.StateFlow
@@ -149,11 +147,14 @@ private fun SectionLabel(text: String) {
  *   The value the counter has when the screen opens is not a tick.
  * - **Failures** show a fixed "Couldn't ... Try again." message and are then cleared: in a snackbar, or, while the
  *   confirm sheet is open (it would hide the snackbar), inside the sheet until the next attempt or until it closes.
+ * - **What the detail left.** A rule that did not exist, or was just deleted, leaves a flag or its id in the entry's
+ *   saved state; see [RecurringReturnedMessages].
  *
  * @param services the open object graph the recurring services are taken from.
  * @param clock gives the clock for each read: its instant is "now" and its zone is the user's.
  * @param catchUpRuns the foreground catch-up's run counter; a screen with no trigger passes a flow that never ticks.
  * @param navigation where Back, the add button, a row's tap and a blocked sheet's Edit rule go.
+ * @param returned what the rule detail left for this screen: a not-found message and a delete to offer Undo for.
  */
 @Composable
 internal fun RecurringRoute(
@@ -161,6 +162,7 @@ internal fun RecurringRoute(
     clock: () -> Clock,
     catchUpRuns: StateFlow<Int>,
     navigation: RecurringNavigation,
+    returned: Returned,
     modifier: Modifier = Modifier,
 ) {
     val factory = remember(services) { RecurringViewModel.factory(services, clock) }
@@ -175,24 +177,8 @@ internal fun RecurringRoute(
     // A counter is a StateFlow, which replays its current value: drop it, it is not a tick.
     LaunchedEffect(viewModel, catchUpRuns) { catchUpRuns.drop(1).collect { viewModel.reload() } }
 
-    var sheetFailure by remember { mutableStateOf<String?>(null) }
-    val failed = state.failedAction
-    val failureText = failed?.let { stringResource(it.failureRes()) }
-    val sheetOpen = state.sheet != null
-    LaunchedEffect(failed) {
-        if (failureText != null) {
-            if (sheetOpen) {
-                sheetFailure = failureText
-                viewModel.failureShown()
-            } else {
-                snackbars.showSnackbar(failureText)
-                viewModel.failureShown()
-            }
-        }
-    }
-    // A new attempt, or a closed sheet, ends the message.
-    val working = state.sheet?.working
-    LaunchedEffect(sheetOpen, working) { if (!sheetOpen || working == true) sheetFailure = null }
+    val sheetFailure = rememberSheetFailure(state.failedAction, state.sheet, snackbars, viewModel::failureShown)
+    RecurringReturnedMessages(returned, snackbars, viewModel::restore)
 
     val latestNavigation by rememberUpdatedState(navigation)
     val actions =

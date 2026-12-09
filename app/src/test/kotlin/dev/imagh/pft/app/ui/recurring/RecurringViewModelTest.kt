@@ -102,7 +102,7 @@ class RecurringViewModelTest {
     private fun <T> blocking(block: suspend () -> T): T = runBlocking { block() }
 
     private fun viewModel() =
-        RecurringViewModel(overview, catchUp, kit.categories, kit.runner, clock).also {
+        RecurringViewModel(overview, catchUp, kit.recurring, kit.categories, kit.runner, clock).also {
             awaitMain { it.state.value.loaded }
         }
 
@@ -138,9 +138,14 @@ class RecurringViewModelTest {
     ) : AuditLog {
         var failure: Throwable? = null
 
+        /** How many entries were written: a refusal adds none. */
+        var written = 0
+            private set
+
         override suspend fun append(entry: AuditEntry) {
             failure?.let { throw it }
             real.append(entry)
+            written++
         }
     }
 
@@ -576,5 +581,64 @@ class RecurringViewModelTest {
         vm.state.value.failedAction shouldBe null
         occurrenceOf(rent).state shouldBe OccurrenceState.CREATED
         logged().shouldBeEmpty()
+    }
+
+    // --- undoing a delete (the detail deletes, the list offers Undo)
+
+    @Test
+    fun `restore brings a deleted rule back into the lists, audited as a restore`() {
+        val rent = rule("Rent")
+        blocking { kit.recurring.delete(rent.meta.id) }
+        val vm = viewModel()
+        vm.state.value.lists.active
+            .map { it.rule.name }
+            .shouldBeEmpty()
+
+        vm.restore(rent.meta.id.value)
+        awaitMain {
+            vm.state.value.lists.active
+                .isNotEmpty()
+        }
+
+        vm.state.value.lists.active
+            .map { it.rule.name } shouldBe listOf("Rent")
+        blocking { kit.trailOf("recurring_rule", rent.meta.id.value) }.map { it.action } shouldBe
+            listOf(AuditAction.CREATE, AuditAction.DELETE, AuditAction.RESTORE)
+        logged().shouldBeEmpty()
+    }
+
+    @Test
+    fun `restoring nothing or an unknown rule writes nothing, shows no failure and logs nothing`() {
+        val vm = viewModel()
+        val reads = ruleReads.reads
+        val written = audit.written
+
+        vm.restore("   ")
+        vm.restore("no-such-rule")
+        database.awaitSettled()
+        awaitMain { true }
+
+        vm.state.value.failedAction shouldBe null
+        audit.written shouldBe written
+        logged().shouldBeEmpty()
+        // The blank one reads nothing; the unknown one reads the lists again (a stale Undo), once.
+        ruleReads.reads shouldBe reads + 1
+    }
+
+    @Test
+    fun `a failed restore leaves the rule deleted, shows the fixed failure and logs the code only`() {
+        val rent = rule("Rent")
+        blocking { kit.recurring.delete(rent.meta.id) }
+        val vm = viewModel()
+        audit.failure = IllegalStateException("secret detail Rent 24310 HDFC")
+        ShadowLog.clear()
+
+        vm.restore(rent.meta.id.value)
+        awaitMain { vm.state.value.failedAction != null }
+
+        vm.state.value.failedAction shouldBe EntityAction.RESTORE
+        blocking { kit.recurring.get(rent.meta.id) } shouldBe null
+        logged() shouldBe listOf("entity_action_failed kind=RECURRING_RULE action=RESTORE")
+        ShadowLog.getLogs().none { "Rent" in it.msg || "secret" in it.msg || "24310" in it.msg } shouldBe true
     }
 }

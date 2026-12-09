@@ -31,8 +31,8 @@ internal class RecurringActions(
 )
 
 /**
- * Where the Recurring list can go; the route wires these to the navigation host. The create form, the detail and the
- * edit form are destinations of later steps (E4c, E4d), so these callbacks name routes whose screens arrive there.
+ * Where the Recurring list can go; the route wires these to the navigation host: the create form, a rule's detail
+ * ([RecurringDetailScreen]) and its edit form.
  *
  * @property back pops to where the list was opened from (More, or Home's "See all").
  * @property add opens the create form.

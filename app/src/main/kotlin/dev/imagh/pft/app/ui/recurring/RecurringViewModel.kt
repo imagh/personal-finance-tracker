@@ -10,22 +10,18 @@ import dev.imagh.pft.app.log.EntityAction
 import dev.imagh.pft.app.log.EntityKind
 import dev.imagh.pft.app.log.LogEvent
 import dev.imagh.pft.app.log.SafeLog
-import dev.imagh.pft.app.ui.common.FieldState
-import dev.imagh.pft.app.ui.common.checkAmount
-import dev.imagh.pft.app.ui.common.positive
-import dev.imagh.pft.app.ui.transactions.RUPEE_SIGN
 import dev.imagh.pft.ledger.category.Category
 import dev.imagh.pft.ledger.category.CategoryKind
 import dev.imagh.pft.ledger.category.CategoryService
 import dev.imagh.pft.ledger.ids.CategoryId
+import dev.imagh.pft.ledger.ids.RecurringRuleId
 import dev.imagh.pft.ledger.tx.TransactionRunner
 import dev.imagh.pft.ledger.validation.LedgerError
-import dev.imagh.pft.money.PaiseFormat
-import dev.imagh.pft.recurring.ConfirmAdjust
 import dev.imagh.pft.recurring.DueItem
 import dev.imagh.pft.recurring.RecurringCatchUp
 import dev.imagh.pft.recurring.RecurringLists
 import dev.imagh.pft.recurring.RecurringOverview
+import dev.imagh.pft.recurring.RecurringService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -36,7 +32,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Clock
 import java.time.LocalDate
-import java.time.ZoneId
 
 /**
  * Everything the Recurring screen shows. Nothing is drawn until [loaded].
@@ -74,21 +69,14 @@ private val NO_DAY: LocalDate = LocalDate.ofEpochDay(0)
  *   start of each read and each action. The lists and the categories are read in one transaction, so they agree.
  * - **One at a time.** Reads and actions run one after another (a [Mutex]), so a read that started before an
  *   action never overwrites the list with older data.
- * - **The sheet.** [openSheet] fills [ConfirmSheetState] from the rule (for an automatic date the ledger refused,
- *   it first reads why, so the sheet never flashes a Confirm it cannot honour). [onSheetChange] edits the amount
- *   or the day; the amount is checked by the shared amount rule when [confirm] is called. [confirm] and [skip] set
- *   [ConfirmSheetState.working] **synchronously**, and ignore a call while it is set, so a double tap is one
- *   write; the sheet cannot be edited or dismissed while it is.
- * - **How a refusal lands.** A malformed amount is shown under the field and nothing is written. A refusal of the
- *   ledger is read as a stale screen, not an error: the date was handled elsewhere or the rule is gone (the sheet
- *   closes and the lists are read again), or a record the rule uses can no longer be used (the sheet shows the
- *   reasons in place of Confirm). Any other exception leaves the sheet and what was typed as they were, sets
- *   [RecurringUiState.failedAction] (a fixed message, never exception text) and logs one enum-only
- *   `entity_action_failed` event with [EntityKind.RECURRING_RULE]. A cancellation is rethrown.
+ * - **The sheet.** Opening it, editing it, confirming and skipping (and how each refusal and failure lands) are
+ *   [ConfirmSheetDriver]'s, shared with the rule detail; this class is the state it works on. A failure sets
+ *   [RecurringUiState.failedAction] (a fixed message, never exception text).
  * - **Not logged.** The rule's name, its amount and its dates are shown, never logged (CLAUDE.md §3.7).
  *
  * @param overview the reads: the three lists, and a rule's detail for the unusable records.
  * @param catchUp confirm and skip.
+ * @param recurring restores a rule whose delete is undone.
  * @param categories the category service, for the rows' glyphs.
  * @param runner runs the lists and the categories as one read.
  * @param clock gives the clock for each read and action: its instant is "now" and its zone is the user's.
@@ -96,12 +84,32 @@ private val NO_DAY: LocalDate = LocalDate.ofEpochDay(0)
 internal class RecurringViewModel(
     private val overview: RecurringOverview,
     private val catchUp: RecurringCatchUp,
+    private val recurring: RecurringService,
     private val categories: CategoryService,
     private val runner: TransactionRunner,
     private val clock: () -> Clock,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(RecurringUiState())
     private val serial = Mutex()
+
+    private val sheetDriver =
+        ConfirmSheetDriver(
+            overview,
+            catchUp,
+            clock,
+            viewModelScope,
+            serial,
+            object : SheetHost {
+                override val sheet: ConfirmSheetState? get() = mutableState.value.sheet
+
+                override fun updateSheet(edit: (ConfirmSheetState?) -> ConfirmSheetState?) =
+                    mutableState.update { it.copy(sheet = edit(it.sheet)) }
+
+                override fun failed(action: EntityAction) = mutableState.update { it.copy(failedAction = action) }
+
+                override suspend fun refresh() = this@RecurringViewModel.refresh()
+            },
+        )
 
     /** True until the first [onResume]: the read made on construction stands in for it. */
     private var creationReadCoversResume = true
@@ -127,72 +135,50 @@ internal class RecurringViewModel(
     }
 
     /**
-     * Opens the confirm sheet for [item], one of [RecurringUiState.lists]'s waiting dates. An automatic date the
-     * ledger refused first has its reasons read, so the sheet opens already without Confirm when its rule's records
-     * are unusable.
+     * Opens the confirm sheet for [item], one of [RecurringUiState.lists]'s waiting dates (see
+     * [ConfirmSheetDriver.open]).
      */
-    fun openSheet(item: DueItem) {
-        viewModelScope.launch {
-            serial.withLock {
-                val rule = item.rule
-                val reasons =
-                    if (item.blocked) {
-                        blockedReasons(
-                            overview,
-                            rule.meta.id,
-                            LocalDate.now(clock()),
-                        )
-                    } else {
-                        emptySet()
-                    }
-                mutableState.update {
-                    it.copy(
-                        sheet =
-                            ConfirmSheetState(
-                                ruleId = rule.meta.id,
-                                dueDate = item.dueDate,
-                                name = rule.name,
-                                type = rule.type,
-                                amount = FieldState(PaiseFormat.format(rule.amount).removePrefix(RUPEE_SIGN)),
-                                occurredOn = item.dueDate,
-                                reasons = reasons,
-                            ),
-                    )
-                }
-            }
-        }
-    }
+    fun openSheet(item: DueItem) = sheetDriver.open(item)
 
     /** Applies an edit to the open sheet; ignored with no sheet and while a confirm or skip is in flight. */
-    fun onSheetChange(change: SheetChange) = mutableState.editSheet { it.with(change) }
+    fun onSheetChange(change: SheetChange) = sheetDriver.change(change)
 
     /** Closes the sheet; ignored while a confirm or skip is in flight. */
-    fun dismissSheet() = mutableState.update { if (it.sheet?.working == true) it else it.copy(sheet = null) }
+    fun dismissSheet() = sheetDriver.dismiss()
+
+    /** Accepts the open sheet's date as a verified transaction (see [ConfirmSheetDriver.confirm]). */
+    fun confirm() = sheetDriver.confirm()
+
+    /** Declines the open sheet's date: no transaction is created (see [ConfirmSheetDriver.skip]). */
+    fun skip() = sheetDriver.skip()
 
     /**
-     * Accepts the open sheet's date as a verified transaction for the amount and day on the sheet. A malformed
-     * amount is shown under the field and nothing is written; a sheet without Confirm, or one already working, is
-     * ignored.
+     * Brings the rule [raw] back: the Undo of a delete made on the rule's detail, which pops here with the id. [raw] is
+     * untrusted text (it crossed navigation): a blank one restores nothing. An audited restore, then the lists are
+     * read again. A refusal of core (the rule is unknown) is a stale Undo, not an error; any other exception shows
+     * [RecurringUiState.failedAction] ([EntityAction.RESTORE]) and logs one enum-only event. A restored rule's gap
+     * is filled by the next catch-up, never silently (plan ED10).
      */
-    fun confirm() {
-        val sheet = mutableState.value.sheet
-        if (sheet == null || sheet.working || !sheet.canConfirm) return
-        val checked = sheet.amount.checkAmount().positive()
-        val amount = checked.value
-        if (amount == null) {
-            mutableState.editSheet { it.copy(amount = checked.state) }
-        } else {
-            perform(sheet, EntityAction.CONFIRM) { today, zone ->
-                catchUp.confirm(sheet.ruleId, sheet.dueDate, ConfirmAdjust(amount, sheet.occurredOn), today, zone)
+    fun restore(raw: String) {
+        if (raw.isBlank()) return
+        viewModelScope.launch {
+            serial.withLock {
+                try {
+                    recurring.restore(RecurringRuleId(raw))
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: LedgerError) {
+                    // An unknown rule: nothing was written and the read below shows the truth.
+                } catch (_: Exception) {
+                    // Deliberately broad: whatever went wrong, the user can retry, and the restore is one audited
+                    // transaction so nothing partial exists. The exception is dropped on purpose (SEC-5).
+                    SafeLog.event(LogEvent.EntityActionFailed(EntityKind.RECURRING_RULE, EntityAction.RESTORE))
+                    mutableState.update { it.copy(failedAction = EntityAction.RESTORE) }
+                    return@withLock
+                }
+                refresh()
             }
         }
-    }
-
-    /** Declines the open sheet's date: no transaction is created. Ignored with no sheet or while one is in flight. */
-    fun skip() {
-        val sheet = mutableState.value.sheet ?: return
-        if (sheet.working) return
-        perform(sheet, EntityAction.SKIP) { today, _ -> catchUp.skip(sheet.ruleId, sheet.dueDate, today) }
     }
 
     /** The screen showed the failure message. */
@@ -218,45 +204,6 @@ internal class RecurringViewModel(
         }
     }
 
-    private fun perform(
-        sheet: ConfirmSheetState,
-        action: EntityAction,
-        write: suspend (today: LocalDate, zone: ZoneId) -> Unit,
-    ) {
-        mutableState.setSheet { it.copy(working = true) }
-        viewModelScope.launch {
-            serial.withLock {
-                val now = clock()
-                val today = LocalDate.now(now)
-                val verdict =
-                    try {
-                        write(today, now.zone)
-                        Verdict.Done
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (error: LedgerError) {
-                        verdictOf(error, overview, sheet.ruleId, today)
-                    } catch (_: Exception) {
-                        // Deliberately broad: whatever went wrong, the user can retry, and the write is one
-                        // transaction so nothing partial exists. The exception is dropped on purpose: logs and
-                        // screens must not carry its text (SEC-5).
-                        Verdict.Failed
-                    }
-                when (verdict) {
-                    Verdict.Done, Verdict.Stale -> {
-                        mutableState.update { it.copy(sheet = null) }
-                        refresh()
-                    }
-                    is Verdict.Blocked -> mutableState.setSheet { it.copy(reasons = verdict.reasons, working = false) }
-                    Verdict.Failed -> {
-                        SafeLog.event(LogEvent.EntityActionFailed(EntityKind.RECURRING_RULE, action))
-                        mutableState.update { it.copy(sheet = it.sheet?.copy(working = false), failedAction = action) }
-                    }
-                }
-            }
-        }
-    }
-
     companion object {
         /** A factory that builds the ViewModel over [services] and [clock] (there is no DI framework). */
         fun factory(
@@ -268,6 +215,7 @@ internal class RecurringViewModel(
                     RecurringViewModel(
                         services.recurringOverview,
                         services.recurringCatchUp,
+                        services.recurring,
                         services.categories,
                         services.runner,
                         clock,
@@ -276,11 +224,3 @@ internal class RecurringViewModel(
             }
     }
 }
-
-/** Applies [edit] to the open sheet, unless there is none or a confirm or skip is in flight. */
-private fun MutableStateFlow<RecurringUiState>.editSheet(edit: (ConfirmSheetState) -> ConfirmSheetState) =
-    update { state -> state.sheet?.takeUnless { it.working }?.let { state.copy(sheet = edit(it)) } ?: state }
-
-/** Applies [edit] to the open sheet, if there is one, whatever it is doing. */
-private fun MutableStateFlow<RecurringUiState>.setSheet(edit: (ConfirmSheetState) -> ConfirmSheetState) =
-    update { state -> state.sheet?.let { state.copy(sheet = edit(it)) } ?: state }

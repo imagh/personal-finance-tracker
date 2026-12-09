@@ -35,8 +35,8 @@ import java.time.LocalDate
 /** The icon beside a blocked date's reason, at the size of body text. */
 private val NOTICE_ICON_SIZE = 20.dp
 
-/** The least height of a sheet button: the 48dp touch target (M3's button is 40dp). */
-private val BUTTON_MIN_HEIGHT = 48.dp
+/** The least height of a button in the sheet and the rule detail: the 48dp touch target (M3's button is 40dp). */
+internal val BUTTON_MIN_HEIGHT = 48.dp
 
 /**
  * The confirm sheet of a waiting date (slice E E4b, plan ED15): a [PftBottomSheet] titled with the rule's name, under
@@ -103,11 +103,12 @@ internal fun ConfirmOccurrenceSheet(
 }
 
 /**
- * A fixed sentence the sheet has to say (why a date cannot be added, or that an action failed): a warning symbol
- * (decorative) and the words, announced when they appear.
+ * A fixed sentence a screen has to say (why a date cannot be added, that an action failed, or what a rule needs
+ * attention for): a warning symbol (decorative) and the words in the error colour, announced when they appear. Used by
+ * the sheet and the rule detail.
  */
 @Composable
-private fun Notice(message: String) {
+internal fun Notice(message: String) {
     val spacing = PftTheme.spacing
     Row(
         Modifier
