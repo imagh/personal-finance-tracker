@@ -1,8 +1,8 @@
 # Recurring
 
-Status: **Partly built (plan slice E, step E4d):** the Recurring screen, the "Needs you" list, the confirm sheet,
-the create and edit form, and a rule's detail with Pause, Resume, Cancel and Delete. A rule's history and Home's
-Upcoming arrive in later steps (E4e, E4f), and this page grows with them. PRD: R-1 to R-5. Plan:
+Status: **Partly built (plan slice E, step E4e):** the Recurring screen, the "Needs you" list, the confirm sheet,
+the create and edit form, a rule's detail with Pause, Resume, Cancel and Delete, and its History. Home's
+Upcoming arrives in a later step (E4f), and this page grows with it. PRD: R-1 to R-5. Plan:
 [2026-12-07-m1a-slice-e-recurring.md](../plans/2026-12-07-m1a-slice-e-recurring.md); the look is in
 [2026-12-07-m1a-slice-e-recurring-mockups.html](../plans/2026-12-07-m1a-slice-e-recurring-mockups.html).
 
@@ -84,6 +84,7 @@ since 3 Nov" or "Stopped since 3 Nov") and its amount. Below:
   open the transaction it added), "1 Oct · Waiting" (tap to confirm or skip it), "1 Nov · Skipped" and "1 Sep ·
   Added, then deleted" (no tap). **Confirm early** and **Skip** on the next date both open the same sheet as a
   waiting date, where you choose Confirm or Skip.
+- **History:** what happened to the rule, newest first (see *A rule's history* below).
 
 The bottom bar has **Edit** and **Pause** (or **Resume** for a paused or cancelled rule). The menu at the top has
 **Cancel rule** (not on a cancelled rule) and **Delete rule**. Every button is off while one action is working, so a
@@ -107,6 +108,25 @@ the list with a fixed "That rule no longer exists" notice.
 
 A transaction a rule added can be deleted from its own detail; the rule's Dates then read "Added, then deleted"
 once the rule is read again. There is no Undo for that on the rule's detail.
+
+## A rule's history
+
+The last section of a rule's detail is **History**: what happened to the rule, newest first, each entry with who
+did it, on which device and when.
+
+- **Created:** the name, amount, accounts, category and tags it started with.
+- **Edited:** one line per changed field, for example "Amount ₹649.00 → ₹699.00".
+- **Paused**, **Cancelled**, **Resumed**, **Deleted** and **Restored**. A resume that skipped the dates which fell
+  inside the pause reads "Resumed · 2 dates skipped": those skips fold into the resume when they were written within
+  5 seconds of it by the same person on the same device **and** the date lies between the day the rule stopped and
+  the day it resumed. A date you skip yourself is never folded in: it keeps its own "1 Dec: skipped" entry, even
+  right after a resume.
+- **One line per date:** "1 Dec: added automatically", "1 Nov: you confirmed", "1 Oct: skipped" and "1 Sep:
+  waiting for you".
+
+A value that cannot be read reads "unknown", and one that was not set reads "none". A deleted rule keeps its
+history, and a deleted account or category is still named. History refreshes after every action on the detail
+(Pause, Resume, Cancel, a confirm or skip). It is read-only: nothing can be edited from it.
 
 ## "Couldn't add automatically"
 
