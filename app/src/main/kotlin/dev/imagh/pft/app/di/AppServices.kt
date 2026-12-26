@@ -265,8 +265,11 @@ class AppServices(
     /** The audit history of one transaction and its lines, removed lines included. */
     val auditQueries = RoomAuditQueries(database.auditDao())
 
-    /** The name of an account, category, tag or loan by id, deleted ones included: what the audit history names. */
-    val recordNames = RecordNames(accountRepository, categoryRepository, tagRepository, loanRepository)
+    /**
+     * The name of an account, category, tag, loan or goal by id, deleted ones included: what the audit history names.
+     */
+    val recordNames =
+        RecordNames(accountRepository, categoryRepository, tagRepository, loanRepository, goalRepository)
 
     /** The name of a budget by id, deleted ones included: what a transaction's history and detail name (D4g). */
     val budgetNames = BudgetNames(budgetRepository)
