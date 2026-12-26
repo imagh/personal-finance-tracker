@@ -22,8 +22,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * The Goals screen drawn from a state (slice G5a): what shows before the first read, when there is nothing, and when
- * every goal is archived, and its add button. Rows with real goals are in `GoalsFlowTest`, and the form it opens in
- * `GoalEditFlowTest`.
+ * every goal is archived, its add button and what a row opens. Rows with real goals are in `GoalsFlowTest`, and the
+ * form it opens in `GoalEditFlowTest`.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -34,6 +34,7 @@ class GoalsScreenTest {
 
     private var backs = 0
     private var adds = 0
+    private val opened = mutableListOf<String>()
     private var density = 1f
 
     private val detail = "Set a savings target, then add transactions to it from their detail."
@@ -42,7 +43,7 @@ class GoalsScreenTest {
         compose.setContent {
             PftTheme(ThemePrefs(dynamicColor = false)) {
                 density = androidx.compose.ui.platform.LocalDensity.current.density
-                GoalsScreen(state, back = { backs++ }, add = { adds++ })
+                GoalsScreen(state, back = { backs++ }, add = { adds++ }, open = { opened += it.value })
             }
         }
         compose.waitForIdle()
@@ -104,5 +105,25 @@ class GoalsScreenTest {
         assertTrue("the header is ${header.touchHeight()} px tall", header.touchHeight() >= 48 * density)
         count("No goals yet") shouldBe 0
         count("Emergency fund") shouldBe 0
+    }
+
+    @Test
+    fun `each row, active or archived, opens its own goal and is at least 48dp to touch`() {
+        show(
+            GoalsUiState(
+                loaded = true,
+                lists = GoalLists(listOf(GoalFixtures.summary("Goa trip")), listOf(GoalFixtures.summary("Old fund"))),
+            ),
+        )
+        compose.onNodeWithText("Archived (1)").performClick()
+        compose.waitForIdle()
+
+        for (name in listOf("Old fund", "Goa trip")) {
+            val row = compose.onNodeWithText(name)
+            assertTrue("$name is ${row.touchHeight()} px tall", row.touchHeight() >= 48 * density)
+            row.performClick()
+        }
+
+        opened shouldBe listOf("g-Old fund", "g-Goa trip")
     }
 }

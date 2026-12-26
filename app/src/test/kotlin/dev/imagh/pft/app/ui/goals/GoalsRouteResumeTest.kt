@@ -17,6 +17,7 @@ import dev.imagh.pft.app.testing.closeWhenIdle
 import dev.imagh.pft.app.ui.HostedComposeRule
 import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.app.ui.theme.ThemePrefs
+import dev.imagh.pft.app.ui.transactions.Returned
 import dev.imagh.pft.ledger.goal.GoalDraft
 import dev.imagh.pft.money.Paise
 import kotlinx.coroutines.runBlocking
@@ -66,9 +67,8 @@ class GoalsRouteResumeTest {
                     GoalsRoute(
                         AppServices(database, EpochMillis.clock(), kit.auditLog),
                         { now },
-                        GoalsNavigation(back = {}, add = {}),
-                        notFound = false,
-                        onNotFoundShown = {},
+                        GoalsNavigation(back = {}, add = {}, open = {}),
+                        Returned(notFound = false, onNotFoundShown = {}, deleted = null, onDeletedHandled = {}),
                     )
                 }
             }

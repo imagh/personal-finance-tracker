@@ -771,6 +771,10 @@
     <string name="goals_empty_detail">Set a savings target, then add transactions to it from their detail.</string>
 
     <!-- The goal detail (slice G5c): the header, the line under the meter, the note, the contributions. -->
+    <string name="goal_detail_title">Goal</string>
+    <string name="goal_detail_more_options">More options</string>
+    <string name="goal_detail_contributions">Contributions</string>
+    <string name="goals_deleted">Goal deleted</string>
     <string name="goal_detail_of">of %1$s</string>
     <string name="goal_detail_to_go">%1$s to go</string>
     <string name="goal_detail_a_month">%1$s a month</string>
