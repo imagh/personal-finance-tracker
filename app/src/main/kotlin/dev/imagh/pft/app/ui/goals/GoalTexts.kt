@@ -61,8 +61,7 @@ internal class GoalMeterWords(
  * current ones and remembers the result), so a test builds the real words without Compose.
  */
 internal fun goalTexts(resources: Resources): GoalTexts {
-    val locale = resources.configuration.locales[0]
-    val month = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, MONTH_SKELETON), locale)
+    val month = goalDateFormatter(resources, MONTH_SKELETON)
     return GoalTexts(
         row =
             GoalRowWords(
@@ -80,6 +79,15 @@ internal fun goalTexts(resources: Resources): GoalTexts {
         activeCount = { resources.getString(R.string.goals_active_count, it) },
         noneYet = resources.getString(R.string.goals_none_yet),
     )
+}
+
+/** A date written as [skeleton] in the phone's locale and order, for the goal screens' words. */
+internal fun goalDateFormatter(
+    resources: Resources,
+    skeleton: String,
+): DateTimeFormatter {
+    val locale = resources.configuration.locales[0]
+    return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
 }
 
 /** The goal words in the current locale, rebuilt when the resources change. [goalTexts] does the work. */

@@ -54,7 +54,7 @@ internal object GoalRowMapper {
                     .joinToString(RecurringRowMapper.SEPARATOR),
             glyph = RowGlyph(GlyphSource.Symbol(PftSymbol.SAVINGS), CategoryColour.BLUE.key, label = null),
             onClick = onClick,
-            trailingText = texts.row.percent((progress.verifiedBps + progress.unverifiedBps) / BPS_PER_PERCENT),
+            trailingText = texts.row.percent(percent(progress)),
             progress = meter(progress, texts),
             badge = RowBadge(texts.row.reached, MoneyTone.Positive).takeIf { progress.reached },
             progressNote =
@@ -74,8 +74,14 @@ internal object GoalRowMapper {
     ): String =
         if (lists.active.isEmpty() && lists.archived.isEmpty()) texts.noneYet else texts.activeCount(lists.active.size)
 
-    /** A plain bar (no tick): neutral while saving, positive once reached; the words say which, never colour alone. */
-    private fun meter(
+    /** The whole percentage saved, rounded down, at most 100: the row's figure and the detail's line. */
+    fun percent(progress: GoalProgress): Int = (progress.verifiedBps + progress.unverifiedBps) / BPS_PER_PERCENT
+
+    /**
+     * A goal's meter, on its row and its detail: a plain bar (no tick), neutral while saving, positive once reached,
+     * the unverified share hatched and named in words. The words say which, never colour alone.
+     */
+    fun meter(
         progress: GoalProgress,
         texts: GoalTexts,
     ): ProgressMeterModel =
