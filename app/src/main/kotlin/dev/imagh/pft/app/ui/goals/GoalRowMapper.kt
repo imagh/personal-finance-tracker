@@ -32,6 +32,9 @@ internal object GoalRowMapper {
     /** Keys a goal's row apart from every other row. */
     private const val KEY = "goal:"
 
+    /** The silent tile before a goal, on the Goals list and in the goal picker (the name beside it is spoken). */
+    val GLYPH = RowGlyph(GlyphSource.Symbol(PftSymbol.SAVINGS), CategoryColour.BLUE.key, label = null)
+
     /**
      * A goal, active or archived (both sections draw the same row): its name, "₹10,000.00 of ₹1,00,000.00 · by Mar
      * 2027" (no date part without a target date), the percentage saved, a meter with the unverified share hatched,
@@ -52,7 +55,7 @@ internal object GoalRowMapper {
             supporting =
                 listOfNotNull(savedOf, goal.targetDate?.let(texts.row.by))
                     .joinToString(RecurringRowMapper.SEPARATOR),
-            glyph = RowGlyph(GlyphSource.Symbol(PftSymbol.SAVINGS), CategoryColour.BLUE.key, label = null),
+            glyph = GLYPH,
             onClick = onClick,
             trailingText = texts.row.percent(percent(progress)),
             progress = meter(progress, texts),

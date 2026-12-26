@@ -327,6 +327,10 @@
     <string name="transaction_loan_gone">That loan no longer exists</string>
     <string name="error_goal_linked">Remove it from its goal first</string>
     <string name="transaction_goal_archived">That goal is archived</string>
+    <string name="transaction_detail_goal">Goal</string>
+    <string name="transaction_goal_deleted">deleted goal</string>
+    <string name="transaction_goal_add">Add to goal</string>
+    <string name="transaction_goal_remove">Remove from goal</string>
     <string name="entity_delete_in_use">In use by transactions. Archive it instead.</string>
     <string name="accounts_add">Add account</string>
     <string name="accounts_not_found">That account no longer exists</string>

@@ -37,15 +37,20 @@ private class Fact(
  * button that calls [onOpenLoan] with the loan's id, unless the loan was deleted: then it reads "deleted loan" in the
  * name's place and is plain text.
  *
+ * The **Goal** fact (slice G6b) follows it: the goal's name (archived ones included), a button that calls [onOpenGoal]
+ * with the goal's id, unless the goal was deleted: then it reads "deleted goal" and is plain text.
+ *
  * @param state what to show.
  * @param detail the transaction.
  * @param onOpenLoan opens the detail of the loan the transaction is linked to.
+ * @param onOpenGoal opens the detail of the goal the transaction counts towards.
  */
 @Composable
 internal fun FactsSection(
     state: TransactionDetailUiState,
     detail: TransactionDetail,
     onOpenLoan: (String) -> Unit = {},
+    onOpenGoal: (String) -> Unit = {},
 ) {
     val zone = state.zone
     val formatter =
@@ -55,6 +60,7 @@ internal fun FactsSection(
             itemFacts(state, detail) +
             budgetFacts(state, detail) +
             loanFacts(state.loanFact, onOpenLoan) +
+            goalFacts(state.goalFact, onOpenGoal) +
             noteFacts(detail)
     GroupedSection { facts.forEach { fact -> row(onClick = fact.onClick) { FactRow(fact) } } }
 }
@@ -147,6 +153,25 @@ private fun loanFacts(
             stringResource(R.string.transaction_detail_loan),
             value,
             onClick = { onOpenLoan(fact.loanId) }.takeIf { fact.tappable },
+        ),
+    )
+}
+
+/**
+ * The goal the transaction counts towards (slice G6b), or nothing without one. A goal that is gone has no name, so the
+ * "deleted goal" words stand in its place and the row cannot be tapped.
+ */
+@Composable
+private fun goalFacts(
+    fact: GoalFact?,
+    onOpenGoal: (String) -> Unit,
+): List<Fact> {
+    if (fact == null) return emptyList()
+    return listOf(
+        Fact(
+            stringResource(R.string.transaction_detail_goal),
+            fact.name ?: stringResource(R.string.transaction_goal_deleted),
+            onClick = { onOpenGoal(fact.goalId) }.takeIf { fact.tappable },
         ),
     )
 }

@@ -1,7 +1,9 @@
 package dev.imagh.pft.app.ui.nav
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
@@ -18,8 +20,8 @@ import dev.imagh.pft.app.ui.transactions.Returned
 import java.time.Clock
 
 /**
- * The Goals screens (slice G, plan GD12). They are direct children of `MAIN`, beside the loan routes, so More can
- * push them now and the transaction detail can later; the tab bar is hidden on them.
+ * The Goals screens (slice G, plan GD12). They are direct children of `MAIN`, beside the loan routes, so More and
+ * the transaction detail can push them; the tab bar is hidden on them.
  *
  * This registers the **list** ([Routes.GOALS]), the goal's **detail** ([Routes.GOAL_DETAIL], G5c) and the **form**
  * ([Routes.GOAL_EDIT]: no id to create, a goal's id to edit). The list's add button opens the form for a new goal and
@@ -29,8 +31,9 @@ import java.time.Clock
  * The detail and the form take the goal's `id` (untrusted text, passed through raw and judged by their ViewModels). If
  * the goal is unknown, deleted or malformed they pop after leaving [GOAL_NOT_FOUND] on the entry underneath (the list
  * says "That goal no longer exists"). A goal deleted from the detail pops after leaving its id under [GOAL_DELETED],
- * and the list offers Undo. A contribution deleted or gone on its own detail comes back to the goal's detail the way
- * it does to a budget's ([TRANSACTION_DELETED], [TRANSACTION_NOT_FOUND]).
+ * and the screen underneath (the list, or the transaction detail) offers Undo. A contribution deleted or gone on its
+ * own detail comes back to the goal's detail the way it does to a budget's ([TRANSACTION_DELETED],
+ * [TRANSACTION_NOT_FOUND]).
  */
 internal fun NavGraphBuilder.goalRoutes(
     navController: NavController,
@@ -38,12 +41,6 @@ internal fun NavGraphBuilder.goalRoutes(
     clock: () -> Clock,
 ) {
     composable(Routes.GOALS) { entry ->
-        val notFound by entry.savedStateHandle
-            .getStateFlow(GOAL_NOT_FOUND, false)
-            .collectAsStateWithLifecycle()
-        val deleted by entry.savedStateHandle
-            .getStateFlow<String?>(GOAL_DELETED, null)
-            .collectAsStateWithLifecycle()
         GoalsRoute(
             services,
             clock,
@@ -52,16 +49,31 @@ internal fun NavGraphBuilder.goalRoutes(
                 add = { navController.navigate(goalEdit()) },
                 open = { navController.navigate(goalDetail(it.value)) },
             ),
-            Returned(
-                notFound = notFound,
-                onNotFoundShown = { entry.savedStateHandle[GOAL_NOT_FOUND] = false },
-                deleted = deleted,
-                onDeletedHandled = { entry.savedStateHandle[GOAL_DELETED] = null },
-            ),
+            goalReturned(entry),
         )
     }
     goalDetailRoute(navController, services, clock)
     goalEditRoute(navController, services, clock)
+}
+
+/**
+ * What a goal's detail or form, pushed from the screen on [entry], left there: the Goals list's and the transaction
+ * detail's (see [goalRoutes]).
+ */
+@Composable
+internal fun goalReturned(entry: NavBackStackEntry): Returned {
+    val notFound by entry.savedStateHandle
+        .getStateFlow(GOAL_NOT_FOUND, false)
+        .collectAsStateWithLifecycle()
+    val deleted by entry.savedStateHandle
+        .getStateFlow<String?>(GOAL_DELETED, null)
+        .collectAsStateWithLifecycle()
+    return Returned(
+        notFound = notFound,
+        onNotFoundShown = { entry.savedStateHandle[GOAL_NOT_FOUND] = false },
+        deleted = deleted,
+        onDeletedHandled = { entry.savedStateHandle[GOAL_DELETED] = null },
+    )
 }
 
 /** The goal detail (G5c): see [goalRoutes]. */
