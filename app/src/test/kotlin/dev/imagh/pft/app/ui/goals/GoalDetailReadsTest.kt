@@ -3,6 +3,9 @@ package dev.imagh.pft.app.ui.goals
 import dev.imagh.pft.app.data.QueryWorld
 import dev.imagh.pft.app.ui.transactions.NameLookups
 import dev.imagh.pft.budget.BudgetAssignmentCheck
+import dev.imagh.pft.ledger.audit.AuditAction
+import dev.imagh.pft.ledger.audit.AuditEntry
+import dev.imagh.pft.ledger.audit.AuditQueries
 import dev.imagh.pft.ledger.goal.GoalOverview
 import dev.imagh.pft.ledger.ids.GoalId
 import dev.imagh.pft.ledger.query.LedgerEntry
@@ -23,6 +26,18 @@ import org.junit.Test
  */
 internal class GoalDetailReadsTest : GoalDetailViewModelTestBase() {
     private fun read(id: String): GoalDetailRead? = blocking { reads.read(GoalId(id), today) }
+
+    /** The real history source, calling [asked] each time it asks the audit trail for a goal's rows. */
+    private fun historyNoting(asked: () -> Unit): GoalHistorySource {
+        val queries =
+            object : AuditQueries by kit.auditQueries {
+                override suspend fun forGoal(id: GoalId): List<AuditEntry> {
+                    asked()
+                    return kit.auditQueries.forGoal(id)
+                }
+            }
+        return GoalHistorySource(queries, kit.identity, kit.recordNames)
+    }
 
     @Test
     fun `an expense, an income and a transfer come as entries newest first, the transfer as one row`() {
@@ -147,6 +162,7 @@ internal class GoalDetailReadsTest : GoalDetailViewModelTestBase() {
                     kit.accountRepository,
                     kit.ids,
                 ),
+                historyNoting { calls += "history" },
             ) {
                 calls += "names"
                 NameLookups.read(kit.accounts, kit.categories, kit.tags)
@@ -154,7 +170,44 @@ internal class GoalDetailReadsTest : GoalDetailViewModelTestBase() {
 
         blocking { logged.read(fund.meta.id, today) }
 
-        calls shouldBe listOf("open", "goal", "transfer", "single", "names", "close")
+        calls shouldBe listOf("open", "goal", "transfer", "single", "names", "history", "close")
+    }
+
+    @Test
+    fun `the read carries the goal's own audit rows and the names of who wrote them`() {
+        val me = blocking { checkNotNull(kit.identity.currentIdentity()) }
+        val fund = goal()
+        val trip = goal("Goa trip")
+        blocking {
+            kit.goals.archive(trip.meta.id)
+            kit.goals.archive(fund.meta.id)
+        }
+
+        val history = checkNotNull(read(fund.meta.id.value)?.history)
+
+        history.entries.map { it.entityId }.toSet() shouldBe setOf(fund.meta.id.value)
+        history.entries.map { it.action }.toSet() shouldBe setOf(AuditAction.CREATE, AuditAction.ARCHIVE)
+        history.names.users[me.user.id] shouldBe me.user.displayName
+        history.names.devices[me.device.id] shouldBe me.device.label
+    }
+
+    @Test
+    fun `an id that is no live goal reads nothing from the audit trail`() {
+        val gone = goal()
+        blocking { kit.goals.delete(gone.meta.id) }
+        var asked = 0
+        val source = historyNoting { asked++ }
+        val counted =
+            GoalDetailReads(kit.runner, kit.goalOverview, kit.transactions, kit.transfers, source) {
+                NameLookups.read(kit.accounts, kit.categories, kit.tags)
+            }
+
+        blocking {
+            counted.read(gone.meta.id, today) shouldBe null
+            counted.read(GoalId("no-such-goal"), today) shouldBe null
+        }
+
+        asked shouldBe 0
     }
 
     @Test

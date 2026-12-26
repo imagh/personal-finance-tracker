@@ -36,7 +36,9 @@ import dev.imagh.pft.app.ui.transactions.rowTexts
  *   "of ₹1,00,000.00" as its caption. Back at the start and, for a goal that was found, an overflow at the end with
  *   **Archive** (or **Unarchive**) and **Delete**. Delete asks nothing: it is undone by the Undo the Goals list offers.
  * - **Body.** The meter, the line under it and the note, then the **Contributions** (the newest, then "and 2
- *   earlier"), each a transaction row dated in the user's zone that opens its detail; see `goalDetailBody`.
+ *   earlier"), each a transaction row dated in the user's zone that opens its detail; last the **History** (what
+ *   happened to the goal, newest first, from the audit trail: the shared history block, as on the loan detail); see
+ *   `goalDetailBody`.
  * - **Actions.** The bottom bar has Edit. The menu and Edit are off while an action is in flight.
  *
  * Nothing is drawn but the header until [GoalDetailUiState.loaded] and the goal was found. It holds no ViewModel, so
@@ -80,7 +82,7 @@ internal fun GoalDetailScreen(
         bottomBar = model?.let { { EditBar(state.working, actions.onEdit) } },
         snackbarHost = { SnackbarHost(snackbars) },
     ) {
-        if (model != null) goalDetailBody(model, rows)
+        if (model != null) goalDetailBody(model, rows, read?.history, zone)
     }
 }
 
