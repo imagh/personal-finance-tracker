@@ -472,6 +472,8 @@
     <string name="history_loan_unlinked">Unlinked from loan</string>
     <string name="history_loan_converted">Converted to EMI · %1$s</string>
     <string name="history_loan_conversion_undone">Conversion undone</string>
+    <string name="history_goal_added">Added to goal %1$s</string>
+    <string name="history_goal_removed">Removed from goal</string>
     <!-- Recurring (slice E): the words of a rule's row. "Every month" and "Every 2 weeks" are plurals so the count agrees. -->
     <plurals name="recurring_every_day">
         <item quantity="one">Every day</item>
