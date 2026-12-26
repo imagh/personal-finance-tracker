@@ -190,6 +190,7 @@ internal class GoalDetailViewModel(
                             services.goalOverview,
                             services.transactions,
                             services.transfers,
+                            GoalHistorySource(services.auditQueries, services.identity, services.recordNames),
                         ) { NameLookups.read(services.accounts, services.categories, services.tags) },
                         services.goals,
                         TransactionUndo(services.transactions),

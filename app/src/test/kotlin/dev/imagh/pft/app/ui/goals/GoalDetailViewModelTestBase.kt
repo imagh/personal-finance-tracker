@@ -51,7 +51,13 @@ internal abstract class GoalDetailViewModelTestBase {
     protected val readRuns = CountingRunner(kit.runner)
 
     protected val reads =
-        GoalDetailReads(readRuns, kit.goalOverview, kit.transactions, kit.transfers) {
+        GoalDetailReads(
+            readRuns,
+            kit.goalOverview,
+            kit.transactions,
+            kit.transfers,
+            GoalHistorySource(kit.auditQueries, kit.identity, kit.recordNames),
+        ) {
             NameLookups.read(kit.accounts, kit.categories, kit.tags)
         }
 

@@ -783,6 +783,14 @@
     <string name="goal_detail_earlier">and %1$d earlier</string>
     <string name="goal_detail_archived">Archived</string>
     <string name="goal_detail_empty">Add a transaction to this goal from its detail</string>
+    <string name="goal_detail_history">History</string>
+
+    <!-- A goal's history (slice G5d): the titles and field labels no other history already has. -->
+    <string name="goal_history_archived">Archived</string>
+    <string name="goal_history_unarchived">Unarchived</string>
+    <string name="goal_history_target">Target</string>
+    <string name="goal_history_target_date">Target date</string>
+    <string name="goal_history_saved">Already saved</string>
 
     <!-- More: the Goals row and its second line. -->
     <string name="more_goals">Goals</string>

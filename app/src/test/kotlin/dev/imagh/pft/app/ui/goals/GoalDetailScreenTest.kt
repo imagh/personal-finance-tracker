@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -31,6 +32,8 @@ import dev.imagh.pft.app.ui.common.ProgressMeterTags
 import dev.imagh.pft.app.ui.goals.GoalFixtures.detailRead
 import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.app.ui.theme.ThemePrefs
+import dev.imagh.pft.app.ui.transactions.HistoryFixtures
+import dev.imagh.pft.ledger.audit.AuditAction
 import io.kotest.matchers.shouldBe
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -174,6 +177,24 @@ class GoalDetailScreenTest {
         openMenu()
         compose.onNodeWithText("Delete").performClick()
         done shouldBe listOf("Archive", "Delete")
+    }
+
+    @Test
+    fun `rows that say nothing draw no History heading`() {
+        val silent =
+            HistoryFixtures.entry(
+                "e-1",
+                "2026-12-01T06:00:00Z",
+                "goal" to "goal-1",
+                AuditAction.UPDATE,
+                "a_column_the_history_does_not_show" to ("a" to "b"),
+            )
+        val history = GoalHistoryRead(listOf(silent), HistoryFixtures.names)
+
+        show(loaded(detailRead().copy(history = history)))
+
+        compose.onNodeWithText("Contributions").assertIsDisplayed()
+        compose.onAllNodesWithText("History").assertCountEquals(0)
     }
 
     @Test

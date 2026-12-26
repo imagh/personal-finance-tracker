@@ -18,11 +18,14 @@ import java.time.ZoneOffset
  * @property contributions [GoalDetail.contributions] as entries, newest first, in the same order; a transfer is one
  *   [LedgerEntry.Transfer].
  * @property names the accounts, categories and tags a row points at, archived ones included.
+ * @property history the audit rows behind the History section and the names they need, read in the same transaction
+ *   (G5d, plan GD8); null only for a read built by hand, which draws no History.
  */
 internal data class GoalDetailRead(
     val detail: GoalDetail,
     val contributions: List<LedgerEntry>,
     val names: NameLookups,
+    val history: GoalHistoryRead? = null,
 )
 
 /** How the detail ended, as far as the screen is concerned: it pops back, once. */

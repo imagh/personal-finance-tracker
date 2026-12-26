@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import dev.imagh.pft.R
+import dev.imagh.pft.app.ui.common.AuditHistoryList
 import dev.imagh.pft.app.ui.common.GroupedSection
 import dev.imagh.pft.app.ui.common.ProgressMeter
 import dev.imagh.pft.app.ui.common.ProgressMeterModel
@@ -31,18 +32,23 @@ import dev.imagh.pft.app.ui.theme.PftMotion
 import dev.imagh.pft.app.ui.theme.PftTheme
 import dev.imagh.pft.app.ui.theme.rememberReducedMotion
 import dev.imagh.pft.app.ui.transactions.SectionHeading
+import dev.imagh.pft.app.ui.transactions.historyTexts
+import java.time.ZoneId
 
 /**
  * The goal detail's body under the header, as lazy items: how far the goal has got (meter, line, note), then the
  * **Contributions** as [rows] (with "and 2 earlier" after them when there are more), or the words that say how to add
- * one.
+ * one, and last the **History** from [history] (none draws no section), with its times in [zone].
  */
 internal fun LazyListScope.goalDetailBody(
     model: GoalDetailModel,
     rows: List<TransactionRowModel>,
+    history: GoalHistoryRead?,
+    zone: ZoneId,
 ) {
     item(key = "progress") { Progress(model) }
     item(key = "contributions") { Contributions(model, rows) }
+    item(key = "history") { History(history, zone) }
     item(key = "end") { Spacer(Modifier.height(PftTheme.spacing.xl)) }
 }
 
@@ -126,4 +132,20 @@ private fun Note(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodyMedium,
     )
+}
+
+/** The goal's history, newest first, under its heading, drawn by the shared block; nothing when there is none. */
+@Composable
+private fun History(
+    read: GoalHistoryRead?,
+    zone: ZoneId,
+) {
+    if (read == null) return
+    val texts = rememberGoalHistoryTexts(historyTexts(zone).moment)
+    val entries = remember(read, texts) { GoalHistoryMapper.toHistory(read.entries, read.names, texts) }
+    if (entries.isEmpty()) return
+    Column {
+        SectionHeading(stringResource(R.string.goal_detail_history))
+        AuditHistoryList(entries)
+    }
 }
