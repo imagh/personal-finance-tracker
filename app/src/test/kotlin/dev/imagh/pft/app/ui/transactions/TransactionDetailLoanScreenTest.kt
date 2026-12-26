@@ -304,6 +304,27 @@ class TransactionDetailLoanScreenTest {
     }
 
     @Test
+    fun `a pick whose write lands before the sheet slid out does not bring the loan picker back later`() {
+        show(unlinked)
+        openMenu()
+        compose.onNodeWithText("Link to a loan").performClick()
+        compose.waitForIdle()
+
+        // The state changes on the frame after the tap, long before the sheet could have slid out.
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Car loan").performClick()
+        compose.runOnUiThread { state = stateOf(detailOf(loan = "l-car")) }
+        compose.mainClock.advanceTimeByFrame()
+        compose.waitForIdle()
+        exists("Which loan is this an EMI of?") shouldBe false
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        update(unlinked)
+
+        exists("Which loan is this an EMI of?") shouldBe false
+    }
+
+    @Test
     fun `with no open loans the Link picker says so and offers nothing else`() {
         show(stateOf(detailOf(), offered = emptyList()))
         openMenu()

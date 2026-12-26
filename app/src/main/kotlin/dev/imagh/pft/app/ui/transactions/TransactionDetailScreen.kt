@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -86,6 +87,13 @@ internal fun TransactionDetailScreen(
     val offered = detail?.let { it.goalActions + it.loanActions }.orEmpty()
     var picking by rememberSaveable { mutableStateOf<LoanPick?>(null) }
     var pickingGoal by rememberSaveable { mutableStateOf(false) }
+    // A pick's write can land before its sheet has slid out: the sheet then leaves without onDismiss, so a choice the
+    // loaded detail no longer offers is forgotten here. Before the detail is loaded, a restored one is kept.
+    SideEffect {
+        if (detail == null) return@SideEffect
+        if (picking?.let { it.action !in offered } == true) picking = null
+        if (EntityAction.LINK_GOAL !in offered) pickingGoal = false
+    }
     CollapsingHeaderScaffold(
         title = title,
         modifier = modifier.sharedContainer(sharedKey),

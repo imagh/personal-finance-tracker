@@ -72,6 +72,52 @@ class TransactionDetailGoalScreenTest {
     }
 
     @Test
+    fun `a pick whose write lands before the sheet slid out does not bring the picker back later`() {
+        compose.setContent {
+            PftTheme(ThemePrefs(dynamicColor = false)) {
+                TransactionDetailScreen(state, DetailActions({}, {}, {}, {}, {}))
+            }
+        }
+        compose.onNodeWithContentDescription("More options").performClick()
+        compose.onNodeWithText("Add to goal").performClick()
+        compose.waitForIdle()
+
+        // The state changes on the frame after the tap, long before the sheet could have slid out.
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Car").performClick()
+        compose.runOnUiThread { state = stateOf(converted = true) }
+        compose.mainClock.advanceTimeByFrame()
+        compose.waitForIdle()
+        exists("Car") shouldBe false
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        compose.runOnIdle { state = stateOf(converted = false) }
+        compose.waitForIdle()
+
+        exists("Car") shouldBe false
+    }
+
+    @Test
+    fun `a picker left open survives the detail being loaded again`() {
+        compose.setContent {
+            PftTheme(ThemePrefs(dynamicColor = false)) {
+                TransactionDetailScreen(state, DetailActions({}, {}, {}, {}, {}))
+            }
+        }
+        compose.onNodeWithContentDescription("More options").performClick()
+        compose.onNodeWithText("Add to goal").performClick()
+        compose.waitForIdle()
+
+        // Not loaded yet, as when the screen is restored before its ViewModel has read the transaction.
+        compose.runOnIdle { state = TransactionDetailUiState() }
+        compose.waitForIdle()
+        compose.runOnIdle { state = stateOf(converted = false) }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Car").assertIsDisplayed()
+    }
+
+    @Test
     fun `New goal takes the picker away at once, so it is not restored on the way back from the form`() {
         var newGoals = 0
         val actions =
