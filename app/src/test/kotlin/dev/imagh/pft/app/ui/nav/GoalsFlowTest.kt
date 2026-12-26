@@ -4,9 +4,6 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -215,18 +212,21 @@ class GoalsFlowTest {
     }
 
     @Test
-    fun `a goal row is not tappable while there is no detail, and the add button is the only other action`() {
+    fun `an active and an archived goal row each open that goal's detail`() {
         seedGoals()
         show()
         openGoals("3 active")
 
-        compose
-            .onAllNodes(hasText("Emergency fund") and (hasClickAction() or hasAnyAncestor(hasClickAction())))
-            .fetchSemanticsNodes()
-            .size shouldBe 0
-        // Back, the add button and the Archived header, nothing else.
-        compose.onNodeWithContentDescription("Add goal").assertIsDisplayed()
-        compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().size shouldBe 3
+        compose.onNodeWithText("Goa trip").performClick()
+        awaitText("of ₹60,000.00")
+        compose.onNodeWithContentDescription("Back").performClick()
+        awaitText("3 active")
+
+        compose.onNodeWithText("Archived (1)").performClick()
+        awaitText("Wedding gift")
+        compose.onNodeWithText("Wedding gift").performClick()
+        awaitText("of ₹25,000.00")
+        compose.onNodeWithText("Archived").assertIsDisplayed()
     }
 
     @Test

@@ -58,7 +58,7 @@ class GoalsViewModelTest {
     private fun <T> blocking(block: suspend () -> T): T = runBlocking { block() }
 
     private fun viewModel() =
-        GoalsViewModel(overview) { Clock.fixed(now, zone) }.also { awaitMain { it.state.value.loaded } }
+        GoalsViewModel(overview, kit.goals) { Clock.fixed(now, zone) }.also { awaitMain { it.state.value.loaded } }
 
     /** Counts how often the lists are read: every read of the lists starts with `allLive`. */
     private class CountingGoals(

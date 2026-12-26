@@ -24,6 +24,7 @@
     <string name="money_budget_under">Under budget</string>
     <string name="money_budget_near_limit">Budget near its limit</string>
     <string name="money_budget_over">Over budget</string>
+    <string name="money_saved">Saved</string>
     <!-- Transaction rows and day groups (TransactionRow, DayGroup): the review and converted chips and the day headers. -->
     <string name="transaction_needs_review">Needs review</string>
     <string name="transaction_converted_to_emi">Converted to EMI</string>
@@ -768,6 +769,20 @@
     <string name="goal_saved_hint">Money already set aside before you started tracking</string>
     <string name="goals_empty">No goals yet</string>
     <string name="goals_empty_detail">Set a savings target, then add transactions to it from their detail.</string>
+
+    <!-- The goal detail (slice G5c): the header, the line under the meter, the note, the contributions. -->
+    <string name="goal_detail_title">Goal</string>
+    <string name="goal_detail_more_options">More options</string>
+    <string name="goal_detail_contributions">Contributions</string>
+    <string name="goals_deleted">Goal deleted</string>
+    <string name="goal_detail_of">of %1$s</string>
+    <string name="goal_detail_to_go">%1$s to go</string>
+    <string name="goal_detail_a_month">%1$s a month</string>
+    <string name="goal_detail_date_passed">Target date passed</string>
+    <string name="goal_detail_saved_before">Includes %1$s saved before tracking</string>
+    <string name="goal_detail_earlier">and %1$d earlier</string>
+    <string name="goal_detail_archived">Archived</string>
+    <string name="goal_detail_empty">Add a transaction to this goal from its detail</string>
 
     <!-- More: the Goals row and its second line. -->
     <string name="more_goals">Goals</string>

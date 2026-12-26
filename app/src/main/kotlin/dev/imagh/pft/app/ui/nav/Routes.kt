@@ -136,6 +136,12 @@ object Routes {
      */
     const val GOAL_EDIT = "$GOAL_EDIT_BASE?$ARG_ID={$ARG_ID}"
 
+    /**
+     * One goal's detail (slice G5c, plan GD12), a direct child of [MAIN] beside [GOALS]. The `id` argument is untrusted
+     * text, judged by the ViewModel. Build it with [goalDetail].
+     */
+    const val GOAL_DETAIL = "$GOAL_DETAIL_BASE?$ARG_ID={$ARG_ID}"
+
     /** The account form: create when no id is given, edit when `id` is an account's id. Build it with [accountEdit]. */
     const val ACCOUNT_EDIT = "$ACCOUNT_EDIT_BASE?$ARG_ID={$ARG_ID}"
 
@@ -282,6 +288,9 @@ private const val LOAN_DETAIL_BASE = "loans/detail"
 /** The loan form's path without its arguments; the one place it is written. */
 private const val LOAN_EDIT_BASE = "loans/edit"
 
+/** The goal detail's path without its argument; the one place it is written. */
+private const val GOAL_DETAIL_BASE = "goals/detail"
+
 /** The goal form's path without its argument; the one place it is written. */
 private const val GOAL_EDIT_BASE = "goals/edit"
 
@@ -302,3 +311,6 @@ private const val TRANSACTION_DETAIL_BASE = "transactions/detail"
 
 /** The tag form's path without its argument; the one place it is written. */
 private const val TAG_EDIT_BASE = "tags/edit"
+
+/** The route that opens the detail of goal [id], encoded (the id is untrusted text at the other end). */
+internal fun goalDetail(id: String): String = "$GOAL_DETAIL_BASE?${Routes.ARG_ID}=${Uri.encode(id)}"

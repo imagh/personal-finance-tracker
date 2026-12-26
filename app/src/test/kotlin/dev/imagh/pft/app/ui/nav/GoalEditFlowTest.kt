@@ -53,7 +53,8 @@ import java.time.LocalDate
 /**
  * The goal form end to end (slice G5b, plan GD2, GD12, GD13): real in-memory Room, the real navigation host and the
  * real goal services. It asserts what is stored, what is on screen and what a screen reader is given. "Today" is
- * 8 Dec 2026 in Kolkata. There is no goal detail yet, so the edit form is reached by its route.
+ * 8 Dec 2026 in Kolkata. These tests reach the edit form by its route; the detail's Edit, the
+ * way a user gets there, is in `GoalDetailFlowTest`.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

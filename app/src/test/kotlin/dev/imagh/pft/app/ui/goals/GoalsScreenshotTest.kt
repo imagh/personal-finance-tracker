@@ -77,7 +77,7 @@ class GoalsScreenshotTest {
             PftTheme(ThemePrefs(dynamicColor = false)) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                     Surface(Modifier.fillMaxSize().testTag("screen"), color = PftTheme.surfaces.canvas) {
-                        GoalsScreen(GoalsUiState(loaded = true, lists = shown), back = {}, add = {})
+                        GoalsScreen(GoalsUiState(loaded = true, lists = shown), back = {}, add = {}, open = {})
                     }
                 }
             }

@@ -1,8 +1,8 @@
 # Goals
 
-Status: **In progress (plan slice G, M1a).** The Goals list is built, and a goal can be created from it. The goal detail
-is **not built yet**, so a goal cannot yet be opened, changed, archived or deleted in the app, and no transaction can be
-added to one from a screen.
+Status: **In progress (plan slice G, M1a).** A goal can be created, opened, changed, archived and deleted. Adding a
+transaction to a goal from the transaction's detail is **not built yet** (G6b), so no screen can link one. The goal's
+History is not built yet either (G5d).
 PRD: G-1, G-2. Plan: [2026-12-22-m1a-slice-g-goals.md](../plans/2026-12-22-m1a-slice-g-goals.md).
 
 A goal is a savings target: a name, an amount to reach, optionally a date to reach it by, and an amount already saved
@@ -25,7 +25,7 @@ More has a **Goals** row ("Savings targets") that opens the list; Back returns t
 - **The subtitle** reads "n active", "0 active" when every goal is archived, and "None yet" when there are no goals.
 - **The add button** opens the goal form.
 - **The empty state** reads "No goals yet" with a line about setting a savings target, and its own add button.
-- **Tapping a row does nothing** until the detail exists.
+- **Tapping a row**, active or archived, opens the goal's detail.
 
 A screen reader says each thing once: the name, saved of target and date, the percentage, "Reached", the unverified
 amount, and a short name for the bar.
@@ -52,7 +52,26 @@ saving.
 
 **Editing** uses the same form ("Edit goal"), with every field filled in and editable, archived goals included. Saving
 without a change writes nothing. A goal that no longer exists closes the form, and the list says "That goal no longer
-exists". The edit form cannot be reached yet: its entry point is the goal detail (G5c).
+exists". The form is opened by **Edit** on the goal's detail.
+
+## The goal detail (G5c)
+
+- **Header.** The goal's name (cut to one line if long), "Archived" under it for an archived goal, and the saved
+  amount with "of ₹1,00,000.00". The amount turns positive once the goal is reached.
+- **Progress.** A bar with unverified money hatched, then one line: percentage saved, amount to go, "by" the target
+  date and the amount needed a month. Past the date it says "Target date passed"; a reached goal reads "Reached".
+- **Note.** How much was saved before tracking and how much is unverified, each only when non-zero.
+- **Contributions.** The newest 24, newest first, each dated ("Dec 5", with the year when it is not this one). A
+  transfer is one row. "and n earlier" follows when there are more. A row opens the transaction. With none, it reads
+  "Add a transaction to this goal from its detail" (that action arrives with G6b).
+- **Deleting a transaction** from its detail returns here with **Undo**.
+- **Archive / Unarchive** (top-right menu) moves the goal between the list's two sections; it keeps its contributions.
+- **Delete** (same menu) does not ask first. You return to the list, which says "Goal deleted" with **Undo**; Undo
+  brings the goal back with its contributions. If another goal has taken its name, it is not brought back.
+- **Edit** is the button at the bottom.
+- **Reaching a goal.** The bar of a reached goal fills from empty once each time you open the goal, not again on
+  return from a transaction, and not at all when animations are removed. Nothing else celebrates.
+- A goal that no longer exists closes the screen, and the list says "That goal no longer exists".
 
 ## What counts as saved
 
@@ -61,5 +80,5 @@ converted to EMI can never count. Unverified transactions count, and are shown a
 
 ## Privacy
 
-The list only reads; the form is the only screen that saves a goal, and each save is audited. Goal names and amounts are
+Every change to a goal (save, archive, unarchive, delete, Undo) is audited; reading writes nothing. Goal names and amounts are
 never logged.
