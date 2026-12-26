@@ -254,6 +254,15 @@
 - **Left by G5c:** consume `goal_not_found` on the transaction detail (the goal detail leaves it on the entry underneath); a goal deleted from a detail opened from there has no Undo there, so decide what it shows.
 - **Left by G3, also do here:** add `GoalLinked` and its string to `formMessageRes()`; add it to the `purchaseRefused` branch in `ui/loans/LoanEditRules.refusedBy`; stop offering Convert to EMI on a goal-linked expense; add `it.goalId == null` to `ConvertRequest.purchase()` in `ui/loans/LoanConvert.kt`; handle `GoalLinked` in `DetailLoans.convert`; update the `AppServices.goalLinks` KDoc ("No screen calls it yet").
 
+**As built (G6b).**
+- Built as above. `ItemsList` moved to `TransactionDetailItems.kt`; `ReturnedMessages` and a shared `goalReturned(entry)` serve the Goals list and the detail.
+- The detail consumes `goal_not_found` and `goal_deleted`, and offers Undo for a goal deleted from a detail opened from it; the offer ends on leaving.
+- A missing or deleted goal refusal reuses "That goal no longer exists". New strings: "That goal is archived" and the link and unlink failure messages.
+- Menu order: goal items, then loan items (as the mockup).
+- Picker rows show the Goals list's silent `PftSymbol.SAVINGS` tile (mockup panel 16; added at the owner's request), the name and "saved of target · Reached" (the loan picker has no tile). New goal in the empty picker is the shared `EmptyState` button.
+- Both pickers now clear their saved "picking" state once the action is no longer offered.
+- `TransactionDetailViewModel` is at detekt's 10-function limit.
+
 ### Step G-final — Integrate
 - `docs/features/goals.md` checked against the emulator (§11); "As built (G)" in M1a; root README status and schema v11; graph refreshed; then `feat/m1a-goals` → `main`.
 

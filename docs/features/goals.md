@@ -1,7 +1,7 @@
 # Goals
 
-Status: **In progress (plan slice G, M1a).** A goal can be created, opened, changed, archived and deleted. Adding a
-transaction to a goal from the transaction's detail is **not built yet** (G6b), so no screen can link one.
+Status: **In progress (plan slice G, M1a).** A goal can be created, opened, changed, archived and deleted, and a
+transaction can be added to it from the transaction's detail.
 PRD: G-1, G-2. Plan: [2026-12-22-m1a-slice-g-goals.md](../plans/2026-12-22-m1a-slice-g-goals.md).
 
 A goal is a savings target: a name, an amount to reach, optionally a date to reach it by, and an amount already saved
@@ -62,7 +62,7 @@ exists". The form is opened by **Edit** on the goal's detail.
 - **Note.** How much was saved before tracking and how much is unverified, each only when non-zero.
 - **Contributions.** The newest 24, newest first, each dated ("Dec 5", with the year when it is not this one). A
   transfer is one row. "and n earlier" follows when there are more. A row opens the transaction. With none, it reads
-  "Add a transaction to this goal from its detail" (that action arrives with G6b).
+  "Add a transaction to this goal from its detail".
 - **Deleting a transaction** from its detail returns here with **Undo**.
 - **Archive / Unarchive** (top-right menu) moves the goal between the list's two sections; it keeps its contributions.
 - **Delete** (same menu) does not ask first. You return to the list, which says "Goal deleted" with **Undo**; Undo
@@ -85,7 +85,38 @@ it on which device.
 | Deleted, Restored | The title only. A deleted goal has no detail, so these are seen after **Undo**. |
 
 Adding a contribution changes nothing on the goal, so it adds no entry here. Words for it in the transaction's own
-history come with G6b. A value that cannot be read shows as "unknown", never as raw stored text.
+history are under *Adding transactions to a goal* below. A value that cannot be read shows as "unknown", never as raw stored text.
+
+## Adding transactions to a goal (G6b)
+
+Open a transaction. **More options** (top right) has:
+
+- **Add to goal**, for any expense, income or transfer that is in no goal and was not converted to an EMI loan. It
+  opens a list of the active goals by name, each with "saved of target" and "Reached" when met. Tapping one adds the
+  transaction. With no active goal it says "No goals yet" and offers **New goal**, which opens the empty form; after
+  saving, choose Add to goal again.
+- **Remove from goal**, for a transaction that is in one. It does not ask first.
+
+A transaction is in one goal at a time. A transfer counts once, whichever of its two rows you open. The transaction
+then shows a **Goal** fact with the goal's name (archived goals included); tap it to open the goal. A deleted goal
+reads "deleted goal", cannot be tapped, and the transaction can still be removed from it.
+
+If you delete the goal from the detail opened this way, you return to the transaction with "Goal deleted" and
+**Undo** (until you leave the screen). Undo does nothing if another goal has taken its name. A goal found to be gone
+says "That goal no longer exists".
+
+The transaction's history reads "Added to goal Emergency fund" (also when moved from another goal) or "Removed from
+goal".
+
+If the screen is out of date, nothing is written and it says "That goal no longer exists", "That goal is archived" or
+"Unlink it from its loan first". An unexpected failure says "Couldn't add it to the goal. Try again." or "Couldn't
+remove it from the goal. Try again."
+
+A purchase that is in a goal is not offered **Converted to EMI** (remove it from the goal first); it can still be
+linked to a loan as an EMI.
+
+Not built: a goal on the add form or on transaction rows, a Home card, adding from the goal's screen, and linking
+recurring transactions automatically.
 
 ## What counts as saved
 

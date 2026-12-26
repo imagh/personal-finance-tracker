@@ -1280,3 +1280,10 @@ each entry short: what we learned, why it matters, and how to apply it next time
 - **Open follow-up:** the header title is truncated at 2x text ("Emergency f…"); it predates this step (it is in the G5c golden too).
 - **Open question:** a malformed audit row makes the goal detail (like the loan, budget and recurring details) fail to load; should only the History section be dropped instead?
 - **Counts:** see the PR description.
+
+### 2026-12-26 — G6b: goal actions on the transaction detail
+- **Learning:** (1) a `PftBottomSheet` removed from composition while `hide()` animates never calls `onDismiss`. (2) A `Deleted` or `NotFound` for a referenced record must be matched by kind before the generic "transaction gone" branch. (3) A new link column must also be added to the history mapper's `incomingLeg`. (4) A new overflow item moves the existing menu golden.
+- **Why:** (1) a host's `rememberSaveable` "open" flag stays set when the write lands first, and the sheet reopens when the action is offered again (the loan picker had this too); (2) a deleted goal would read as a deleted transaction and leave the screen; (3) a transfer's goal is on the incoming leg, so its change would never show; (4) the open menu is in the golden.
+- **How to apply:** clear the host's flag when the loaded state stops offering the action; check `what` in refusal branches; for each new audited column, decide what both legs show; plan the re-record.
+- **Decisions beyond the plan:** under "As built (G6b)" in the slice G plan. The detail now reads every goal's progress for the picker, so an overflowing goal sum would fail the detail, as it fails the Goals list.
+- **Counts:** see the PR description.
