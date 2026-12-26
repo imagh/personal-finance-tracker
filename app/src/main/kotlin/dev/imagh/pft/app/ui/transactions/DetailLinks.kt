@@ -2,6 +2,7 @@ package dev.imagh.pft.app.ui.transactions
 
 import dev.imagh.pft.app.log.EntityAction
 import dev.imagh.pft.app.ui.loans.LoanPick
+import dev.imagh.pft.ledger.ids.GoalId
 import dev.imagh.pft.ledger.ids.LoanId
 import dev.imagh.pft.ledger.ids.TransactionId
 
@@ -25,6 +26,17 @@ internal sealed interface DetailLink {
     ) : DetailLink {
         override val action: EntityAction get() = pick.action
     }
+
+    /**
+     * A contribution to a goal.
+     *
+     * @property id the goal's id: the picker's choice, but still untrusted text that core judges.
+     */
+    data class Goal(
+        val id: String,
+    ) : DetailLink {
+        override val action: EntityAction get() = EntityAction.LINK_GOAL
+    }
 }
 
 /**
@@ -37,6 +49,9 @@ internal enum class LinkKind(
 ) {
     /** The transaction's loan link, an EMI's or a conversion's. */
     LOAN(EntityAction.UNLINK_LOAN),
+
+    /** The goal the transaction counts towards. */
+    GOAL(EntityAction.UNLINK_GOAL),
 }
 
 /** The overflow action that opens the loan picker for this pick. */
@@ -53,9 +68,11 @@ internal val LoanPick.action: EntityAction
  * nothing here logs.
  *
  * @property loans the loan fact, the loans to pick from and the loan writes.
+ * @property goals the goal fact, the goals to pick from, the goal writes and a goal's restore.
  */
 internal class DetailLinks(
     val loans: DetailLoans,
+    val goals: DetailGoals,
 ) {
     /** Links [transaction] as [target] says (audited). */
     suspend fun link(
@@ -68,6 +85,7 @@ internal class DetailLinks(
                     LoanPick.Link -> loans.link(transaction, LoanId(target.id))
                     LoanPick.Convert -> loans.convert(transaction, LoanId(target.id))
                 }
+            is DetailLink.Goal -> goals.link(transaction, GoalId(target.id))
         }
     }
 
@@ -78,6 +96,7 @@ internal class DetailLinks(
     ) {
         when (kind) {
             LinkKind.LOAN -> loans.unlink(transaction)
+            LinkKind.GOAL -> goals.unlink(transaction)
         }
     }
 }

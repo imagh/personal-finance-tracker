@@ -63,6 +63,7 @@ class TransactionDetailLoanScreenTest {
                                     LoanPick.Link -> linked += link.id
                                     LoanPick.Convert -> converted += link.id
                                 }
+                            is DetailLink.Goal -> Unit
                         }
                     },
                     onUnlink = { unlinks++ },

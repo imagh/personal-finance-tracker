@@ -203,6 +203,12 @@ enum class EntityAction {
 
     /** Mark a purchase as converted into a loan's EMIs (slice F F7a). */
     CONVERT,
+
+    /** Make a transaction a contribution to a goal, from the transaction's detail (slice G G6b). */
+    LINK_GOAL,
+
+    /** Stop a transaction being a goal contribution (slice G G6b). */
+    UNLINK_GOAL,
 }
 
 /**

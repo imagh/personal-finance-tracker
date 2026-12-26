@@ -319,11 +319,14 @@
     <string name="entity_failed_link_loan">Couldn\'t link it to the loan. Try again.</string>
     <string name="entity_failed_unlink_loan">Couldn\'t unlink it from the loan. Try again.</string>
     <string name="entity_failed_convert">Couldn\'t convert it to an EMI. Try again.</string>
+    <string name="entity_failed_link_goal">Couldn\'t add it to the goal. Try again.</string>
+    <string name="entity_failed_unlink_goal">Couldn\'t remove it from the goal. Try again.</string>
     <!-- What a loan action on the transaction detail says when its refusal is about the loan or the link (F7a). -->
     <string name="error_loan_linked">Unlink it from its loan first</string>
     <string name="error_not_linkable">Only an expense can be linked to a loan</string>
     <string name="transaction_loan_gone">That loan no longer exists</string>
     <string name="error_goal_linked">Remove it from its goal first</string>
+    <string name="transaction_goal_archived">That goal is archived</string>
     <string name="entity_delete_in_use">In use by transactions. Archive it instead.</string>
     <string name="accounts_add">Add account</string>
     <string name="accounts_not_found">That account no longer exists</string>

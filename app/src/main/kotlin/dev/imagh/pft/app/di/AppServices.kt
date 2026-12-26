@@ -163,7 +163,7 @@ class AppServices(
 
     /**
      * Makes a transaction a contribution to a goal and unlinks it (slice G3): the only writer of its goal link.
-     * No screen calls it yet; the transaction detail's goal actions will.
+     * The transaction detail's goal actions (G6b) call it, through its ViewModel.
      */
     val goalLinks = GoalLinks(runner, writer, transactionRepository, goalRepository)
 

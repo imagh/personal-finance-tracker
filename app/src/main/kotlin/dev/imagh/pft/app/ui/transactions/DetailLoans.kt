@@ -69,7 +69,10 @@ internal class DetailLoans(
         links.linkEmi(transaction, loan)
     }
 
-    /** Marks [transaction] as converted into [loan]. */
+    /**
+     * Marks [transaction] as converted into [loan]. Core refuses a goal contribution (`GoalLinked`), which a stale
+     * screen can still send; the ViewModel shows its fixed message.
+     */
     suspend fun convert(
         transaction: TransactionId,
         loan: LoanId,
