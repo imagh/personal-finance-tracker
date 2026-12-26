@@ -323,6 +323,7 @@
     <string name="error_loan_linked">Unlink it from its loan first</string>
     <string name="error_not_linkable">Only an expense can be linked to a loan</string>
     <string name="transaction_loan_gone">That loan no longer exists</string>
+    <string name="error_goal_linked">Remove it from its goal first</string>
     <string name="entity_delete_in_use">In use by transactions. Archive it instead.</string>
     <string name="accounts_add">Add account</string>
     <string name="accounts_not_found">That account no longer exists</string>
