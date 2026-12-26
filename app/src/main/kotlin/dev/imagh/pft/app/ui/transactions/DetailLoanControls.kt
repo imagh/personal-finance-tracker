@@ -16,17 +16,20 @@ import androidx.compose.ui.res.stringResource
 import dev.imagh.pft.R
 import dev.imagh.pft.app.log.EntityAction
 import dev.imagh.pft.app.ui.common.HeaderIconButton
+import dev.imagh.pft.app.ui.goals.GoalPickerSheet
 import dev.imagh.pft.app.ui.loans.LoanPick
 import dev.imagh.pft.app.ui.loans.LoanPickerSheet
 import dev.imagh.pft.app.ui.theme.PftSymbol
 
 /**
- * The overflow at the end of the detail's header with the loan actions the transaction offers (slice F7a, plan
- * FD13), in the order [offered] lists them: Link to a loan, Converted to EMI (an unlinked expense) or Unlink from loan
- * (a linked one). Nothing is drawn when [offered] is empty (an income, a transfer): a control that cannot act is never
- * shown. Choosing an item closes the menu first. An action the menu has no words for is not listed.
+ * The overflow at the end of the detail's header with the link actions the transaction offers (slice F7a plan FD13,
+ * slice G6b plan GD12), in the order [offered] lists them: Add to goal or Remove from goal, then Link to a loan,
+ * Converted to EMI (an unlinked expense) or Unlink from loan (a linked one). Nothing is drawn when [offered] is empty:
+ * a control that cannot act is never shown. Choosing an item closes the menu first. An action the menu has no words for
+ * is not listed.
  *
- * @param offered the actions the transaction offers ([TransactionDetail.loanActions]).
+ * @param offered the actions the transaction offers ([TransactionDetail.goalActions] and
+ *   [TransactionDetail.loanActions]).
  * @param enabled false while an action is under way: the button dims and cannot open the menu.
  * @param onAction does what the chosen action means (the screen opens a picker or clears the link).
  */
@@ -53,6 +56,8 @@ internal fun RowScope.DetailLinkMenu(
                         EntityAction.LINK_LOAN -> R.string.transaction_loan_link
                         EntityAction.CONVERT -> R.string.transaction_loan_convert
                         EntityAction.UNLINK_LOAN -> R.string.transaction_loan_unlink
+                        EntityAction.LINK_GOAL -> R.string.transaction_goal_add
+                        EntityAction.UNLINK_GOAL -> R.string.transaction_goal_remove
                         else -> return@forEach
                     }
                 DropdownMenuItem(
@@ -99,5 +104,36 @@ internal fun LoanPickerHost(
             actions.onNewLoan()
         },
         onDismiss = { onPicking(null) },
+    )
+}
+
+/**
+ * The goal picker, drawn while [open] (slice G6b, plan GD12).
+ *
+ * - A pick hands [DetailGoalActions.onLink] a [DetailLink.Goal].
+ * - "New goal" takes the picker away **at once** (so it is not restored when the user comes back from the form) and
+ *   asks for the form.
+ *
+ * @param open true while the picker should be shown: it was asked for and the transaction still offers Add to goal.
+ * @param choices the active goals to pick from.
+ * @param actions what a pick does.
+ * @param onClose takes the picker away.
+ */
+@Composable
+internal fun GoalPickerHost(
+    open: Boolean,
+    choices: List<GoalChoice>,
+    actions: DetailGoalActions,
+    onClose: () -> Unit,
+) {
+    if (!open) return
+    GoalPickerSheet(
+        choices = choices,
+        onPick = { id -> actions.onLink(DetailLink.Goal(id)) },
+        onNewGoal = {
+            onClose()
+            actions.onNewGoal()
+        },
+        onDismiss = onClose,
     )
 }

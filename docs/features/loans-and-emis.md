@@ -190,8 +190,9 @@ entered late); a deleted loan cannot. Once an expense is linked it can still be 
 longer be made an income until it is unlinked. The transaction's screen offers these (F7a, below).
 
 An EMI can also count towards a savings goal. A purchase that counts towards a goal cannot be converted to an EMI until it
-is removed from the goal, because a converted purchase no longer counts in any total. Goals have no screens yet, so
-nothing in the app can put a purchase on a goal today.
+is removed from the goal, because a converted purchase no longer counts in any total. A purchase in a goal is not
+offered **Converted to EMI**, and the loan form ignores it; if the screen is out of date it answers "Remove it from
+its goal first". See `goals.md`.
 
 ## Loan reads (F4)
 

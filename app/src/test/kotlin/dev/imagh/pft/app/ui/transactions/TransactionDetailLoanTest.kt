@@ -57,7 +57,10 @@ class TransactionDetailLoanTest {
                 h.kit.runner,
                 { NameLookups.read(h.kit.accounts, h.kit.categories, h.kit.tags) },
                 HistorySource(h.kit.auditQueries, h.kit.identity, h.kit.recordNames, h.kit.budgetNames),
-                DetailLinks(DetailLoans(h.kit.loanLinks, h.kit.loans, h.kit.loanOverview)),
+                DetailLinks(
+                    DetailLoans(h.kit.loanLinks, h.kit.loans, h.kit.loanOverview),
+                    DetailGoals(h.kit.goalLinks, h.kit.goals, h.kit.goalOverview),
+                ),
             )
         return TransactionDetailViewModel(store, { h.now }, raw).also { awaitMain { it.state.value.loaded } }
     }
