@@ -1271,3 +1271,12 @@ each entry short: what we learned, why it matters, and how to apply it next time
 - **How to apply:** `swipeUp(startY = centerY, endY = top)`; wait until the node count is 0 before restoring; push a screen over the list to leave it; use `LocalDate.ofEpochDay(0)`; record per collaborator; count reads for the blank id. Rules are in `digest/testing.md` and `digest/build.md`.
 - **Decisions beyond the plan:** contribution rows show the date ("Dec 5", with the year when not this year), as the mockup did; a transfer keeps the standard row ("Transfer", "HDFC → SBI") rather than the mockup's title; a new `Saved` money semantic; the detail offers Undo for a transaction deleted from it (the loan detail does not yet: known gap); long titles are cut to one line by the shared header; the detail sets `goal_not_found` on the entry underneath, so G6b must consume it on the transaction detail, and a goal deleted from a detail opened there has no Undo there.
 - **Counts:** see the PR description.
+
+### 2026-12-26 — G5d: goal history (`AuditQueries.forGoal`, `ui/goals` history)
+- **Learning:** a new History section on a detail screen needs its own golden fixtures: the existing detail goldens build their reads by hand with no history, so they stay unchanged and show none of it.
+- **Why:** unchanged goldens are not evidence that the new section draws correctly.
+- **How to apply:** when a section is added under a defaulted read field, add goldens (light, dark, large text) whose fixtures carry it.
+- **Decisions beyond the plan:** none. "Created" has no name line, as GD8 lists it.
+- **Open follow-up:** the header title is truncated at 2x text ("Emergency f…"); it predates this step (it is in the G5c golden too).
+- **Open question:** a malformed audit row makes the goal detail (like the loan, budget and recurring details) fail to load; should only the History section be dropped instead?
+- **Counts:** see the PR description.

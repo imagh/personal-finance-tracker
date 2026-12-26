@@ -1,8 +1,7 @@
 # Goals
 
 Status: **In progress (plan slice G, M1a).** A goal can be created, opened, changed, archived and deleted. Adding a
-transaction to a goal from the transaction's detail is **not built yet** (G6b), so no screen can link one. The goal's
-History is not built yet either (G5d).
+transaction to a goal from the transaction's detail is **not built yet** (G6b), so no screen can link one.
 PRD: G-1, G-2. Plan: [2026-12-22-m1a-slice-g-goals.md](../plans/2026-12-22-m1a-slice-g-goals.md).
 
 A goal is a savings target: a name, an amount to reach, optionally a date to reach it by, and an amount already saved
@@ -72,6 +71,21 @@ exists". The form is opened by **Edit** on the goal's detail.
 - **Reaching a goal.** The bar of a reached goal fills from empty once each time you open the goal, not again on
   return from a transaction, and not at all when animations are removed. Nothing else celebrates.
 - A goal that no longer exists closes the screen, and the list says "That goal no longer exists".
+
+### History (G5d)
+
+The detail ends with **History**: what happened to the goal, newest first, each entry with when it happened and who did
+it on which device.
+
+| Entry | What it shows |
+|---|---|
+| Created | The target amount, the target date if one was set, and the amount already saved if it was not zero. The name is in the header, so it has no line. |
+| Edited | A line for each of the name, target, target date and already saved that changed, old to new. A cleared date reads "removed"; an added one reads from "none". |
+| Archived, Unarchived | The title only. |
+| Deleted, Restored | The title only. A deleted goal has no detail, so these are seen after **Undo**. |
+
+Adding a contribution changes nothing on the goal, so it adds no entry here. Words for it in the transaction's own
+history come with G6b. A value that cannot be read shows as "unknown", never as raw stored text.
 
 ## What counts as saved
 
